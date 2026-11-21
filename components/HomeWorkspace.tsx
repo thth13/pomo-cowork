@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useTimerStore } from '@/store/useTimerStore'
@@ -27,7 +27,7 @@ import { dailyGoalCopy } from '@/lib/i18n/dailyGoal'
 import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
-import { Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UsersRound, X } from 'lucide-react'
+import { Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
 import WorkspaceWindow from '@/components/WorkspaceWindow'
@@ -45,7 +45,78 @@ const WorkspaceNotes = dynamic(() => import('@/components/WorkspaceNotes'), { ss
 type PanelId = 'chat' | 'history' | 'tasks' | 'progress' | 'about' | 'habits' | 'sounds' | 'music' | 'goal' | 'calendar' | 'notes'
 const WORKING_COLLAPSED_STORAGE_KEY = 'pomo:working:collapsed:v1'
 const OPEN_PANELS_STORAGE_KEY = 'pomo:windows:open:v2'
-const WORKING_HINT_STORAGE_KEY = 'pomo:working:onboarding-dismissed:v1'
+const WORKSPACE_TOUR_STORAGE_KEY = 'pomo:workspace:onboarding:v1'
+const hintOrder = ['working', 'tools', 'account'] as const
+type HintId = typeof hintOrder[number]
+const legacyHintKeys = {
+  working: 'pomo:working:onboarding-dismissed:v1',
+  tools: 'pomo:tools:onboarding-dismissed:v1',
+  account: 'pomo:account:onboarding-dismissed:v1',
+} as const
+
+function readPendingHints(): HintId[] {
+  try {
+    const saved = localStorage.getItem(WORKSPACE_TOUR_STORAGE_KEY)
+    if (saved !== null) {
+      const pending: unknown = JSON.parse(saved)
+      if (Array.isArray(pending)) return hintOrder.filter(step => pending.includes(step))
+    }
+    return hintOrder.filter(step => localStorage.getItem(legacyHintKeys[step]) !== 'true')
+  } catch {
+    return [...hintOrder]
+  }
+}
+
+function WorkspaceHint({ variant, icon: Icon, title, description, onTitleClick, onNext, onDismiss }: {
+  variant: HintId
+  icon: LucideIcon
+  title: string
+  description: string
+  onNext?: () => void
+  onTitleClick?: () => void
+  onDismiss: (element: HTMLDivElement) => void
+}) {
+  const { language } = useI18n()
+  const copy = gardenCopy[language]
+  const titleId = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  const dismiss = () => {
+    if (ref.current) onDismiss(ref.current)
+  }
+
+  return (
+    <div ref={ref} className="workspace-hint" data-hint={variant} role="region"
+      tabIndex={-1} aria-labelledby={titleId} aria-describedby={`${titleId}-step ${titleId}-description`} data-no-translate onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          dismiss()
+        }
+      }}>
+      <div className="workspace-hint-header">
+        <Icon size={16} className="workspace-hint-icon" aria-hidden="true" />
+        <span id={titleId + '-step'} className="workspace-hint-step">
+          {copy.tourStep(hintOrder.indexOf(variant) + 1, hintOrder.length)}
+        </span>
+        <button type="button" className="workspace-hint-close" onClick={dismiss} aria-label={copy.tourClose} title={copy.tourClose}>
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="workspace-hint-copy">
+        <h2 id={titleId}>{onTitleClick
+          ? <button type="button" className="workspace-hint-action" onClick={onTitleClick}>{title}</button>
+          : title}</h2>
+        <p id={titleId + '-description'}>{description}</p>
+      </div>
+      <div className="workspace-hint-footer">
+        {onNext && <button type="button" className="workspace-hint-action" onClick={dismiss}>{copy.tourSkip}</button>}
+        <button type="button" className="workspace-hint-primary" onClick={onNext ?? dismiss}>
+          {onNext ? copy.tourNext : copy.tourDone}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 const isPanelId = (value: unknown): value is PanelId =>
   value === 'chat' || value === 'history' || value === 'tasks' || value === 'progress' || value === 'habits' || value === 'sounds' || value === 'music' || value === 'goal' || value === 'calendar' || value === 'notes'
 
@@ -62,15 +133,22 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   const ambientMixer = useAmbientSounds()
   const [mounted, setMounted] = useState(false)
   const [workingCollapsed, setWorkingCollapsed] = useState(false)
-  const [showWorkingHint, setShowWorkingHint] = useState(false)
-  const workingHintRef = useRef<HTMLDivElement>(null)
+  const [pendingHints, setPendingHints] = useState<HintId[]>([])
+  const [mobileTools, setMobileTools] = useState(false)
+  const focusNextHint = useRef(false)
   const workingToggleRef = useRef<HTMLButtonElement>(null)
-  const dismissWorkingHint = () => {
-    if (workingHintRef.current?.contains(document.activeElement)) {
-      workingToggleRef.current?.focus({ preventScroll: true })
+  const updateTour = (remaining: HintId[]) => {
+    setPendingHints(remaining)
+    try { localStorage.setItem(WORKSPACE_TOUR_STORAGE_KEY, JSON.stringify(remaining)) } catch { /* Keep progress for this visit. */ }
+  }
+  const dismissTour = (element: HTMLDivElement) => {
+    if (element.contains(document.activeElement)) {
+      const target = element.closest('.working-sidebar') ? workingToggleRef.current
+        : element.closest('.workspace-navigation')?.querySelector<HTMLElement>('[data-workspace-menu-trigger]')
+          ?? element.parentElement?.querySelector<HTMLElement>(':scope > button')
+      target?.focus({ preventScroll: true })
     }
-    setShowWorkingHint(false)
-    try { localStorage.setItem(WORKING_HINT_STORAGE_KEY, 'true') } catch { /* Dismiss for this visit. */ }
+    updateTour([])
   }
   const workingContentRef = useRef<HTMLDivElement>(null)
   const workingHeightRef = useRef<number | null>(null)
@@ -125,11 +203,8 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
     } catch {
       // The rail stays open when storage is unavailable.
     }
-    try {
-      setShowWorkingHint(localStorage.getItem(WORKING_HINT_STORAGE_KEY) !== 'true' &&
-        !hasStartedTimerBefore(useAuthStore.getState().user?.id))
-    } catch {
-      setShowWorkingHint(true)
+    if (!hasStartedTimerBefore(useAuthStore.getState().user?.id)) {
+      setPendingHints(readPendingHints())
     }
     setMounted(true)
   }, [setMode])
@@ -275,8 +350,42 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   const workspaceLoading = !mounted || isLoading
 
+  const showGuestHints = !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
+
+  const activeHint = showGuestHints ? pendingHints.find(step => step !== 'working' || !offline) : undefined
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 719px)')
+    const sync = () => setMobileTools(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!focusNextHint.current) return
+    focusNextHint.current = false
+    if (activeHint) document.querySelector<HTMLElement>(`.workspace-hint[data-hint="${activeHint}"]`)?.focus()
+  }, [activeHint])
+
+  const remainingAfterHint = activeHint ? pendingHints.slice(pendingHints.indexOf(activeHint) + 1) : []
+  const advanceTour = remainingAfterHint.length ? () => {
+    focusNextHint.current = true
+    updateTour(remainingAfterHint)
+  } : undefined
+
+  const renderToolsHint = (closeMenu?: () => void) => (
+    <WorkspaceHint variant="tools" icon={Wrench} title={copy.toolsHintTitle}
+      description={mobileTools && !closeMenu ? copy.mobileToolsHint : copy.toolsHint}
+      onNext={advanceTour && (() => {
+        closeMenu?.()
+        advanceTour()
+      })} onDismiss={dismissTour} />
+  )
+
   // Calendar is temporarily hidden from the tools menu.
   const renderPanelButtons = (closeMenu?: () => void) => <>
+    {closeMenu && mobileTools && activeHint === 'tools' && renderToolsHint(closeMenu)}
     {minimalTimerEnabled && <button type="button" aria-label={t.nav.timer}
       aria-haspopup="dialog" aria-controls="workspace-minimal-timer" aria-expanded={minimalTimerVisible}
       onClick={() => {
@@ -334,12 +443,21 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
         <SiteLoader />
       ) : (
         <>
-          <Navbar compact workspaceActions={renderPanelButtons} />
+          <Navbar compact workspaceActions={renderPanelButtons} navigationHint={
+            activeHint === 'account' ? (
+              <WorkspaceHint variant="account" icon={UserPlus} title={copy.accountHintTitle} description={copy.accountHint}
+                onTitleClick={() => {
+                  updateTour([])
+                  window.dispatchEvent(new Event('pomo:open-registration'))
+                }}
+                onDismiss={dismissTour} />
+            ) : activeHint === 'tools' && mobileTools ? renderToolsHint() : undefined
+          } />
           <div className="focus-page-layout" data-offline={offline}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
               {mode === 'daily-flow'
                 ? <DailyFlow onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
-                : <PomodoroTimer firstFocus showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
+                : <PomodoroTimer showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
             </section>
             {!offline && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={t.activeSessions.title}>
               <RoomSwitch />
@@ -362,32 +480,17 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
               <div ref={workingContentRef} id="workspace-working-content" className="working-sidebar-content">
                 <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />
               </div>
-              {showWorkingHint && !isLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer && <div
-                ref={workingHintRef}
-                className="working-onboarding"
-                role="region"
-                aria-labelledby="working-onboarding-title"
-                data-no-translate
-                onKeyDown={event => {
-                  if (event.key === 'Escape') {
-                    event.stopPropagation()
-                    dismissWorkingHint()
-                  }
-                }}
-              >
-                <UsersRound size={20} className="working-onboarding-icon" aria-hidden="true" />
-                <div className="working-onboarding-copy">
-                  <h2 id="working-onboarding-title">{copy.workingTogetherTitle}</h2>
-                  <p>{copy.workingTogetherHint}</p>
-                </div>
-                <button type="button" className="working-onboarding-close" onClick={dismissWorkingHint} aria-label={t.common.close} title={t.common.close}><X size={16} aria-hidden="true" /></button>
-              </div>}
+              {activeHint === 'working' && (
+                <WorkspaceHint variant="working" icon={UsersRound} title={copy.workingTogetherTitle} description={copy.workingTogetherHint}
+                  onNext={advanceTour} onDismiss={dismissTour} />
+              )}
             </aside>}
             {/* <PocketGarden /> */}
           </div>
 
           <div className="workspace-dock" data-no-translate>
             <div className="workspace-dock-heading">tools</div>
+            {!mobileTools && activeHint === 'tools' && renderToolsHint()}
             {renderPanelButtons()}
           </div>
         </>

@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 
 const sceneryRoutes = /^\/(?:beep|daily-flow|rooms|leaderboard|stats|statistics|habits|profile|user|ranks|settings|notifications|feed|discover|journal|projects)(?:\/|$)/
 
-export function AppearanceProvider({ children }: { children: ReactNode }) {
+export function AppearanceProvider({ children, standalone = false }: { children: ReactNode; standalone?: boolean }) {
   const pathname = usePathname()
   useEffect(() => {
     useAppearanceStore.getState().hydrate()
@@ -25,6 +25,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     }
     syncAccess()
     const unsubscribe = useAuthStore.subscribe(syncAccess)
+    if (standalone && useAuthStore.getState().isLoading) {
+      void useAuthStore.getState().checkAuth()
+    }
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea === localStorage && (event.key === APPEARANCE_STORAGE_KEY || event.key === null)) {
         useAppearanceStore.getState().restore(event.newValue)
@@ -38,7 +41,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', syncAccess)
     }
-  }, [])
+  }, [standalone])
   return <>
     {(sceneryRoutes.test(pathname) || Boolean(usernameFromHandle(pathname.split('/')[1] || ''))) &&
       <div className="product-scenery" aria-hidden="true"><WorkspaceBackground /></div>}

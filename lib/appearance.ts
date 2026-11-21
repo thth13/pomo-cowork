@@ -33,8 +33,8 @@ export const BACKGROUNDS = [
 ] as const
 
 export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotesk', 'cormorant', 'bebas', 'vt323'] as const
-export const TIMER_FONTS = ['sans', 'pixel', 'serif', ...PREMIUM_TIMER_FONTS] as const
-export const FREE_WINDOW_DESIGNS = ['graphite', 'pocket-garden', 'pocket-garden-night', 'glass'] as const
+export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
+export const FREE_WINDOW_DESIGNS = ['pocket-garden', 'pocket-garden-night', 'graphite', 'glass'] as const
 export const PREMIUM_WINDOW_DESIGNS = ['white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
 export const WINDOW_DESIGNS = [...FREE_WINDOW_DESIGNS, ...PREMIUM_WINDOW_DESIGNS] as const
 export const PLAY_BACKGROUND_EVENT = 'pomo:play-background'
@@ -43,13 +43,13 @@ export type TimerFont = (typeof TIMER_FONTS)[number]
 export type WindowDesign = (typeof WINDOW_DESIGNS)[number]
 
 export const FREE_BACKGROUNDS: readonly BackgroundId[] = [
+  'grid',
+  'grid-night',
   'prism-waves',
   'montana-lake',
   'rainy-window',
   'misty-lake',
   'sunset-coast',
-  'grid',
-  'grid-night',
 ]
 
 export function isAnimatedBackground(background: (typeof BACKGROUNDS)[number]): boolean {
@@ -69,9 +69,9 @@ export function isPremiumWindowDesign(design: WindowDesign): boolean {
 }
 
 export const DEFAULT_APPEARANCE = {
-  backgroundId: 'prism-waves' as BackgroundId,
-  timerFont: 'sans' as TimerFont,
-  windowDesign: 'graphite' as WindowDesign,
+  backgroundId: 'grid' as BackgroundId,
+  timerFont: 'pixel' as TimerFont,
+  windowDesign: 'pocket-garden' as WindowDesign,
   videoPaused: false,
 }
 

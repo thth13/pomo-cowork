@@ -53,7 +53,7 @@ buttons and navigation selection, with #f0a394 selected text and a translucent
 red selection fill. Dock selection uses the same red indicator as the right
 navigation menu; green remains reserved for status and growth indicators.
 
-Graphite (`graphite`) is the default and first free site theme.
+Graphite (`graphite`) is the third free site theme, after both Pocket Garden variants.
 The Graphite and Glass homepage Currently Working rail sits directly on the scenery without a fill,
 backdrop blur, rounded shell or shadow. The existing left divider remains;
 on photo scenes, individual participant tiles share the left dock's color and opacity
@@ -109,7 +109,7 @@ credits and Unsplash source links are recorded in `public/backgrounds/CREDITS.md
 `lib/appearance.ts` owns their IDs and `lib/i18n/appearance.ts` their English/Spanish
 names. The default background and saved choices remain unchanged.
 
-The default background is Prism waves (`prism-waves`), including reset and missing
+The default background is Pocket Garden (`grid`), including reset and missing
 or invalid saved background fallbacks. Existing saved choices retain their IDs.
 Moss green remains the user-supplied smooth dark-green paper texture.
 `lib/appearance.ts` owns its local 2560px image and 480px preview URLs:
@@ -135,24 +135,27 @@ The wallpaper gallery shows free choices first in the order defined by
 `FREE_BACKGROUNDS`, followed by Pro choices in catalog order.
 Moss green uses the texture as its thumbnail. The `default` ID selects this image.
 AppearanceProvider and the startup script expose the background choice on the
-document. Reset selects Prism waves.
-With Glass or Graphite selected, photo scenes use a neutral black gradient wash (37.5/36.25/34.375% opacity), without a blue or violet tint.
+document. Reset selects the Pocket Garden grid.
+Graphite and both Pocket Garden themes share a neutral black gradient over
+photo and video wallpapers at 37.5%, 36.25% and 34.375% opacity from top to
+bottom. The Pocket Garden grid wallpapers keep their fixed palette.
 The ordinary home timer adds a local neutral black radial scrim (25% at its
 center, fading completely at the edges), without a frame or a solid card fill.
 Neutral text shadows support digits and status labels; inactive mode labels use
 #e8e8ec for clearer contrast. The scrim changes no geometry or pointer behavior.
 The home timer's open composition applies across photo choices only for Glass,
 with no solid panel fill, border, box shadow or backdrop blur around the ordinary timer.
-Other window designs restore their own timer panel and control styling, and retain
-the original 20% page-color background wash from `app/appearance.css`. Their material tokens still govern opacity (including the
+Other window designs restore their own timer panel and control styling.
+`app/appearance.css` provides a 20% page-color wash for themes that use the shared default.
+Their material tokens still govern opacity (including the
 intentionally transparent Minimal material). Daily Flow retains its panel, and
 Pocket garden keeps its original treatment.
 The home timer floats directly on the background without a card or inset screen.
 Large white numerals, quiet mode tabs, a fine segmented progress track and rounded
 translucent controls form its hierarchy. Existing actions and accessible names stay
-intact. Clean (Sans), Pixel and Editorial are free timer fonts in that order.
+intact. Pixel, Clean (Sans) and Editorial are free timer fonts in that order.
 All other timer fonts, including Mono and Soft, require active Pro access.
-Clean is the default and the fallback while a saved Pro font is unavailable.
+Pixel is the default and the fallback while a saved Pro font is unavailable.
 `app/default-neon.css` owns the runtime pixel/window tokens and shared material
 adapter, loaded after existing styles. `lib/appearance.ts` owns the default font.
 The frontmatter palette remains the legacy garden palette for other materials.
@@ -163,7 +166,7 @@ Forced colors skips decoration. The existing appearance store owns persistence.
 Builds, tsc and runtime launch are omitted at the user's request; browser appearance
 and responsive interaction require user verification.
 
-## First focus
+## Home workspace
 
 The left workspace dock shows a quiet 9px uppercase `TOOLS` heading, 22px icons and
 10px medium-weight single-line localized labels. Compact mode uses 20px icons and
@@ -196,34 +199,17 @@ The presence onboarding sits outside the bottom-left edge of the
 people panel, clear of the people list. These overrides reuse existing theme tokens and
 load after the base component styles; no page zoom or transform scaling is used.
 
-The homepage presence rail has a dismissible onboarding callout explaining that
-people with active timers appear here and starting a timer joins them. HomeWorkspace
-owns the callout independently of the session list: empty and collapsed lists also
-show it, but only for guests (including anonymous accounts) who have never started
-a timer. Registered accounts never see it. The timer store records starts and restored
-sessions in browser storage and immediately hides the callout on the first start;
-legacy first-focus and guest-completion markers also suppress it.
-It is anchored outside the rail at its bottom-left edge, with a pointer
-back to the people panel. On mobile it follows the list in normal flow, aligned left.
-It uses Inter and existing paper/ink/tomato tokens, has no backdrop
-or automatic focus, and closes with its labeled button or Escape while focused.
-Dismissal returns focus to the rail toggle when needed and persists in browser
-storage; unavailable storage retains dismissal for the visit. English/Spanish copy
-belongs to gardenCopy. The ordinary empty state remains intact underneath.
+HomeWorkspace shows guests (including anonymous accounts) one onboarding step at
+a time before their first timer start. Focus together points to the presence rail,
+including its empty and collapsed states. Tools points to the desktop dock or
+the mobile menu. Create an account sits beside the account controls and opens
+registration on request. Offline mode skips the hidden presence rail.
+Next moves focus to the following step. Done, the close button and Escape
+while focused end the tour. Browser storage remembers progress and honors
+previously dismissed individual hints. If storage is unavailable, progress lasts
+for the visit. English and Spanish copy belongs to gardenCopy.
 
-The ordinary homepage timer offers new visitors one short invitation, 10/25/50-minute
-session presets, a Custom button opening the existing timer settings, and a
-duration-specific primary action. `firstFocus` is a homepage-only
-PomodoroTimer variant; Daily Flow and SEO tools retain their own entry experience.
-The empty task picker is hidden during this invitation; existing tasks remain selectable.
-Existing account history, XP, active sessions and saved browser timer settings suppress
-the invitation. A successfully created session records completion per
-account (or guest) in browser storage. Storage failure leaves the ordinary timer usable.
-Presets change the current preview, without saving over account duration preferences.
-Shared TimerControls owns the optional start label, I18nProvider owns English/Spanish,
-and app/globals.css maps the compact controls to existing pixel theme tokens.
-There is no modal, automatic start or forced registration. Returning users keep the
-ordinary timer. The invitation has no close button.
+The homepage uses the standard timer and Start action from the first visit.
 On a first browser visit without saved window preferences, all tool windows,
 including Focus Sounds, stay closed at every viewport width. Users open Focus Sounds
 from the dock or mobile tool menu. Saved window preferences (including an empty
@@ -568,7 +554,7 @@ below Start/session actions and above the session-type controls.
 Chat, history, tasks and Your Progress open from a fixed vertical dock at the left.
 Its buttons have localized accessible names and short permanent labels below
 the icons, with a `TOOLS` heading above the group and thin inset separators. The progress
-accessible name includes the current experience rank. Above 719px the homepage has no document scrolling; mobile uses document scrolling through the timer and full session list. Only the first-focus variant adds a one-line invitation. The timer
+accessible name includes the current experience rank. Above 719px the homepage has no document scrolling; mobile uses document scrolling through the timer and full session list. The timer
 workspace occupies the viewport with safe-area clearance and compact timer spacing
 on small screens. Lists and floating panels scroll internally; exceptionally small
 viewports allow internal timer scrolling to keep controls reachable. Other routes keep
@@ -1002,13 +988,13 @@ a complete local foreground, muted, border and control palette, independent of
 scenery and the page theme. Dense content and semantic action colors stay shared.
 Their previews reuse the material tokens; no new assets or animation are required.
 The theme choices use three columns on desktop and two on narrow screens.
-Graphite, Pocket Garden, Pocket Garden Night and Glass appear first, in that order, and are free. White follows Glass and is the first theme that requires active Pro access.
+Pocket Garden, Pocket Garden Night, Graphite and Glass appear first, in that order, and are free. White follows Glass and is the first theme that requires active Pro access.
 Locked cards show the shared Pro badge and open the existing paywall. Style changes
 apply immediately, independently of scenery, timer font and light/dark theme.
 The store checks access when choosing, restoring and syncing preferences. Without
-Pro, a saved premium choice falls back to Graphite but is retained for reactivation.
+Pro, a saved premium choice falls back to Pocket Garden but is retained for reactivation.
 Before auth is verified, the early page bootstrap applies only free themes. The browser preference and cross-tab updates belong to
-`useAppearanceStore`; missing or invalid saved styles fall back to Graphite, and Reset
+`useAppearanceStore`; missing or invalid saved styles fall back to Pocket Garden, and Reset
 appearance restores it. The settings dialog itself previews the current material.
 
 `app/window-design.css` owns `--window-radius`, `--window-shadow`, `--window-backdrop`
@@ -1411,6 +1397,10 @@ Status labels also appear in details and do not rely on color alone.
 
 
 ## Intent-specific SEO tools
+
+The English, Spanish and Japanese Tools layouts use the shared wallpaper
+selection through `WorkspaceBackground`. The Pocket Garden grid is the default.
+Specialized timers style their own content panels and controls within the shared shell.
 
 ### Study planners and templates
 
@@ -2272,7 +2262,9 @@ IME shortcuts, dates, payments, account actions or locale selection is introduce
 
 `StandalonePageBoundary` renders Japanese route content outside the account,
 translation, persistent coworking timer and widget providers. Analytics stays at
-root level. DocumentHtml sets `lang=ja` initially. Existing English/Spanish language
+root level. The standalone appearance provider restores saved preferences and
+checks access to saved Pro choices. DocumentHtml sets `lang=ja` initially.
+Existing English/Spanish language
 preferences are not modified. The app's locale union and switcher remain unchanged.
 
 Visual ownership: existing pixel page/paper/ink/line tokens; tools.css shell geometry;
@@ -2304,8 +2296,8 @@ minimal-guide shell and minimal PomodoroTimer presentation, with 50/10, 60/10 an
 90/20 presets. Task/room pickers, presence, ambient mixer, account invite and long
 marketing sections are omitted. The timer retains pause/reset, break controls,
 settings and fullscreen; active/paused sessions cannot be overwritten by presets.
-Existing tools.css and pixel tokens own all visual roles. Both routes suppress
-scenery and support chrome through isMinimalSeoPath. Each has a short intro,
+Existing tools.css and pixel tokens own all visual roles. Both routes share the
+saved wallpaper and suppress the support widget through isMinimalSeoPath. Each has a short intro,
 two explanatory paragraphs, two FAQs and related links; all SEO prose is visible.
 The locale registry owns reciprocal language links, canonicals and sitemap entries.
 Spanish homepage discovery links to the new route. Verification is static only.
@@ -2573,7 +2565,7 @@ Its stable ID is `montana-lake`. It reuses the existing
 ## Independent site themes and wallpaper (2026-11-16)
 
 Site theme (`windowDesign`) and wallpaper (`backgroundId`) are independent saved
-choices. Graphite remains the default. Glass restores the original green-tinted
+choices. Pocket Garden is the default theme. Glass restores the original green-tinted
 translucent material; Aurora preserves the violet glass variant; Pocket Garden
 is a free opaque beige/sage theme on every route. The grid is a wallpaper with
 fixed colors, rendered through WorkspaceBackground just like photos and videos.
@@ -2596,10 +2588,14 @@ per the user's instruction. Browser appearance remains for user verification.
 
 Pocket Garden, Graphite and Violet glass (stored as `aurora`) keep the ordinary
 home timer open, with no panel fill, blur, rounded edge or box shadow. Pocket
-Garden has a transparent timer surface: the wallpaper's light wash remains visible
-without a black radial overlay, matching the supplied reference. Only Graphite
-and Violet glass use the feathered dark radial scrim. The explicit timer selector outranks the generic material
-shadow adapter. Daily Flow retains its own panel. Violet glass exposes the prior
+Garden has a transparent timer surface that shows the wallpaper beneath it.
+Both Garden themes use white timer digits, status and mode labels over darkened
+photo and video wallpapers. The settings, appearance and picture-in-picture icons
+and the Stop action also use white, with a dark hover surface.
+Grid wallpapers retain the theme's text palette.
+Graphite and Violet glass use a feathered dark radial scrim. The explicit timer
+selector outranks the generic material shadow adapter. Daily Flow retains its
+own panel. Violet glass exposes the prior
 purple Glass palette under a separate, recognizable name; its shared material
 tokens also apply to product pages and dialogs. Glass remains unchanged.
 
@@ -2619,17 +2615,20 @@ the selected theme, and restoring saved preferences preserves that custom pair.
 Other theme selections leave wallpaper unchanged.
 
 `DocumentHtml` owns the root background and window-design attributes directly
-from the appearance store, including the server-rendered Graphite default.
+from the appearance store, including the server-rendered Pocket Garden default.
 AppearanceProvider hydrates and synchronizes preferences but never deletes root
 appearance attributes during effect cleanup. This preserves the selected material
 through Fast Refresh and remounts. The layout bootstrap still applies saved free
 themes before hydration to reduce initial theme flash.
 
 Currently Working in both Pocket Garden themes sits directly on the wallpaper:
-the outer rail has no fill, blur, rounded corners or shadow. Preserve its existing
-responsive left border, heading divider and participant separators. The shared
-open-rail rule in `app/default-neon.css` owns this treatment independently of the
-chosen wallpaper; participant controls retain the garden palette.
+the outer rail has no fill, blur, rounded corners or shadow. Each theme uses flat
+participant rows on its matching grid wallpaper. With any other wallpaper,
+`app/default-neon.css` gives each session an opaque garden paper background, a
+material border and the theme's 3px corners, with 8px between cards. The paper,
+border and corner tokens come from `app/window-design.css`.
+Over darkened photos and videos, the rail heading, online count, room label
+and empty-state text use white.
 
 
 Garden wallpapers are labeled Pocket Garden and Pocket Garden Night in both
@@ -2637,10 +2636,10 @@ locales; saved IDs remain `grid` and `grid-night`. The matching site-theme
 miniatures show a 12px grid behind their sample windows, using fixed day/night
 wallpaper colors so they remain recognizable under any active theme.
 
-The free wallpapers are Prism waves, Misty lake, Rainy window, Morning mist,
-Peach coast, Pocket Garden and Pocket Garden Night. All other wallpapers require
+The free wallpapers appear in this order: Pocket Garden, Pocket Garden Night,
+Prism waves, Misty lake, Rainy window, Morning mist and Peach coast. All other wallpapers require
 active Pro access. `lib/appearance.ts` owns this list for the gallery, store and
-early page bootstrap. A saved Pro wallpaper falls back to Prism waves while
+early page bootstrap. A saved Pro wallpaper falls back to the Pocket Garden grid while
 access is unavailable and is restored when active Pro access is confirmed.
 
 

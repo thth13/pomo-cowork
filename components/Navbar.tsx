@@ -36,7 +36,11 @@ import {
 
 const NOTIFICATIONS_REFRESH_MS = 5 * 60 * 1000
 
-export default function Navbar({ compact = false, workspaceActions }: { compact?: boolean; workspaceActions?: (closeMenu: () => void) => ReactNode }) {
+export default function Navbar({ compact = false, workspaceActions, navigationHint }: {
+  compact?: boolean
+  workspaceActions?: (closeMenu: () => void) => ReactNode
+  navigationHint?: ReactNode
+}) {
   const compactMenuId = useId()
   const accountPreviewId = useId()
   const [isAccountPreviewOpen, setIsAccountPreviewOpen] = useState(false)
@@ -455,6 +459,7 @@ export default function Navbar({ compact = false, workspaceActions }: { compact?
             </button>
           </div>
         )}
+        {compact && !isMobileMenuOpen && !isAuthModalOpen && !(isAuthenticated && isAccountPreviewOpen) && navigationHint}
         {!compact && <div className="flex items-center justify-between max-w-7xl mx-auto">
           <Link prefetch={false} href={language === 'es' ? '/es' : '/'} className="flex items-center space-x-2 md:space-x-3">
             <div className="w-10 h-10 bg-rose-100 dark:bg-rose-500/20 rounded-xl flex items-center justify-center">

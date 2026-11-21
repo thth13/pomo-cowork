@@ -90,9 +90,9 @@
 [data-scenery-text] .pixel-timer-popout[aria-pressed="true"],
 [data-scenery-text] .coworker-tile-profile:hover,
 [data-scenery-text] .coworker-tile-profile:hover :is(.coworker-tile-task, .coworker-tile-status) { color: var(--pixel-ink); text-shadow: none; }
-.pomodoro-home:has(.workspace-background) .workspace-dock button:is(:hover, [aria-expanded="true"]),
+.pomodoro-home:has(.workspace-background) .workspace-dock > button:is(:hover, [aria-expanded="true"]),
 [data-scenery-text] :is(.timer-appearance-trigger, .scenery-task-trigger):hover { background: color-mix(in srgb, var(--scenery-ink) 14%, transparent); }
-.pomodoro-home:has(.workspace-background) .workspace-dock button:active { background: color-mix(in srgb, var(--scenery-ink) 24%, transparent); }
+.pomodoro-home:has(.workspace-background) .workspace-dock > button:active { background: color-mix(in srgb, var(--scenery-ink) 24%, transparent); }
 .workspace-dock[data-scenery-text] button + button::before { background: color-mix(in srgb, var(--scenery-ink) 25%, transparent); }
 .workspace-dock[data-scenery-text] button:focus-visible { outline-color: var(--scenery-ink); }
 .workspace-dock[data-scenery-text] .workspace-dock-label {

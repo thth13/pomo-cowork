@@ -7,7 +7,6 @@ import { useI18n } from '@/components/I18nProvider'
 import styles from './TimerActions.module.css'
 
 export interface TimerActionsProps {
-  startLabel?: string
   stopLabel?: string
   currentSession: PomodoroSession | null
   onStart: () => void | Promise<void>
@@ -23,7 +22,6 @@ export interface TimerActionsProps {
 }
 
 export const TimerActions = memo(function TimerActions({
-  startLabel,
   stopLabel,
   currentSession,
   onStart,
@@ -44,7 +42,7 @@ export const TimerActions = memo(function TimerActions({
   const pauseLabel = isPausing ? t.timer.pausing : isResuming ? t.timer.resuming : isPaused ? t.timer.resume : t.timer.pause
 
   if (presentation === 'inline') {
-    const primaryLabel = currentSession ? pauseLabel : isStarting ? t.timer.starting : startLabel ?? t.timer.start
+    const primaryLabel = currentSession ? pauseLabel : isStarting ? t.timer.starting : t.timer.start
     return (
       <div className={styles.actions} aria-busy={isBusy}>
         <button type="button" onClick={currentSession ? isPaused ? onResume : onPause : onStart}
@@ -73,7 +71,7 @@ export const TimerActions = memo(function TimerActions({
             }`}
           >
             <Play size={20} />
-            <span>{isStarting ? t.timer.starting : startLabel ?? t.timer.start}</span>
+            <span>{isStarting ? t.timer.starting : t.timer.start}</span>
           </button>
         ) : (
           <div className="flex w-full sm:w-auto gap-3">
