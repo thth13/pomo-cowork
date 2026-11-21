@@ -3,6 +3,7 @@
 import CountryFlag from '@/components/CountryFlag'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { userProfileHref } from '@/lib/userProfile'
@@ -12,6 +13,9 @@ import AdminVisitorDeleteDialog from './AdminVisitorDeleteDialog'
 import AdminDeleteDialog from './AdminDeleteDialog'
 import { useAuthStore } from '@/store/useAuthStore'
 import type { VisitorDetails } from '@/lib/visitorDetails'
+import type { DailyVisits } from './AdminVisitorChart'
+
+const AdminVisitorChart = dynamic(() => import('./AdminVisitorChart'), { ssr: false })
 
 export type AdminDataKind = 'directory' | 'wall' | 'habits' | 'visitors' | 'notes'
 type Person = { id: string; username: string; isAnonymous: boolean }
@@ -20,7 +24,7 @@ type WallRow = { id: string; message: string; createdAt: string; author: Person;
 type HabitRow = { id: string; title: string; startDate: string; archived: boolean; createdAt: string; user: Person; _count: { completions: number } }
 type NotesRow = Person & { notesCount: number }
 type VisitorRow = { id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
-type ListData = { rows: (UserRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number }
+type ListData = { rows: (UserRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[] }
 const titles = { directory: 'All users', wall: 'Wall messages', habits: 'Habits', visitors: 'New visitors', notes: 'Notes' }
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
 const countryFlag = (code: string | null) => {
@@ -93,7 +97,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
         {kind === 'notes' && <p>Currently saved notes across registered and guest accounts, most notes first.</p>}
         {kind === 'habits' && <p>All active and archived habits, newest first.</p>}
         {kind === 'wall' && <p>All existing profile wall messages, newest first.</p>}
-        {kind === 'visitors' && <p>First visits without an account. Removed after sign-in, registration, or anonymous profile creation.</p>}
+        {kind === 'visitors' && <p>First visits recorded before sign-in, including visits that later led to a guest or registered account.</p>}
         {kind === 'visitors' && <p>Browser and device information is reported or inferred and may be limited. Referrers may be unavailable.</p>}
       </div>
       <button ref={refreshButton} type="button" onClick={refresh} disabled={loading}>Refresh</button>
@@ -134,6 +138,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
         <nav className="admin-data-pagination" aria-label={`${titles[kind]} pages`}><span>{data.total ? (data.page - 1) * data.pageSize + 1 : 0}–{Math.min(data.page * data.pageSize, data.total)} of {data.total}{kind === 'notes' ? ' accounts' : ''} · Page {data.page} of {Math.max(1, Math.ceil(data.total / data.pageSize))}</span><div><button type="button" disabled={data.page <= 1} onClick={() => setPage(data.page - 1)}>Previous</button><button type="button" disabled={data.page * data.pageSize >= data.total} onClick={() => setPage(data.page + 1)}>Next</button></div></nav>
       </> : <p className="admin-data-state">Use Refresh to try loading this list again.</p>}
     </div>
+    {kind === 'visitors' && data?.dailyVisits && <AdminVisitorChart days={data.dailyVisits} />}
     {selectedUser && <AdminDeleteDialog key={`${token}:${selectedUser.id}`} token={token}
       endpoint={`/api/admin/users?id=${encodeURIComponent(selectedUser.id)}`} subject="anonymous user" title="Delete anonymous user?"
       description="This anonymous account and its related data, including sessions, tasks, habits and any owned rooms, will be permanently deleted. This cannot be undone."

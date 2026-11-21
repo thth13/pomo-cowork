@@ -1,5 +1,5 @@
 import { recordUserCountry } from '@/lib/userCountry'
-import { removeRequestGuestVisit } from '@/lib/guestVisits'
+import { linkRequestGuestVisits } from '@/lib/guestVisits'
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveGoogleUser } from '@/lib/googleUser'
 import { isValidAnonymousId } from '@/lib/anonymousProfile'
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest) {
     const { user, convertedAnonymousId } = await resolveGoogleUser(userInfo, anonymousId)
 
     await recordUserCountry(request, user.id)
-    await removeRequestGuestVisit(request, anonymousId, user.id)
+    await linkRequestGuestVisits(request, anonymousId, user.id)
 
     // Генерируем JWT токен
     await recordReferralSignup(referralCode, user.id)

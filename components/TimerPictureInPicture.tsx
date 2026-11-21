@@ -8,7 +8,7 @@ import { PictureInPicture2, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { TimerActions, type TimerActionsProps } from '@/components/TimerControls'
 import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture'
-import { TaskPicker } from '@/components/TaskPicker'
+import { TaskPicker, TaskSessionStatus } from '@/components/TaskPicker'
 import { useTaskMenu } from '@/hooks/useTaskMenu'
 import { SessionType } from '@/types'
 import { TaskOption } from '@/types/task'
@@ -54,7 +54,8 @@ export function TimerPictureInPicture({
   const messageId = useId()
   const status = actions.isPaused ? t.activeSessions.paused : actions.isRunning ? t.timer.running : t.timer.ready
   const label = pipWindow ? t.timer.closeMiniTimer : t.timer.openMiniTimer
-  const isTaskPickerDisabled = isTaskSelectionLocked(actions.currentSession) || actions.isStarting || actions.isStopping
+  const taskLocked = isTaskSelectionLocked(actions.currentSession)
+  const isTaskPickerDisabled = taskLocked || actions.isStarting || actions.isStopping
   const {
     isTaskMenuOpen,
     setIsTaskMenuOpen,
@@ -132,15 +133,17 @@ export function TimerPictureInPicture({
           )}
           <header className="mini-timer-header">
             <span className="mini-timer-label"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{sessionLabel}</span>
-            <span className="mini-timer-status" role="status">
+            {!taskLocked && <span className="mini-timer-status" role="status">
               {status}
-            </span>
+            </span>}
           </header>
           <div className="mini-timer-display">
             <div className={`mini-timer-digits${formattedTime.length > 5 ? ' mini-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={sessionLabel} aria-live="off">
               <span className="timer-numerals" style={{ '--timer-character-count': formattedTime.length } as CSSProperties}>{formattedTime}</span>
             </div>
-            {focusTaskLabel ? <p className="mini-timer-flow-task">{focusTaskLabel}</p> : <TaskPicker
+            {actions.currentSession && taskLocked ? (
+              <TaskSessionStatus session={actions.currentSession} flowTaskTitle={focusTaskLabel} compact />
+            ) : focusTaskLabel ? <p className="mini-timer-flow-task">{focusTaskLabel}</p> : <TaskPicker
               variant="mini-timer"
               sessionType={sessionType}
               isDisabled={isTaskPickerDisabled}

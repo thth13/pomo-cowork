@@ -33,7 +33,7 @@ import { prepareNotificationSound } from '@/lib/notificationSound'
 import { useNotifications } from '@/hooks/useNotifications'
 import { TaskOption } from '@/types/task'
 import ProjectPicker from '@/components/journal/ProjectPicker'
-import { TaskPicker } from '@/components/TaskPicker'
+import { TaskPicker, TaskSessionStatus } from '@/components/TaskPicker'
 import { TimerControls } from '@/components/TimerControls'
 import { TimerPictureInPicture } from '@/components/TimerPictureInPicture'
 import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture'
@@ -1535,7 +1535,10 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
         onSessionTypeChange={handleSessionTypeChange}
       >
         {showProject && <ProjectPicker />}
-        {!dailyFlow && showTaskPicker && <TaskPicker
+        {showTaskPicker && currentSession && isTaskPickerDisabled && (
+          <TaskSessionStatus session={currentSession} flowTaskTitle={flowTaskTitle} />
+        )}
+        {!dailyFlow && showTaskPicker && !isTaskPickerDisabled && <TaskPicker
           sessionType={activeSessionType}
           isDisabled={isTaskPickerDisabled}
           isOpen={isTaskMenuOpen}

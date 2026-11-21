@@ -1,5 +1,5 @@
 import { recordUserCountry } from '@/lib/userCountry'
-import { removeRequestGuestVisit } from '@/lib/guestVisits'
+import { linkRequestGuestVisits } from '@/lib/guestVisits'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { comparePasswords, generateToken } from '@/lib/auth'
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     }
 
     await recordUserCountry(request, user.id)
-    await removeRequestGuestVisit(request, anonymousId, user.id)
+    await linkRequestGuestVisits(request, anonymousId, user.id)
 
     // Generate JWT token
     const token = generateToken({

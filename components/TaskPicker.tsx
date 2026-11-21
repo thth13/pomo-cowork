@@ -8,13 +8,14 @@ import { RefObject, memo, useId, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronDown, Loader2, Plus, X } from 'lucide-react'
+import { Check, ChevronDown, Loader2, Pause, Plus, X } from 'lucide-react'
 import { taskService } from '@/services/taskService'
 import { taskPickerCopy } from '@/lib/i18n/taskPicker'
+import { translations } from '@/lib/i18n/translations'
 import { gardenCopy } from '@/lib/i18n/garden'
 import { useQuickTasks } from '@/hooks/useQuickTasks'
 import { useTimerStore } from '@/store/useTimerStore'
-import { SessionType } from '@/types'
+import { SessionStatus, SessionType, type PomodoroSession } from '@/types'
 import { projectColorStyle } from '@/lib/projectColors'
 import { TaskOption } from '@/types/task'
 import { useI18n } from '@/components/I18nProvider'
@@ -22,6 +23,40 @@ import { useI18n } from '@/components/I18nProvider'
 // Keep the search implementation available for a future return.
 const SHOW_PROJECT_SEARCH = false
 const PICKER_CONTROLS = 'input:not(:disabled), button:not(:disabled), a[href]'
+const defaultSessionTitles = new Set<string>(Object.values(translations).flatMap(({ timer }) => [
+  timer.work, timer.workSession, timer.timeTracking,
+]))
+
+export function TaskSessionStatus({ session, flowTaskTitle, compact = false }: {
+  session: PomodoroSession
+  flowTaskTitle?: string
+  compact?: boolean
+}) {
+  const { t } = useI18n()
+  const project = useTimerStore(state => state.taskOptions.find(option => option.id === session.workProjectId))
+  const projectTitle = session.projectName || project?.title || (session.workProjectId && !session.taskRecordId ? session.task : undefined)
+  const hasTaskTitle = session.taskRecordId || flowTaskTitle || (!projectTitle && !defaultSessionTitles.has(session.task))
+  const taskTitle = hasTaskTitle ? session.task || flowTaskTitle : undefined
+  const label = [projectTitle, taskTitle].filter(Boolean).join(' / ')
+  const paused = session.status === SessionStatus.PAUSED
+  const status = paused ? t.activeSessions.paused : t.activeSessions.working
+
+  return (
+    <div className={compact ? 'mini-timer-task-picker' : 'current-task-picker'} data-i18n-ignore>
+      <div className={`current-task-surface${compact ? ' mini-timer-task-trigger' : ''}`} role="status">
+        {label && <span className="task-session-title" title={label}>
+          {projectTitle ? <span style={projectColorStyle(project?.color)}>{projectTitle}</span> : null}
+          {projectTitle && taskTitle ? ' / ' : null}
+          {taskTitle}
+        </span>}
+        <span className="task-session-state">
+          {paused ? <Pause size={12} aria-hidden="true" /> : <span className="task-session-dot" aria-hidden="true" />}
+          {status}
+        </span>
+      </div>
+    </div>
+  )
+}
 
 interface TaskPickerProps {
   variant?: 'default' | 'mini-timer' | 'daily-flow'
@@ -197,7 +232,7 @@ export const TaskPicker = memo(function TaskPicker({
           aria-controls={isVisible ? `${pickerId}-options` : undefined}
           aria-label={triggerLabel ?? `${copy.selection}: ${selectedTask?.projectTitle && selectedTask.parentId ? `${selectedTask.projectTitle} / ` : ''}${selectedTask?.title ?? copy.prompt}`}
           title={isDisabled && variant !== 'daily-flow' ? copy.locked : selectedTask?.title}
-          className={`current-task-trigger ${variant === 'mini-timer' ? 'mini-timer-task-trigger' : ''}`}
+          className={`current-task-surface current-task-trigger ${variant === 'mini-timer' ? 'mini-timer-task-trigger' : ''}`}
         >
           <span>{selectedTask?.parentId && selectedTask.projectTitle ? <><span style={projectColorStyle(allOptions.find(option => option.id === selectedTask.parentId)?.color)}>{selectedTask.projectTitle}</span>{' / '}</> : null}<span style={selectedTask && !selectedTask.parentId ? projectColorStyle(selectedTask.color) : undefined}>{triggerLabel ?? selectedTask?.title ?? copy.prompt}</span></span>
           <ChevronDown size={14} aria-hidden="true" className={isVisible ? 'rotate-180' : ''} />

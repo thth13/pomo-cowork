@@ -43,12 +43,13 @@ export async function GET(request: NextRequest) {
       (kind <> 'visitor' AND "createdAt" < ('2026-11-15'::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC'))
       OR (${sourceMatch})
     )` : Prisma.empty
+    const unconvertedVisits = Prisma.sql`FROM guest_visits JOIN visitor_identities USING (id) WHERE NOT converted`
     // Metrics and detail rows use the exact same dataset and source exception.
     const filteredRecords = Prisma.sql`
       WITH records AS (
         SELECT id, 'visitor' AS kind, NULL::text AS username, "ipAddress", "pagePath",
                "createdAt", NULL::timestamp AS "lastSeenAt", details->>'referrer' AS referrer
-        FROM guest_visits
+        ${unconvertedVisits}
         UNION ALL
         SELECT id, CASE WHEN "isAnonymous" THEN 'anonymous' ELSE 'registered' END AS kind,
                username, NULL::text AS "ipAddress", NULL::text AS "pagePath",
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
     const { counts, rows, total, page } = result
     const referrers = await prisma.$queryRaw<{ referrer: string }[]>`
       SELECT DISTINCT referrer FROM (
-        SELECT NULLIF(details->>'referrer', '') AS referrer FROM guest_visits
+        SELECT NULLIF(details->>'referrer', '') AS referrer ${unconvertedVisits}
         UNION ALL
         SELECT NULLIF(referrer, '') AS referrer FROM users
         WHERE "createdAt" >= ('2026-11-15'::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')

@@ -298,9 +298,9 @@
     right: 30%;
   }
 
-  html[data-window-design="white"] body .pomodoro-home [data-timer-panel] .current-task-trigger,
-  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .pomodoro-home [data-timer-panel] .current-task-trigger,
-  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .mini-timer .current-task-trigger {
+  html[data-window-design="white"] body .pomodoro-home [data-timer-panel] .current-task-surface,
+  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .pomodoro-home [data-timer-panel] .current-task-surface,
+  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .mini-timer .current-task-surface {
     border-radius: 12px;
     border-color: rgb(var(--glass-control-border-rgb, 238 219 255) / 20%);
     background: rgb(var(--glass-control-rgb, 35 21 53) / 55%);

@@ -1691,12 +1691,13 @@ New visitors adds a labelled native Referrer select using existing admin tokens;
 the OS owns its popup geometry and keyboard behavior. Options come from saved
 referrers across the entire current visitor list, with All and Direct / unknown.
 The filter and page persist in the URL; changing the filter resets pagination.
+Below pagination, a blue Highcharts spline shows daily first visits for the selected
+referrer. A vertical guide and tooltip identify the day and its exact count.
 
 New visitors (`/admin#visitors`) reuses AdminDataTable, CountryFlag and the existing
 admin tokens. Rows show IP, country, first landing pathname and
 Kyiv timestamp, newest first, with 50-row pagination and the shared loading, empty,
-retry and error states. Registered and persisted anonymous profiles are excluded;
-conversion removes the initial visit. Unknown IP or country is shown as a dash.
+retry and error states. First visits stay visible after guest profile creation, registration and sign-in. Unknown IP or country is shown as a dash.
 The November 3 expansion adds Browser / OS, Device and Referrer columns plus native
 Visitor details disclosure, sharing the existing Beep disclosure tokens and semantic
 definition lists. Its keyboard focus matches admin controls. Capability data is
@@ -1734,8 +1735,9 @@ owner, title, status, start date, completion count and creation time. Wall messa
 retain full text and link both author and profile owner. Live presence comes from the
 existing socket store; disconnection is explicit, never presented as zero users.
 
-The overview leads with four highlighted metrics: Currently online, New users, New
-anonymous users, and Paywall activity. They use the existing pale-blue surface, blue
+The overview leads with five highlighted metrics in one row above 1200px. New
+visitors appears between Today new anonymous users and Paywall activity and shows
+first visits from google.com over all time. The cards use the existing pale-blue surface, blue
 top border, outline icons, and larger numerals. New accounts use today in Kyiv;
 paywall retains its all-time recorded-event count. Live online includes accounts
 and anonymous connections and shows a dash while disconnected. Other metrics remain

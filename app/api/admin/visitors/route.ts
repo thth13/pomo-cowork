@@ -19,6 +19,7 @@ export async function DELETE(request: NextRequest) {
     await prisma.$transaction(async tx => {
       await lockVisitor(tx, id)
       await consumeVisitor(tx, id)
+      await tx.guestVisit.deleteMany({ where: { id } })
     })
     return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {

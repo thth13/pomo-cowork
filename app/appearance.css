@@ -442,7 +442,7 @@ body:has(:is(.product-scenery, .pomodoro-home .workspace-background, .seo-shell 
 :is(.pomodoro-home, .seo-shell):has(.workspace-background) :is(.pixel-timer-status, [data-timer-panel] > button) { color: var(--scene-secondary); text-shadow: none; }
 :is(.pomodoro-home, .seo-shell):has(.workspace-background) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger) { color: var(--scene-icon); text-shadow: none; }
 :is(.pomodoro-home, .seo-shell):has(.workspace-background) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger):is(:hover, [aria-pressed="true"]) { color: #fff; background: var(--scene-hover); border-color: var(--scene-border); }
-:is(.pomodoro-home, .seo-shell):has(.workspace-background) .current-task-trigger {
+:is(.pomodoro-home, .seo-shell):has(.workspace-background) .current-task-surface {
   color: var(--scene-primary); background: var(--scene-task); border-color: var(--scene-border);
   -webkit-backdrop-filter: var(--window-backdrop, blur(10px)); backdrop-filter: var(--window-backdrop, blur(10px));
 }
@@ -630,7 +630,7 @@ body:has(:is(.product-scenery, .pomodoro-home .workspace-background, .seo-shell 
     --scene-selected: Canvas; --scene-shadow: none; --scene-accent: Highlight;
     --scene-task: Canvas; --scene-task-hover: Canvas; --scene-popover: Canvas;
   }
-  :is(.pomodoro-home, .seo-shell):has(.workspace-background) :is(.focus-station, .working-sidebar, .seo-timer, .seo-social, .current-task-trigger, .workspace-dock, .workspace-navigation-control, .workspace-window), .task-popover[data-background-mode] {
+  :is(.pomodoro-home, .seo-shell):has(.workspace-background) :is(.focus-station, .working-sidebar, .seo-timer, .seo-social, .current-task-surface, .workspace-dock, .workspace-navigation-control, .workspace-window), .task-popover[data-background-mode] {
     -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; outline: 1px solid CanvasText;
   }
   :is(.pomodoro-home, .seo-shell):has(.workspace-background) [data-timer-panel] .pixel-timer-track span { background: Canvas; outline: 1px solid GrayText; }

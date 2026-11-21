@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { authorizeAdmin } from '@/lib/adminRequest'
+import { kyivDate, shiftCalendarDate } from '@/lib/conversionPeriod'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
 
 export const dynamic = 'force-dynamic'
@@ -55,17 +56,29 @@ export async function POST(request: NextRequest) {
       }
       // Read the saved, sanitized URL; missing historical details also count as unknown.
       const source = Prisma.sql`NULLIF(details->>'referrer', '')`
-      const filter = body.referrer === '__none__' ? Prisma.sql`WHERE ${source} IS NULL`
-        : body.referrer ? Prisma.sql`WHERE ${source} = ${body.referrer}` : Prisma.empty
-      const [counts, referrers] = await Promise.all([
-        prisma.$queryRaw<{ total: bigint }[]>`SELECT COUNT(*) AS total FROM guest_visits ${filter}`,
+      const filter = body.referrer === '__none__' ? Prisma.sql`${source} IS NULL`
+        : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
+      const today = kyivDate()
+      const days = Array.from({ length: 30 }, (_, index) => shiftCalendarDate(today, index - 29))
+      const [counts, referrers, dailyCounts] = await Promise.all([
+        prisma.$queryRaw<{ total: bigint }[]>`SELECT COUNT(*) AS total FROM guest_visits WHERE ${filter}`,
         prisma.$queryRaw<{ referrer: string }[]>`SELECT DISTINCT ${source} AS referrer FROM guest_visits WHERE ${source} IS NOT NULL ORDER BY referrer`,
+        prisma.$queryRaw<{ day: string; visits: bigint }[]>`
+          SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv', 'YYYY-MM-DD') AS day,
+                 COUNT(*) AS visits
+          FROM guest_visits
+          WHERE ${filter}
+            AND "createdAt" >= (${days[0]}::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
+            AND "createdAt" < ((${today}::date + 1)::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
+          GROUP BY day`,
       ])
+      const visitsByDay = new Map(dailyCounts.map(row => [row.day, Number(row.visits)]))
+      const dailyVisits = days.map(day => ({ day, visits: visitsByDay.get(day) ?? 0 }))
       const total = Number(counts[0].total)
       const { page, skip, take } = paging(total)
       const rows = await prisma.$queryRaw`SELECT id, "ipAddress", "countryCode", "pagePath", "createdAt", details
-        FROM guest_visits ${filter} ORDER BY "createdAt" DESC, id DESC LIMIT ${take} OFFSET ${skip}`
-      return NextResponse.json({ rows, total, page, pageSize, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
+        FROM guest_visits WHERE ${filter} ORDER BY "createdAt" DESC, id DESC LIMIT ${take} OFFSET ${skip}`
+      return NextResponse.json({ rows, total, page, pageSize, dailyVisits, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
     if (body.kind === 'directory' || body.kind === 'online') {
       const where: Prisma.UserWhereInput = body.kind === 'online' ? { id: { in: body.onlineIds } } : { isAnonymous: body.userType === 'anonymous' }

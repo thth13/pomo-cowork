@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Radio, UserPlus, Users, MousePointer2 } from 'lucide-react'
+import { Radio, Search, UserPlus, Users, MousePointer2 } from 'lucide-react'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { useSocket } from '@/hooks/useSocket'
@@ -10,7 +10,7 @@ import AdminOnlinePanel from './AdminOnlinePanel'
 import AdminRecentUsers from './AdminRecentUsers'
 import { useAdminData } from './useAdminData'
 
-type Overview = { todayRegistered: number; todayAnonymous: number; monthlyRegistered: number; monthlyUsers: number; todayStartedTimers: number; paywallActions: number; habits: number; activeHabits: number; wallMessages: number; updatedAt: string }
+type Overview = { todayRegistered: number; todayAnonymous: number; monthlyRegistered: number; monthlyUsers: number; todayStartedTimers: number; googleVisitors: number; paywallActions: number; habits: number; activeHabits: number; wallMessages: number; updatedAt: string }
 
 export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePanel?: boolean }) {
   useSocket()
@@ -36,6 +36,7 @@ export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePa
     { label: 'Currently online', value: connected ? totalOnline : undefined, note: connected ? 'Live · accounts and anonymous visitors' : 'Reconnecting to live presence…', icon: Radio },
     { label: 'Today new users', value: data?.todayRegistered, note: 'Today · Kyiv', href: '#directory', icon: UserPlus },
     { label: 'Today new anonymous users', value: data?.todayAnonymous, note: 'Guest accounts created today · Kyiv', icon: Users },
+    { label: 'New visitors', value: data?.googleVisitors, note: 'From google.com · All time', icon: Search },
     { label: 'Paywall activity', value: data?.paywallActions, note: 'All recorded actions', href: '#events', icon: MousePointer2 },
   ]
   const metrics = [

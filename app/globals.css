@@ -4418,7 +4418,26 @@ html[data-mini-timer] body {
   min-width: 0;
 }
 
-.current-task-trigger {
+.task-session-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.task-session-title + .task-session-state {
+  font-size: .85em;
+}
+
+.task-session-dot {
+  width: .6em;
+  height: .6em;
+  border-radius: 50%;
+  background: var(--pixel-growth);
+}
+
+.current-task-surface {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -4434,7 +4453,8 @@ html[data-mini-timer] body {
   transition: border-color 150ms, background 150ms;
 }
 
-.current-task-trigger>span {
+.current-task-trigger>span,
+.task-session-title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -4465,7 +4485,7 @@ html[data-mini-timer] body {
   background: var(--pixel-screen);
 }
 
-.current-task-trigger.mini-timer-task-trigger {
+.current-task-surface.mini-timer-task-trigger {
   min-height: 30px;
   padding: 3px 6px;
   font-size: 11px;
@@ -4804,7 +4824,7 @@ html[data-mini-timer] body {
 
 @media (prefers-reduced-motion: reduce) {
 
-  .current-task-trigger,
+  .current-task-surface,
   [data-timer-panel] .timer-actions button {
     transition: none;
   }
@@ -4813,7 +4833,7 @@ html[data-mini-timer] body {
 @media (forced-colors: active) {
 
   .task-popover,
-  .current-task-trigger {
+  .current-task-surface {
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;

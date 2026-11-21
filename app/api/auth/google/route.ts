@@ -1,5 +1,5 @@
 import { recordUserCountry } from '@/lib/userCountry'
-import { removeRequestGuestVisit } from '@/lib/guestVisits'
+import { linkRequestGuestVisits } from '@/lib/guestVisits'
 import { resolveGoogleUser } from '@/lib/googleUser'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     const { user, convertedAnonymousId } = await resolveGoogleUser(payload, anonymousId)
 
     await recordUserCountry(request, user.id)
-    await removeRequestGuestVisit(request, anonymousId, user.id)
+    await linkRequestGuestVisits(request, anonymousId, user.id)
 
     await recordReferralSignup(referralCode, user.id)
 

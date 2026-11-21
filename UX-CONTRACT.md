@@ -803,18 +803,17 @@ full messages wrap without truncation. User profiles use `userProfileHref`.
 `CommunityDialog` and existing mutation owners are unchanged. Runtime verification
 is left to the user; only source syntax and diff checks are performed.
 
-Guest acquisition logging follows the user's November 2, 2026 request: show visitors
-without registered or persisted anonymous profiles, their IP, country and entry page;
-remove that original log when they create a profile or sign in. `/api/visits` records
+New visitors keeps the first visit, including its IP, country and entry page,
+and charts these records over the last 30 Kyiv calendar days, including today.
+The chart uses the table's referrer filter across all pages and includes zero-count days.
+Visits remain in the list after guest profile creation, registration and sign-in. `/api/visits` records
 one initial pathname per browser's existing anonymous ID, excluding query strings and
 fragments. A local anonymous ID alone is not a persisted anonymous profile. Country
 uses the existing trusted Vercel geolocation owner; unknown IP/country stays null.
-`lib/guestVisits.ts` serializes tracking and conversion per identity. Conversion
-physically deletes the GuestVisit (IP, country, path, timestamp); VisitorIdentity keeps
-only the opaque ID and conversion flag so delayed requests cannot recreate the log.
-Successful password and Google auth, including the OAuth callback, consume the cookie
-identity; password/Google POSTs also consume their supplied anonymous ID. Persisting
-an anonymous profile consumes the same ID in ensureAnonymousUser. Tracking failure
+`lib/guestVisits.ts` serializes tracking and conversion per identity. VisitorIdentity links the
+profile and marks the visit as converted so the Conversions report counts the profile once.
+Password and Google auth link the cookie and supplied anonymous ID. Creating a guest
+profile in ensureAnonymousUser links its ID to the visit. Tracking failure
 does not block product use; the client retries server/network failures twice. Admin
 reads remain protected by authorizeAdmin and use the existing table pagination and
 manual refresh, with no IP-based merging of separate browsers.
@@ -828,8 +827,7 @@ cookie availability, DNT/GPC signals and display/motion preferences. Unsupported
 capabilities are null, never guessed. Browser versions may be reduced, Windows NT
 versions are kept as reported, and device classes are estimates, not hardware models.
 Referrers keep only HTTP(S) origin/path, dropping credentials, query and fragment.
-All fields are on GuestVisit.details and are deleted with that visit on conversion;
-the first snapshot is never overwritten. Existing records remain readable with null
+GuestVisit.details retains the first snapshot across account transitions. Existing records remain readable with null
 details. AdminVisitorDetails reuses the native disclosure pattern from Beep messages
 and the shared admin definition-list styles, with keyboard focus and an explicit
 Not recorded state. No new permissions or external enrichment services are requested.
@@ -1377,7 +1375,7 @@ Source: the user's November 16 clarification; `app/api/admin/conversions/route.t
 with authorizeAdmin, disables caching and aggregates existing GuestVisit and User
 records only. No new events, schema columns or migrations are needed for this step.
 
-For an inclusive Kyiv creation-date range, total visitors = New visitors + current
+For an inclusive Kyiv creation-date range, total visitors = unconverted visits + current
 anonymous profiles + current registered profiles. Anonymous users includes only profiles that are still anonymous; its rate is
 current anonymous / all visitors. Registered users are counted separately;
 registration rate is registered / all visitors, including guests without a profile. Conversion preserves the existing
