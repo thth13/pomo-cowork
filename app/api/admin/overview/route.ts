@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const local = kyivParts(now)
     const dayStart = kyivMidnight(local.year, local.month, local.day)
     const monthStart = kyivMidnight(local.year, local.month, 1)
-    const [todayRegistered, todayAnonymous, monthlyRegistered, monthlyUsers, todayStartedTimers, [googleVisitors], paywallActions, habits, activeHabits, wallMessages] = await Promise.all([
+    const [todayRegistered, todayAnonymous, monthlyRegistered, monthlyUsers, todayStartedTimers, [todayGoogleVisitors], paywallActions, habits, activeHabits, wallMessages] = await Promise.all([
       prisma.user.count({ where: { isAnonymous: false, createdAt: { gte: dayStart, lte: now } } }),
       prisma.user.count({ where: { isAnonymous: true, createdAt: { gte: dayStart, lte: now } } }),
       prisma.user.count({ where: { isAnonymous: false, createdAt: { gte: monthStart, lte: now } } }),
@@ -41,14 +41,15 @@ export async function GET(request: NextRequest) {
       prisma.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count
         FROM guest_visits
-        WHERE (details->>'referrer') ~* '^https?://(www[.])?google[.]com(:[0-9]+)?(/|$)'
+        WHERE "createdAt" >= ${dayStart} AND "createdAt" <= ${now}
+          AND (details->>'referrer') ~* '^https?://(www[.])?google[.]com(:[0-9]+)?(/|$)'
       `,
       prisma.paywallEvent.count(),
       prisma.habit.count(),
       prisma.habit.count({ where: { archived: false } }),
       prisma.userWallMessage.count(),
     ])
-    return NextResponse.json({ todayRegistered, todayAnonymous, monthlyRegistered, monthlyUsers, todayStartedTimers, googleVisitors: googleVisitors.count, paywallActions, habits, activeHabits, wallMessages, updatedAt: now.toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } })
+    return NextResponse.json({ todayRegistered, todayAnonymous, monthlyRegistered, monthlyUsers, todayStartedTimers, todayGoogleVisitors: todayGoogleVisitors.count, paywallActions, habits, activeHabits, wallMessages, updatedAt: now.toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
     console.error('Admin overview failed:', error)
     return NextResponse.json({ error: 'Could not load overview. Please retry.' }, { status: 500 })

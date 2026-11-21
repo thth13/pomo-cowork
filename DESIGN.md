@@ -1735,9 +1735,9 @@ owner, title, status, start date, completion count and creation time. Wall messa
 retain full text and link both author and profile owner. Live presence comes from the
 existing socket store; disconnection is explicit, never presented as zero users.
 
-The overview leads with five highlighted metrics in one row above 1200px. New
-visitors appears between Today new anonymous users and Paywall activity and shows
-first visits from google.com over all time. The cards use the existing pale-blue surface, blue
+The overview shows four highlighted metrics per row above 1200px, with the fifth
+card on the next row. Today new visitors appears between Today new anonymous users and Paywall activity and shows
+first visits from google.com since midnight in Kyiv. The cards use the existing pale-blue surface, blue
 top border, outline icons, and larger numerals. New accounts use today in Kyiv;
 paywall retains its all-time recorded-event count. Live online includes accounts
 and anonymous connections and shows a dash while disconnected. Other metrics remain

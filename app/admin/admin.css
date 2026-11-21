@@ -200,7 +200,6 @@ body:has(.admin-shell) { background: #f5f7fa; }
 
 /* Primary metrics lead the overview without changing the white admin theme. */
 .admin-statistics .admin-primary-metrics { margin-bottom: 24px; }
-@media (min-width: 1201px) { .admin-primary-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .admin-primary-metric { background: var(--admin-accent-soft); border-color: var(--admin-accent-line); border-top: 3px solid var(--admin-accent); padding-block: 24px; }
 .admin-primary-metric .admin-metric-label { color: var(--admin-ink); font-size: 13px; font-weight: 600; }
 .admin-primary-metric .admin-metric-label svg { color: var(--admin-accent); }
