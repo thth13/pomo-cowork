@@ -2762,12 +2762,21 @@ fix. No project launch, build or tsc was performed.
 
 `HomeWorkspace` exposes Music beside Sounds in the dock and mobile tools menu.
 `FocusMusicPlayer` uses the shared `WorkspaceWindow` with its existing header,
-close, drag, resize and geometry behavior. Spotify embeds are removed.
+close, drag, resize and geometry behavior. A pasted Spotify or YouTube playlist
+link stays in the field until the listener presses Enter or clicks the arrow.
+Confirming a valid link switches Music to the provider's embedded player. The current
+link is saved in this browser. The embed fills the space between the window
+header and the playlist link field. The window fits the new player on confirmation.
+While an external playlist is active, a small Deep Focus link in the input row
+restores the built-in playlist and clears the saved external link.
+Spotify starts with a compact 152px-tall card directly above the link field.
+The YouTube window starts at 340px wide and keeps the video at 16:9. Manual
+resizing takes precedence until another link is added.
 `lib/focusMusic.ts` owns the playlist catalog, currently only Deep Focus with
 10 full Kevin MacLeod recordings in `public/audio/deep-focus`. CC BY 4.0 credits
 and original source links are available in the player disclosure and CREDITS.md.
-No account or external playback service is required. Future playlists belong
-in the catalog; no selector is shown while there is only one.
+Deep Focus plays locally without an account. Bundled playlists belong in the
+catalog.
 
 Player controls provide play/pause, previous/next, seek, volume, track selection,
 auto-advance and playlist wraparound. Volume persists locally; opening never

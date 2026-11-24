@@ -1,6 +1,106 @@
+:global(.workspace-window-content):has(> .player) {
+  display: flex;
+  flex-direction: column;
+}
+
 .player {
-  padding: 12px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   color: var(--pixel-ink);
+}
+
+.playback {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.playlistForm {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  margin: 0 12px;
+  padding: 3px 0;
+  border-top: 1px solid var(--pixel-line);
+  font-size: 12px;
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linkRow input,
+.linkRow button {
+  min-height: 28px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--theme-control-radius, 3px);
+  background: transparent;
+  color: var(--pixel-ink);
+}
+
+.linkRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.linkRow input::placeholder { color: var(--pixel-muted); }
+.linkRow button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  cursor: pointer;
+}
+.linkRow button:disabled { color: var(--pixel-muted); cursor: default; }
+.linkRow button:enabled:hover { background: var(--pixel-screen); }
+
+.linkRow .returnLink {
+  flex: none;
+  color: var(--pixel-muted);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:global(.workspace-window):has(.embedArea[data-provider='Spotify']) {
+  width: 400px;
+}
+
+:global(.workspace-window):has(.embedArea[data-provider='YouTube']) {
+  width: 340px;
+}
+
+@media (max-width: 719px) {
+  :global(.workspace-window):has(.embedArea[data-provider='YouTube']) {
+    max-width: 340px;
+  }
+}
+
+.embedArea {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.embedArea[data-provider='Spotify'] {
+  height: 152px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.embedArea[data-provider='YouTube'] { aspect-ratio: 16 / 9; }
+
+.embed {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .heading {
@@ -308,6 +408,9 @@
 }
 
 @media (pointer: coarse) {
+  .linkRow input,
+  .linkRow button { min-height: 44px; }
+  .linkRow button { min-width: 44px; }
   .controls { gap: 0; min-height: 44px; }
   .controls button,
   .controls .play { width: 36px; height: 44px; }

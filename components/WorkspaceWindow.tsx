@@ -1,12 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { GripHorizontal, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { gardenCopy } from '@/lib/i18n/garden'
 
 const resizeEdges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const
 type ResizeEdge = (typeof resizeEdges)[number]
+
+const FitWindowToContentContext = createContext<(() => void) | null>(null)
+
+export function useFitWindowToContent() {
+  return useContext(FitWindowToContentContext)
+}
 
 interface WindowGeometry {
   position: { x: number; y: number }
@@ -37,6 +43,7 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null)
   const resizeRef = useRef<{ pointerId: number; x: number; y: number; bounds: DOMRect; edge: ResizeEdge } | null>(null)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  const fitToContent = useCallback(() => setSize(null), [])
   const [dragging, setDragging] = useState(false)
   const { t, language } = useI18n()
   const storageKey = `pomo:window:${id}:v1`
@@ -207,7 +214,9 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
           <X size={16} aria-hidden="true" />
         </button>
       </div>
-      <div className="workspace-window-content">{children}</div>
+      <div className="workspace-window-content">
+        <FitWindowToContentContext.Provider value={fitToContent}>{children}</FitWindowToContentContext.Provider>
+      </div>
       {variant !== 'timer' && resizeEdges.map((edge) => (
         <button
           key={edge}

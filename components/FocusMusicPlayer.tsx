@@ -1,18 +1,98 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { Loader2, Music2, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import { ArrowRight, Loader2, Music2, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useI18n } from '@/components/I18nProvider'
+import { useFitWindowToContent } from '@/components/WorkspaceWindow'
 import { focusPlaylists } from '@/lib/focusMusic'
+import { parseMusicPlaylistLink, type MusicPlaylistLink } from '@/lib/musicPlaylistLink'
 import styles from './FocusMusicPlayer.module.css'
 
 const playlist = focusPlaylists[0]
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 const VOLUME_KEY = 'pomo:music:volume:v1'
+const PLAYLIST_KEY = 'pomo:music:playlist:v1'
 
 export default function FocusMusicPlayer() {
+  const { language } = useI18n()
+  const fitWindowToContent = useFitWindowToContent()
+  const es = language === 'es'
+  const [external, setExternal] = useState<MusicPlaylistLink | null>(null)
+  const [draft, setDraft] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const inputId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const linkLabel = es ? 'Enlace a una playlist de Spotify o YouTube' : 'Spotify or YouTube playlist link'
+  const returnLabel = es ? 'Volver a Deep Focus' : 'Back to Deep Focus'
+  const submitLabel = external
+    ? (es ? 'Reemplazar playlist' : 'Replace playlist')
+    : (es ? 'Añadir playlist' : 'Add playlist')
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PLAYLIST_KEY)
+      if (saved) setExternal(parseMusicPlaylistLink(saved))
+    } catch { /* Use Deep Focus when storage is unavailable. */ }
+  }, [])
+
+  const selectPlaylist = (next: MusicPlaylistLink | null) => {
+    setExternal(next)
+    fitWindowToContent?.()
+    setDraft('')
+    setInvalid(false)
+    try {
+      if (next) localStorage.setItem(PLAYLIST_KEY, next.url)
+      else localStorage.removeItem(PLAYLIST_KEY)
+    } catch { /* The selected playlist is still available in this window. */ }
+  }
+
+  return (
+    <div className={styles.player} data-no-translate>
+      {external ? (
+        <div className={styles.embedArea} data-provider={external.provider}>
+          <iframe className={styles.embed} key={external.embedUrl} src={external.embedUrl}
+            width="100%" height={external.provider === 'Spotify' ? 152 : undefined}
+            title={es ? `Playlist de ${external.provider}` : `${external.provider} playlist`}
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+        </div>
+      ) : (
+        <div className={styles.playback}><DeepFocusPlayer /></div>
+      )}
+      <form className={styles.playlistForm} noValidate onSubmit={event => {
+        event.preventDefault()
+        const next = parseMusicPlaylistLink(draft)
+        if (next) selectPlaylist(next)
+        else {
+          setInvalid(true)
+          inputRef.current?.focus()
+        }
+      }}>
+        <div className={styles.linkRow}>
+          <input ref={inputRef} type="url" aria-label={linkLabel} placeholder={linkLabel} value={draft}
+            aria-invalid={invalid} aria-describedby={invalid ? `${inputId}-error` : undefined}
+            onChange={event => { setDraft(event.target.value); setInvalid(false) }} />
+          <button type="submit" aria-label={submitLabel} title={submitLabel} disabled={!draft.trim()}>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+          {external && (
+            <button type="button" className={styles.returnLink} aria-label={returnLabel} title={returnLabel}
+              onClick={() => { selectPlaylist(null); inputRef.current?.focus() }}>
+              {playlist.title}
+            </button>
+          )}
+        </div>
+        {invalid && <span id={`${inputId}-error`} role="alert">
+          {es ? 'Copia el enlace desde la opción Compartir de la playlist en Spotify o YouTube.' : 'Use the Share menu on a Spotify or YouTube playlist to copy its link.'}
+        </span>}
+      </form>
+    </div>
+  )
+}
+
+function DeepFocusPlayer() {
   const { language } = useI18n()
   const copy = language === 'es'
     ? { play: 'Reproducir', pause: 'Pausar', previous: 'Anterior', next: 'Siguiente', seek: 'Posición', volume: 'Volumen', loading: 'Cargando música', error: 'No se pudo reproducir la pista. Inténtalo de nuevo.', retry: 'Reintentar', credits: 'Créditos musicales', tracks: 'Pistas' }
@@ -122,7 +202,7 @@ export default function FocusMusicPlayer() {
   }
 
   return (
-    <div className={styles.player} data-no-translate>
+    <>
       <audio
         ref={audioRef}
         src={track.src}
@@ -209,6 +289,6 @@ export default function FocusMusicPlayer() {
       <div className={styles.credits}>
         <Link href="/terms#music-credits" prefetch={false}>{copy.credits}</Link>
       </div>
-    </div>
+    </>
   )
 }
