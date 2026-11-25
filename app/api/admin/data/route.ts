@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
-import { authorizeAdmin } from '@/lib/adminRequest'
+import { getAuthorizedAdmin } from '@/lib/adminRequest'
 import { kyivDate, shiftCalendarDate } from '@/lib/conversionPeriod'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
 
@@ -12,10 +12,10 @@ const pageSize = 50
 // Read-only POST keeps potentially long presence ID lists out of the URL.
 export async function POST(request: NextRequest) {
   try {
-    const denied = await authorizeAdmin(request)
-    if (denied) return denied
+    const admin = await getAuthorizedAdmin(request)
+    if (admin instanceof NextResponse) return admin
     const body = await request.json().catch(() => null)
-    if (!body || !['directory', 'online', 'wall', 'habits', 'visitors', 'notes'].includes(body.kind) || !Number.isSafeInteger(body.page) || body.page < 1) {
+    if (!body || !['directory', 'online', 'chat', 'wall', 'habits', 'visitors', 'notes'].includes(body.kind) || !Number.isSafeInteger(body.page) || body.page < 1) {
       return NextResponse.json({ error: 'Invalid list or page.' }, { status: 400 })
     }
     if (body.kind === 'online' && (!Array.isArray(body.onlineIds) || body.onlineIds.length > 10000 || body.onlineIds.some((id: unknown) => typeof id !== 'string' || id.length > 128))) {
@@ -104,6 +104,29 @@ export async function POST(request: NextRequest) {
         totalMinutes: sessions.reduce((sum, session) => sum + getEffectiveMinutes(session), 0),
         totalPomodoros: sessions.filter(session => session.type === 'WORK').length, sessionsCount: sessions.length,
       })), total, page)
+    }
+    if (body.kind === 'chat') {
+      const where: Prisma.ChatMessageWhereInput = {
+        type: 'message',
+        OR: [
+          { roomId: null },
+          { room: { OR: [
+            { privacy: 'PUBLIC' },
+            { ownerId: admin.id },
+            { members: { some: { userId: admin.id } } },
+          ] } },
+        ],
+      }
+      const { rows, total, page } = await prisma.$transaction(async tx => {
+        const total = await tx.chatMessage.count({ where })
+        const { page, skip, take } = paging(total)
+        const rows = await tx.chatMessage.findMany({
+          where, skip, take, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { id: true, username: true, text: true, room: { select: { name: true } }, createdAt: true },
+        })
+        return { rows, total, page }
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
+      return respond(rows, total, page)
     }
     if (body.kind === 'wall') {
       const total = await prisma.userWallMessage.count()

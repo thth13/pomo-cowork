@@ -17,15 +17,16 @@ import type { DailyVisits } from './AdminVisitorChart'
 
 const AdminVisitorChart = dynamic(() => import('./AdminVisitorChart'), { ssr: false })
 
-export type AdminDataKind = 'directory' | 'wall' | 'habits' | 'visitors' | 'notes'
+export type AdminDataKind = 'directory' | 'chat' | 'wall' | 'habits' | 'visitors' | 'notes'
 type Person = { id: string; username: string; isAnonymous: boolean }
 type UserRow = Person & { referrer: string | null; countryCode: string | null; createdAt: string; lastSeenAt: string | null; totalMinutes: number; totalPomodoros: number; sessionsCount: number }
 type WallRow = { id: string; message: string; createdAt: string; author: Person; profileUser: Person }
+type ChatRow = { id: string; username: string; room: { name: string } | null; text: string; createdAt: string }
 type HabitRow = { id: string; title: string; startDate: string; archived: boolean; createdAt: string; user: Person; _count: { completions: number } }
 type NotesRow = Person & { notesCount: number }
 type VisitorRow = { id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
-type ListData = { rows: (UserRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[] }
-const titles = { directory: 'All users', wall: 'Wall messages', habits: 'Habits', visitors: 'New visitors', notes: 'Notes' }
+type ListData = { rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[] }
+const titles = { directory: 'All users', chat: 'Chat messages', wall: 'Wall messages', habits: 'Habits', visitors: 'New visitors', notes: 'Notes' }
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
 const countryFlag = (code: string | null) => {
   const normalized = code?.toUpperCase()
@@ -74,7 +75,14 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
     if (data?.referrers) setReferrers(data.referrers)
   }, [data])
   const headingTotal = kind === 'notes' ? data?.totalNotes : data?.total
-  const headers = kind === 'notes' ? ['User', 'Saved notes'] : kind === 'visitors' ? ['IP address', 'Country', 'Browser / OS', 'Device', 'Landing page', 'Referrer', 'Visited · Kyiv', 'Details', 'Manage'] : kind === 'wall' ? ['Profile wall', 'Message', 'Created · Kyiv'] : kind === 'habits' ? ['Habit', 'Owner', 'Status', 'Start date', 'Completions', 'Created · Kyiv'] : ['User', 'Country', 'Created · Kyiv', 'Last seen · Kyiv', 'Focus time', 'Pomodoros', 'Sessions', ...(userType === 'anonymous' ? ['Manage'] : [])]
+  const headers = {
+    chat: ['Author', 'Chat', 'Message', 'Sent · Kyiv'],
+    notes: ['User', 'Saved notes'],
+    visitors: ['IP address', 'Country', 'Browser / OS', 'Device', 'Landing page', 'Referrer', 'Visited · Kyiv', 'Details', 'Manage'],
+    wall: ['Profile wall', 'Message', 'Created · Kyiv'],
+    habits: ['Habit', 'Owner', 'Status', 'Start date', 'Completions', 'Created · Kyiv'],
+    directory: ['User', 'Country', 'Created · Kyiv', 'Last seen · Kyiv', 'Focus time', 'Pomodoros', 'Sessions', ...(userType === 'anonymous' ? ['Manage'] : [])],
+  }[kind]
 
   useEffect(() => {
     setSelectedVisit(null)
@@ -127,6 +135,12 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
                 <td className="admin-message-cell">{row.pagePath}</td><td className="admin-message-cell">{row.details?.referrer || '—'}</td>
                 <td>{date(row.createdAt)}</td><td><AdminVisitorDetails details={row.details} /></td>
                 <td><button type="button" className="community-button admin-visit-delete" aria-label={`Delete visit from ${row.ipAddress || 'unknown IP'} to ${row.pagePath}`} onClick={() => { setDeleted(false); setSelectedVisit(row) }}>Delete</button></td>
+              </tr>
+              if ('text' in row) return <tr key={row.id}>
+                <td>{row.username}</td>
+                <td>{row.room?.name ?? 'General chat'}</td>
+                <td className="admin-message-cell">{row.text}</td>
+                <td>{date(row.createdAt)}</td>
               </tr>
               if ('message' in row) return <tr key={row.id}><td><div className="admin-wall-participants"><Link href={userProfileHref(row.author)}>{row.author.username}</Link><span aria-hidden="true">→</span><span className="sr-only">to</span><Link href={userProfileHref(row.profileUser)}>{row.profileUser.username}</Link></div></td><td className="admin-message-cell">{row.message}</td><td>{date(row.createdAt)}</td></tr>
               if ('title' in row) return <tr key={row.id}><td className="admin-message-cell">{row.title}</td><td>{person(row.user)}</td><td><span className={`admin-status ${row.archived ? 'admin-status-archived' : 'admin-status-active'}`}>{row.archived ? 'Archived' : 'Active'}</span></td><td>{row.startDate}</td><td>{row._count.completions}</td><td>{date(row.createdAt)}</td></tr>
