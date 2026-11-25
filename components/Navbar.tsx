@@ -11,7 +11,6 @@ import AuthModal from './AuthModal'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import ThemeToggle from './ThemeToggle'
 import { Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
-import { useSocket } from '@/hooks/useSocket'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Image from 'next/image'
 import { useRoomStore } from '@/store/useRoomStore'
@@ -86,9 +85,6 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
       ? 'bg-green-400'
       : 'bg-red-500'
   
-  // Initialize socket connection globally
-  useSocket()
-
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {

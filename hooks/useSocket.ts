@@ -11,7 +11,6 @@ import { getOrCreateAnonymousId, getAnonymousUsername } from '@/lib/anonymousUse
 
 // Singleton socket to avoid multiple connections per tab
 let sharedSocket: Socket | null = null
-let initialized = false
 
 type SessionEnd = {
   sessionId: string
@@ -97,34 +96,70 @@ const syncCurrentSession = () => {
   sharedSocket.emit('session-sync', { ...snapshot, token: useAuthStore.getState().token ?? undefined })
 }
 
-const initSocketOnce = () => {
-  if (initialized) return
-  initialized = true
-  useFocusPreferencesStore.getState().hydrate()
-
-  sharedSocket = io(getSocketUrl(), {
+// The admin dashboard only reads public snapshots. Its socket never owns a timer or joins presence.
+function createLiveSocket(mode: 'observer' | 'workspace') {
+  const socket = io(getSocketUrl(), {
     path: '/socket',
     transports: ['websocket', 'polling'],
     timeout: 5000,
-    autoConnect: true,
     reconnectionDelay: 2000,
     reconnectionDelayMax: 10000,
-    withCredentials: true
+    withCredentials: true,
+  })
+  const { setActiveSessions } = useTimerStore.getState()
+  const { setConnectionStatus, setOnlineUsersFromList, updateUserPresence, resetPresence, setPresenceCounts } = useConnectionStore.getState()
+
+  socket.on('session-update', (sessions: ActiveSession[]) => {
+    if (mode === 'observer' || !useFocusPreferencesStore.getState().offline) setActiveSessions(sessions)
   })
 
-  const socket = sharedSocket
-  if (!socket) return
+  socket.on('user-online', (data: { userId: string, online: boolean }) => {
+    updateUserPresence(data.userId, data.online)
+  })
 
-  // Stores (non-hook access)
-  const setActiveSessions = useTimerStore.getState().setActiveSessions
-  const setConnectionStatus = useConnectionStore.getState().setConnectionStatus
-  const setIsChecking = useConnectionStore.getState().setIsChecking
-  const setOnlineUsersFromList = useConnectionStore.getState().setOnlineUsersFromList
-  const updateUserPresence = useConnectionStore.getState().updateUserPresence
-  const resetPresence = useConnectionStore.getState().resetPresence
-  const setPresenceCounts = useConnectionStore.getState().setPresenceCounts
+  socket.on('online-users', (payload: { userIds?: string[]; anonymousIds?: string[]; userCount?: number; anonymousCount?: number; total?: number }) => {
+    if (payload.userIds) setOnlineUsersFromList(payload.userIds, payload.anonymousIds)
+    setPresenceCounts({
+      userCount: payload.userCount,
+      anonymousCount: payload.anonymousCount,
+      total: payload.total
+    })
+  })
 
-  useFocusPreferencesStore.subscribe((state, previous) => {
+  const reset = () => {
+    setActiveSessions([])
+    resetPresence()
+    setConnectionStatus(false)
+  }
+  socket.on('connect_error', reset)
+  socket.on('disconnect', reset)
+  socket.on('connect', () => {
+    socket.emit('get-online-users')
+    if (mode === 'observer' || !useFocusPreferencesStore.getState().offline) socket.emit('get-active-sessions')
+    setConnectionStatus(true)
+  })
+
+  return socket
+}
+
+export function useAdminLiveMetrics(allowed: boolean) {
+  useEffect(() => {
+    if (!allowed) return
+    const socket = createLiveSocket('observer')
+    return () => {
+      socket.disconnect()
+      socket.off()
+    }
+  }, [allowed])
+}
+
+function connectWorkspaceSocket() {
+  useFocusPreferencesStore.getState().hydrate()
+  const socket = createLiveSocket('workspace')
+  sharedSocket = socket
+  const { setActiveSessions } = useTimerStore.getState()
+
+  const unsubscribePreferences = useFocusPreferencesStore.subscribe((state, previous) => {
     if (state.offline === previous.offline) return
     if (state.offline) {
       pendingSessionEvents.length = 0
@@ -148,13 +183,10 @@ const initSocketOnce = () => {
     socket.emit('join-presence', buildPresencePayload(useAuthStore.getState().user))
     flushSessionEvents()
     syncCurrentSession()
-    if (!useFocusPreferencesStore.getState().offline) socket.emit('get-active-sessions')
-    socket.emit('get-online-users')
-    setConnectionStatus(true)
   })
 
   // Subscribe once, regardless of how many components use this hook.
-  useAuthStore.subscribe((state, previous) => {
+  const unsubscribeAuth = useAuthStore.subscribe((state, previous) => {
     if (state.user === previous.user) return
     let timer = useTimerStore.getState()
     const convertedId = state.convertedAnonymousId
@@ -191,45 +223,20 @@ const initSocketOnce = () => {
     if (useTimerStore.getState().currentSession?.id === sessionId) syncCurrentSession()
   })
 
-  socket.on('session-update', (sessions: ActiveSession[]) => {
-    if (!useFocusPreferencesStore.getState().offline) setActiveSessions(sessions)
-  })
+  return () => {
+    unsubscribePreferences()
+    unsubscribeAuth()
+    socket.disconnect()
+    socket.off()
+    sharedSocket = null
+  }
+}
 
-  socket.on('user-online', (data: { userId: string, online: boolean }) => {
-    updateUserPresence(data.userId, data.online)
-  })
-
-  socket.on('online-users', (payload: { userIds?: string[]; anonymousIds?: string[]; userCount?: number; anonymousCount?: number; total?: number }) => {
-    if (payload.userIds) setOnlineUsersFromList(payload.userIds, payload.anonymousIds)
-    setPresenceCounts({
-      userCount: payload.userCount,
-      anonymousCount: payload.anonymousCount,
-      total: payload.total
-    })
-  })
-
-  socket.on('connect_error', () => {
-    setActiveSessions([])
-    resetPresence()
-    setConnectionStatus(false)
-    setIsChecking(false)
-  })
-
-  socket.on('disconnect', () => {
-    setActiveSessions([])
-    setConnectionStatus(false)
-    resetPresence()
-    setIsChecking(false)
-  })
+export function useWorkspaceSocketConnection() {
+  useEffect(connectWorkspaceSocket, [])
 }
 
 export function useSocket() {
-  // Ensure singleton is initialized
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    initSocketOnce()
-  }, [])
-
   const emitSessionStart = (sessionData: ActiveSession) => {
     if (useFocusPreferencesStore.getState().offline) return
     if (sessionData.userId !== currentOwnerId()) return

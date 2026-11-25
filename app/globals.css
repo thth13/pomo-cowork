@@ -2918,6 +2918,8 @@ body:has(.workspace-page) {
   .workspace-window:not([data-window-variant="timer"]),
   .workspace-window[data-resized="true"]:not([data-window-variant="timer"]) {
     top: calc(72px + env(safe-area-inset-top)) !important;
+    margin-top: var(--workspace-mobile-offset, 0px);
+    margin-bottom: calc(16px + env(safe-area-inset-bottom));
     left: max(8px, env(safe-area-inset-left)) !important;
     width: calc(100vw - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right))) !important;
     height: auto !important;

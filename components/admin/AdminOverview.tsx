@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { Radio, Search, UserPlus, Users, MousePointer2 } from 'lucide-react'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerStore } from '@/store/useTimerStore'
-import { useSocket } from '@/hooks/useSocket'
 import { SessionStatus } from '@/types'
 import AdminOnlinePanel from './AdminOnlinePanel'
 import AdminRecentUsers from './AdminRecentUsers'
@@ -13,7 +12,6 @@ import { useAdminData } from './useAdminData'
 type Overview = { todayRegistered: number; todayAnonymous: number; monthlyRegistered: number; monthlyUsers: number; todayStartedTimers: number; todayGoogleVisitors: number; paywallActions: number; habits: number; activeHabits: number; wallMessages: number; updatedAt: string }
 
 export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePanel?: boolean }) {
-  useSocket()
   const { data, error, loading, refresh } = useAdminData<Overview>('/api/admin/overview')
   const connected = useConnectionStore(state => state.isConnected)
   const totalOnline = useConnectionStore(state => state.totalOnlineCount)

@@ -85,7 +85,7 @@ and clear on success or failure. Shared mutation locking still prevents duplicat
 | Homepage navigation | Navbar compact variant | Shared navigation disclosure; outside click and Escape dismiss; Escape restores trigger focus; guests retain navigation and login |
 | Workspace dock labels | HomeWorkspace / app/globals.css / app/workspace-compact.css | Short single-line localized labels below 22px icons (20px in compact mode) replace tooltips; Progress keeps the rank in its accessible name. An uppercase TOOLS heading sits above evenly spaced buttons with thin inset separators; mobile menu keeps its existing visible labels |
 | Timer help | PomodoroOverview / WorkspaceWindow | Full heading and overview render in the initial server HTML independently of workspace loading/auth; one persistent copy in the window. Question-mark dock button opens it; close, Escape or dock toggles dismiss; always closed on page load and excluded from saved open panels |
-| Workspace overlays | WorkspaceWindow | Compact non-modal windows; default position beside the left dock, saved positions take precedence; pointer/touch dragging and resizing with keyboard arrows; viewport bounds; click/focus stacking; Escape/close/dock dismissal; mounted content preserves drafts; position and size persist per window in localStorage and fit the viewport on reopen |
+| Workspace overlays | WorkspaceWindow | Compact non-modal windows. First placement chooses free space near the dock and minimizes overlap when crowded. Reopening restores the saved placement even if windows overlap. Viewport fitting affects only the displayed position. Supports pointer and keyboard movement and resizing, click/focus stacking and Escape/close/dock dismissal. Mounted content preserves drafts. Each window persists its geometry in localStorage. |
 | CRUD / permissions | Existing task, room and auth services/API routes | No workflow or permission changes |
 
 ## Public project directory
@@ -776,6 +776,11 @@ API permission and mutation policies remain owned by `app/api/admin` and
 dash, and Refresh overview retries loading. No new billing or authorization rules.
 
 ## Administration community data
+
+On `/admin` and its nested routes, the workspace timer and floating timer are
+unmounted. After access is granted, the admin tab observes live statistics
+without registering a user or guest presence. Other workspace tabs keep their
+own presence and timer connections.
 
 Sources: `prisma/schema.prisma`, `app/uzerz/page.tsx`, `lib/sessionStats.ts`,
 `hooks/useSocket.ts`, `store/useConnectionStore.ts`, and `lib/admin.ts`.

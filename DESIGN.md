@@ -561,8 +561,11 @@ viewports allow internal timer scrolling to keep controls reachable. Other route
 their existing document scroll. The shared footer is removed.
 PocketGarden stays commented out rather than deleted.
 WorkspaceWindow owns compact, non-modal floating panels (360px wide, at most 480px tall).
-By default they open just to the right of the left dock, aligned with its top and
-a small stagger; viewport bounds still apply. Saved positions take precedence.
+First placement uses available space around visible windows and the dock, with
+an 8px gap when space permits. Crowded viewports use the position with the least
+overlap. Full-width mobile panels can stack vertically and remember their offset.
+Reopening restores the saved placement even when another window occupies it.
+Viewport bounds apply only to the displayed position.
 Multiple panels may stay open.
 The sage title bar is a pointer/touch drag handle with arrow-key movement; dragging and
 viewport resize keep windows within screen bounds. Click/focus raises a panel. Escape

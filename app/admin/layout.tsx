@@ -2,6 +2,7 @@
 
 import { notFound } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useAdminLiveMetrics } from '@/hooks/useSocket'
 import { useAuthStore } from '@/store/useAuthStore'
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -32,6 +33,8 @@ function AdminAccess({ token, children }: { token: string; children: ReactNode }
     void checkAccess()
     return () => controller.abort()
   }, [token])
+
+  useAdminLiveMetrics(allowed === true)
 
   if (allowed === null) return null
   if (!allowed) notFound()

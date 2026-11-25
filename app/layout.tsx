@@ -26,20 +26,17 @@ import type { Metadata } from 'next'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { AppearanceProvider } from '@/components/AppearanceProvider'
 import { BACKGROUNDS, DEFAULT_APPEARANCE, FREE_BACKGROUNDS, FREE_WINDOW_DESIGNS } from '@/lib/appearance'
-import ConnectionDebug from '@/components/ConnectionDebug'
 import AuthProvider from '@/components/AuthProvider'
-import OfflineToast from '@/components/OfflineToast'
 import FeedbackWidget from '@/components/FeedbackWidget'
 import KofiWidget from '@/components/KofiWidget'
 import GtmClient from '@/components/GtmClient'
 import { I18nProvider } from '@/components/I18nProvider'
 import RankUpToast from '@/components/RankUpToast'
-import AchievementNotifications from '@/components/achievements/AchievementNotifications'
 import JournalToast from '@/components/journal/JournalToast'
 import PremiumGrantModal from '@/components/PremiumGrantModal'
 import WalkingCompanion from '@/components/companion/WalkingCompanion'
 import { SHOW_MR_BEEP, SHOW_SUPPORT_POMO } from '@/lib/uiFeatures'
-import PersistentTimerProvider from '@/components/PersistentTimerProvider'
+import WorkspaceBoundary from '@/components/WorkspaceBoundary'
 
 config.autoAddCss = false
 
@@ -136,20 +133,17 @@ export default function RootLayout({
                 <AppearanceProvider>
                   <AuthProvider>
                     <RankUpToast />
-                    <AchievementNotifications />
                     <PremiumGrantModal />
                     <ProductUpdateProvider />
-                  <JournalToast />
-                    <PersistentTimerProvider>
-                      <WrappedProvider>{children}</WrappedProvider>
-                    </PersistentTimerProvider>
+                    <JournalToast />
+                    <WrappedProvider>
+                      <WorkspaceBoundary>{children}</WorkspaceBoundary>
+                    </WrappedProvider>
                     {SHOW_MR_BEEP && <WalkingCompanion />}
                     {SHOW_SUPPORT_POMO && <KofiWidget />}
                     <div className="hidden sm:block">
                       <FeedbackWidget />
                     </div>
-                    <ConnectionDebug />
-                    <OfflineToast />
                   </AuthProvider>
                 </AppearanceProvider>
               </I18nProvider>

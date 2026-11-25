@@ -356,18 +356,16 @@ setInterval(() => {
   }
 }, 30000) // Every 30 seconds
 
-const emitPresenceSnapshot = () => {
-  const activeSocketCount = io.sockets.sockets.size
+const presenceSnapshot = () => ({
+  userIds: Array.from(onlineUsers.keys()),
+  anonymousIds: Array.from(anonymousConnectionCounts.keys()),
+  userCount: onlineUsers.size,
+  anonymousCount: anonymousConnectionCounts.size,
+  total: onlineUsers.size + anonymousConnectionCounts.size,
+})
 
-  // Count unique anonymous users (by anonymousId), not connections
-  const anonymousCount = anonymousConnectionCounts.size
-  io.emit('online-users', {
-    userIds: Array.from(onlineUsers.keys()),
-    anonymousIds: Array.from(anonymousConnectionCounts.keys()),
-    userCount: onlineUsers.size,
-    anonymousCount,
-    total: activeSocketCount
-  })
+const emitPresenceSnapshot = () => {
+  io.emit('online-users', presenceSnapshot())
 }
 
 interface ChatAuthor {
@@ -858,14 +856,7 @@ io.on('connection', (socket) => {
   })
 
   socket.on('get-online-users', () => {
-    const anonymousCount = anonymousConnectionCounts.size
-    socket.emit('online-users', {
-      userIds: Array.from(onlineUsers.keys()),
-      anonymousIds: Array.from(anonymousConnectionCounts.keys()),
-      userCount: onlineUsers.size,
-      anonymousCount,
-      total: onlineUsers.size + anonymousCount
-    })
+    socket.emit('online-users', presenceSnapshot())
   })
 
   socket.on('get-reactions', (payload?: { userId?: string | null }) => {

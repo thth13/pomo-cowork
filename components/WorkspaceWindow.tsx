@@ -1,9 +1,10 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { GripHorizontal, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { gardenCopy } from '@/lib/i18n/garden'
+import { placeWorkspaceWindow } from '@/lib/workspaceWindowPlacement'
 
 const resizeEdges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const
 type ResizeEdge = (typeof resizeEdges)[number]
@@ -15,8 +16,9 @@ export function useFitWindowToContent() {
 }
 
 interface WindowGeometry {
-  position: { x: number; y: number }
+  position: { x: number; y: number } | null
   size: { width: number; height: number } | null
+  mobileOffset: number | null
 }
 
 const isFiniteNumber = (value: unknown): value is number =>
@@ -26,7 +28,6 @@ interface WorkspaceWindowProps {
   id: string
   title: string
   open: boolean
-  offset: number
   layer: number
   onActivate: () => void
   onClose: () => void
@@ -35,35 +36,35 @@ interface WorkspaceWindowProps {
   variant?: 'default' | 'timer'
 }
 
-export default function WorkspaceWindow({ id, title, open, offset, layer, onActivate, onClose, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
+export default function WorkspaceWindow({ id, title, open, layer, onActivate, onClose, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
-  const positionRef = useRef<{ x: number; y: number } | null>(null)
+  const geometryRef = useRef<WindowGeometry>({ position: null, size: null, mobileOffset: null })
   const dragRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null)
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(null)
   const resizeRef = useRef<{ pointerId: number; x: number; y: number; bounds: DOMRect; edge: ResizeEdge } | null>(null)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
-  const fitToContent = useCallback(() => setSize(null), [])
   const [dragging, setDragging] = useState(false)
   const { t, language } = useI18n()
   const storageKey = `pomo:window:${id}:v1`
   const [geometryLoaded, setGeometryLoaded] = useState(false)
-  const savedGeometryRef = useRef<WindowGeometry | null>(null)
+  const pendingSave = useRef<number | null>(null)
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey)
       const saved = raw ? JSON.parse(raw) : null
       if (saved && isFiniteNumber(saved.position?.x) && isFiniteNumber(saved.position?.y)) {
-        const restoredPosition = { x: saved.position.x, y: saved.position.y }
-        positionRef.current = restoredPosition
-        setPosition(restoredPosition)
+        geometryRef.current.position = { x: saved.position.x, y: saved.position.y }
         if (isFiniteNumber(saved.size?.width) && isFiniteNumber(saved.size?.height) && saved.size.width > 0 && saved.size.height > 0) {
+          geometryRef.current.size = { width: saved.size.width, height: saved.size.height }
           setSize({
             width: Math.min(Math.max(280, saved.size.width), Math.max(1, window.innerWidth - 16)),
             height: Math.min(Math.max(240, saved.size.height), Math.max(1, window.innerHeight - 16)),
           })
         }
+      }
+      if (isFiniteNumber(saved?.mobileOffset) && saved.mobileOffset >= 0) {
+        geometryRef.current.mobileOffset = saved.mobileOffset
       }
     } catch {
       // Invalid or unavailable storage must not prevent using the windows.
@@ -72,20 +73,26 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
   }, [storageKey])
 
   const persistGeometry = useCallback(() => {
-    if (!savedGeometryRef.current) return
+    if (pendingSave.current === null) return
+    window.clearTimeout(pendingSave.current)
+    pendingSave.current = null
     try {
-      localStorage.setItem(storageKey, JSON.stringify(savedGeometryRef.current))
+      localStorage.setItem(storageKey, JSON.stringify(geometryRef.current))
     } catch {
       // Keep the current geometry in memory when browser storage is unavailable.
     }
   }, [storageKey])
 
-  useEffect(() => {
-    if (!geometryLoaded || !position) return
-    savedGeometryRef.current = { position, size }
-    const timeout = window.setTimeout(persistGeometry, 200)
-    return () => window.clearTimeout(timeout)
-  }, [geometryLoaded, position, size, persistGeometry])
+  const saveGeometry = useCallback((changes: Partial<WindowGeometry>) => {
+    Object.assign(geometryRef.current, changes)
+    if (pendingSave.current !== null) window.clearTimeout(pendingSave.current)
+    pendingSave.current = window.setTimeout(persistGeometry, 200)
+  }, [persistGeometry])
+
+  const fitToContent = useCallback(() => {
+    setSize(null)
+    saveGeometry({ size: null })
+  }, [saveGeometry])
 
   useEffect(() => {
     window.addEventListener('pagehide', persistGeometry)
@@ -95,6 +102,14 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
     }
   }, [persistGeometry])
 
+  const applyPosition = (next: { x: number; y: number }) => {
+    const panel = windowRef.current
+    if (!panel) return
+    // Siblings restored in the same commit must be able to measure this position.
+    panel.style.left = `${next.x}px`
+    panel.style.top = `${next.y}px`
+  }
+
   const moveTo = (x: number, y: number) => {
     const panel = windowRef.current
     if (!panel) return
@@ -102,8 +117,8 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
       x: Math.max(8, Math.min(x, window.innerWidth - panel.offsetWidth - 8)),
       y: Math.max(8, Math.min(y, window.innerHeight - panel.offsetHeight - 8)),
     }
-    positionRef.current = next
-    setPosition(next)
+    applyPosition(next)
+    saveGeometry({ position: next })
   }
 
   const resizeFrom = (bounds: DOMRect, edge: ResizeEdge, dx: number, dy: number) => {
@@ -115,21 +130,52 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
     if (edge.includes('e')) right = Math.min(window.innerWidth - 8, Math.max(left + minWidth, right + dx))
     if (edge.includes('n')) top = Math.max(8, Math.min(bottom - minHeight, top + dy))
     if (edge.includes('s')) bottom = Math.min(window.innerHeight - 8, Math.max(top + minHeight, bottom + dy))
-    const next = { x: left, y: top }
-    positionRef.current = next
-    setPosition(next)
-    setSize({ width: right - left, height: bottom - top })
+    const position = { x: left, y: top }
+    const size = { width: right - left, height: bottom - top }
+    applyPosition(position)
+    setSize(size)
+    saveGeometry({ position, size })
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !geometryLoaded) return
     const panel = windowRef.current
     if (!panel) return
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const fit = () => {
-      const current = positionRef.current
-      const dock = document.querySelector('.workspace-dock')?.getBoundingClientRect()
-      moveTo(current?.x ?? (dock?.right ?? 76) + 12 + offset, current?.y ?? (dock?.top ?? 96) + offset)
+      const mobile = variant !== 'timer' && window.matchMedia('(max-width: 719px)').matches
+      const rect = panel.getBoundingClientRect()
+      const area = { left: 8, top: 8, right: window.innerWidth - 8, bottom: window.innerHeight - 8 }
+      const { position, mobileOffset } = geometryRef.current
+      if (mobile) {
+        const style = getComputedStyle(panel)
+        area.left = rect.left
+        area.right = rect.right
+        area.top = parseFloat(style.top)
+        area.bottom = window.innerHeight - parseFloat(style.marginBottom)
+      }
+      let preferred = mobile && (mobileOffset !== null || position)
+        ? { x: area.left, y: area.top + (mobileOffset ?? 0) }
+        : position
+      if (!preferred) {
+        const dock = document.querySelector('.workspace-dock')?.getBoundingClientRect()
+        const occupied = Array.from(document.querySelectorAll<HTMLElement>('.workspace-window[data-placed]:not([hidden])'))
+          .filter(other => other !== panel && other.getClientRects().length)
+          .map(other => other.getBoundingClientRect())
+        if (dock?.width && dock.height) occupied.push(dock)
+        const origin = mobile ? { x: area.left, y: area.top } : { x: (dock?.right ?? 76) + 12, y: dock?.top ?? 96 }
+        preferred = placeWorkspaceWindow(origin, rect.width, rect.height, area, occupied)
+        saveGeometry({
+          position: preferred,
+          mobileOffset: mobile ? preferred.y - area.top : null,
+        })
+      }
+      // Fit the displayed window to this viewport without changing the saved coordinates.
+      const x = Math.max(area.left, Math.min(preferred.x, area.right - rect.width))
+      const y = Math.max(area.top, Math.min(preferred.y, area.bottom - rect.height))
+      if (mobile) panel.style.setProperty('--workspace-mobile-offset', `${y - area.top}px`)
+      else applyPosition({ x, y })
+      panel.dataset.placed = 'true'
     }
     fit()
     // Restoring saved windows must not steal focus on page load.
@@ -140,6 +186,8 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
     observer.observe(panel)
     window.addEventListener('resize', fit)
     return () => {
+      delete panel.dataset.placed
+      panel.style.removeProperty('--workspace-mobile-offset')
       observer.disconnect()
       window.removeEventListener('resize', fit)
       dragRef.current = null
@@ -147,7 +195,7 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
       setDragging(false)
       if (panel.contains(document.activeElement)) trigger?.focus({ preventScroll: true })
     }
-  }, [open, offset, geometryLoaded, id, variant])
+  }, [open, geometryLoaded, id, variant, saveGeometry])
 
   return (
     <div
@@ -159,7 +207,7 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
       className="workspace-window"
       data-window-variant={variant}
       data-resized={size ? "true" : undefined}
-      style={{ left: position?.x, top: position?.y, width: size?.width, height: size?.height, zIndex: 40 + layer, visibility: position ? undefined : 'hidden' }}
+      style={{ width: size?.width, height: size?.height, zIndex: 40 + layer, visibility: geometryLoaded ? undefined : 'hidden' }}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
       onKeyDown={(event) => {
@@ -199,7 +247,7 @@ export default function WorkspaceWindow({ id, title, open, offset, layer, onActi
           onLostPointerCapture={() => { dragRef.current = null; setDragging(false) }}
           onKeyDown={(event) => {
             if (variant !== 'timer' && window.matchMedia('(max-width: 719px)').matches) return
-            const current = positionRef.current
+            const current = windowRef.current?.getBoundingClientRect()
             if (!current || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
             event.preventDefault()
             const step = event.shiftKey ? 40 : 10
