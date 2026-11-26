@@ -23,6 +23,7 @@ export interface UserSettings {
   minimalTimer?: boolean
   offline?: boolean
   hideRoomSwitch?: boolean
+  hideToolsPanel?: boolean
   id: string
   userId: string
   workDuration: number

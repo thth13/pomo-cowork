@@ -460,7 +460,7 @@
 }
 
 .settings-focus-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
-.settings-focus-heading h2 { font-size: 20px; font-weight: 600; }
+.settings-focus-heading :is(h1, h2) { font-size: 20px; font-weight: 600; }
 .settings-focus-heading p { margin-top: 4px; font-size: 14px; color: var(--pixel-muted); }
 .settings-focus-options { display: grid; gap: 24px; }
 .settings-focus-option { min-width: 0; }
@@ -478,6 +478,7 @@
 .settings-focus-image img { object-fit: contain; }
 .settings-focus-image img { padding: 8px; }
 .settings-focus-preview figcaption { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--pixel-muted); }
+.settings-focus-storage + .settings-tools-control { margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--pixel-line); }
 .settings-focus-storage { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 44px; margin-top: 20px; font-size: 12px; color: var(--pixel-muted); }
 .settings-checkbox.settings-focus-switch { appearance: none; width: 40px; height: 24px; border: 1px solid var(--pixel-line); border-radius: 14px; background: var(--pixel-screen); cursor: pointer; position: relative; }
 .settings-focus-switch::before { content: ''; display: block; width: 16px; height: 16px; margin: 3px; border-radius: 50%; background: var(--pixel-muted); }

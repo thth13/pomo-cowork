@@ -363,6 +363,7 @@ model UserSettings {
   minimalTimer Boolean @default(false)
   offline Boolean @default(false)
   hideRoomSwitch Boolean @default(false)
+  hideToolsPanel Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

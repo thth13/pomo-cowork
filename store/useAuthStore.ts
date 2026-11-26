@@ -157,6 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             minimalTimer: settings.minimalTimer ?? false,
             offline: settings.offline ?? false,
             hideRoomSwitch: settings.hideRoomSwitch ?? false,
+            hideToolsPanel: settings.hideToolsPanel ?? false,
           }
 
       return {

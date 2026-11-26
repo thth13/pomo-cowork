@@ -158,12 +158,23 @@ export default function WorkspaceWindow({ id, title, open, layer, onActivate, on
         ? { x: area.left, y: area.top + (mobileOffset ?? 0) }
         : position
       if (!preferred) {
-        const dock = document.querySelector('.workspace-dock')?.getBoundingClientRect()
+        const dockElement = document.querySelector<HTMLElement>('.workspace-dock')
+        const dock = dockElement?.getBoundingClientRect()
         const occupied = Array.from(document.querySelectorAll<HTMLElement>('.workspace-window[data-placed]:not([hidden])'))
           .filter(other => other !== panel && other.getClientRects().length)
           .map(other => other.getBoundingClientRect())
         if (dock?.width && dock.height) occupied.push(dock)
-        const origin = mobile ? { x: area.left, y: area.top } : { x: (dock?.right ?? 76) + 12, y: dock?.top ?? 96 }
+        let origin = { x: area.left, y: area.top }
+        if (!mobile) {
+          const side = dockElement?.dataset.position
+          if (dock && (side === 'top' || side === 'bottom')) {
+            origin = { x: dock.left, y: side === 'top' ? dock.bottom + 12 : dock.top - rect.height - 12 }
+          } else if (dock && side === 'right') {
+            origin = { x: dock.left - rect.width - 12, y: dock.top }
+          } else {
+            origin = { x: (dock?.right ?? 76) + 12, y: dock?.top ?? 96 }
+          }
+        }
         preferred = placeWorkspaceWindow(origin, rect.width, rect.height, area, occupied)
         saveGeometry({
           position: preferred,

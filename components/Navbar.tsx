@@ -766,8 +766,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
 
             {/* User Menu Items */}
             <div className="workspace-menu-settings">
-              {isAuthenticated && user && <>
-              <Link prefetch={false}
+              {isAuthenticated && user && <Link prefetch={false}
                 href={userProfileHref(user)}
                 onClick={handleMobileLinkClick}
                 className="workspace-menu-item"
@@ -775,7 +774,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
               >
                 <User size={16} aria-hidden="true" />
                 <span className="workspace-menu-label">{t.nav.profile}</span>
-              </Link>
+              </Link>}
               <Link prefetch={false}
                 href="/settings"
                 onClick={handleMobileLinkClick}
@@ -785,8 +784,6 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                 <Settings size={16} aria-hidden="true" />
                 <span className="workspace-menu-label">{t.nav.settings}</span>
               </Link>
-              
-              </>}
 
               {/* Theme Toggle */}
               <div className="workspace-menu-theme">

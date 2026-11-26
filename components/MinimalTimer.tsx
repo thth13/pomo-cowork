@@ -34,10 +34,12 @@ export default function MinimalTimer({ open, onClose, onOpenSettings, actions, f
     const restoreFocus = document.getElementById(MINIMAL_TIMER_ID)?.contains(document.activeElement)
     onClose()
     if (restoreFocus) requestAnimationFrame(() => {
-      const selector = window.matchMedia('(max-width: 719px)').matches
-        ? '[data-workspace-menu-trigger]'
-        : `.workspace-dock button[aria-controls="${MINIMAL_TIMER_ID}"]`
-      document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true })
+      const dock = document.querySelector<HTMLElement>('.workspace-dock')
+      const dockTrigger = dock?.getClientRects().length
+        ? dock.querySelector<HTMLButtonElement>(`button[aria-controls="${MINIMAL_TIMER_ID}"]`) ?? dock.querySelector<HTMLButtonElement>('.workspace-dock-heading button')
+        : null
+      const target = dockTrigger ?? document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')
+      target?.focus({ preventScroll: true })
     })
   }
 

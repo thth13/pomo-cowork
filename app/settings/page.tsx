@@ -444,14 +444,7 @@ export default function SettingsPage() {
         <Navbar compact />
         <main className="settings-content personal-page-frame">
           <PersonalNavigation />
-          <div className="settings-panel text-center">
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-4">
-              Authorization Required
-            </h1>
-            <p className="text-slate-600 dark:text-slate-300">
-              Please log in to change your settings.
-            </p>
-          </div>
+          <FocusPreferencesSettings toolsOnly />
         </main>
       </div>
     )

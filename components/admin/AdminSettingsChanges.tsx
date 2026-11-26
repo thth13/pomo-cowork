@@ -10,7 +10,7 @@ type Changes = {
     user: { id: string; username: string; displayName: string | null } }[]
   total: number; page: number; pageSize: number
 }
-const labels: Record<string, string> = { minimalTimer: 'Minimal timer', offline: 'Work offline', hideRoomSwitch: 'Hide room selector' }
+const labels: Record<string, string> = { minimalTimer: 'Minimal timer', offline: 'Work offline', hideRoomSwitch: 'Hide room selector', hideToolsPanel: 'Hide Tools panel' }
 const date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'medium' })
 
 export default function AdminSettingsChanges() {

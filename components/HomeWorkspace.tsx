@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { hasStartedTimerBefore } from '@/lib/timerOnboarding'
+import ToolPanelPositionPicker from '@/components/ToolPanelPositionPicker'
+import CommunityDialog from '@/components/CommunityDialog'
+import { useToolPanelVisibility, useToolVisibility, type ToolPanelPosition } from '@/hooks/useToolVisibility'
 import Navbar from '@/components/Navbar'
 import PomodoroTimer from '@/components/PomodoroTimer'
 import DailyFlow from '@/components/DailyFlow'
@@ -27,7 +30,7 @@ import { dailyGoalCopy } from '@/lib/i18n/dailyGoal'
 import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
-import { Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+import { EyeOff, SlidersHorizontal, Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
 import WorkspaceWindow from '@/components/WorkspaceWindow'
@@ -135,6 +138,11 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   const [workingCollapsed, setWorkingCollapsed] = useState(false)
   const [pendingHints, setPendingHints] = useState<HintId[]>([])
   const [mobileTools, setMobileTools] = useState(false)
+  const [toolSettingsAnchor, setToolSettingsAnchor] = useState<ToolPanelPosition | null>(null)
+  const toolPanel = useToolPanelVisibility()
+  const horizontalDock = toolPanel.position === 'top' || toolPanel.position === 'bottom'
+  const toolsInMenu = mobileTools && !horizontalDock
+  const { hiddenTools, setToolVisible, storageUnavailable } = useToolVisibility()
   const focusNextHint = useRef(false)
   const workingToggleRef = useRef<HTMLButtonElement>(null)
   const updateTour = (remaining: HintId[]) => {
@@ -145,7 +153,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
     if (element.contains(document.activeElement)) {
       const target = element.closest('.working-sidebar') ? workingToggleRef.current
         : element.closest('.workspace-navigation')?.querySelector<HTMLElement>('[data-workspace-menu-trigger]')
-          ?? element.parentElement?.querySelector<HTMLElement>(':scope > button')
+          ?? element.parentElement?.querySelector<HTMLElement>(':scope > button, .workspace-dock-heading button')
       target?.focus({ preventScroll: true })
     }
     updateTour([])
@@ -159,8 +167,12 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   const [panelOrder, setPanelOrder] = useState<PanelId[]>([])
   const bringToFront = (id: PanelId) => setPanelOrder((current) => [...current.filter((panel) => panel !== id), id])
   const closePanel = (id: PanelId) => {
-    if (window.matchMedia('(max-width: 719px)').matches && document.getElementById(`workspace-${id}`)?.contains(document.activeElement)) {
-      document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')?.focus({ preventScroll: true })
+    if (document.getElementById(`workspace-${id}`)?.contains(document.activeElement)) {
+      const mobile = !horizontalDock && window.matchMedia('(max-width: 719px)').matches
+      if (mobile || !toolPanel.visible || hiddenTools.includes(id)) {
+        const selector = mobile || !toolPanel.visible ? '[data-workspace-menu-trigger]' : '.workspace-dock-heading button'
+        document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true })
+      }
     }
     setOpenPanels((current) => current.filter((panel) => panel !== id))
   }
@@ -352,7 +364,15 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   const showGuestHints = !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
 
-  const activeHint = showGuestHints ? pendingHints.find(step => step !== 'working' || !offline) : undefined
+  const visibleHints = pendingHints.filter(step => (step !== 'working' || !offline) && (step !== 'tools' || toolPanel.visible))
+  const activeHint = showGuestHints ? visibleHints[0] : undefined
+
+  useEffect(() => {
+    if (!toolPanel.visible && toolSettingsAnchor) {
+      setToolSettingsAnchor(null)
+      document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')?.focus({ preventScroll: true })
+    }
+  }, [toolPanel.visible, toolSettingsAnchor])
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 719px)')
@@ -363,12 +383,36 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   }, [])
 
   useLayoutEffect(() => {
+    if (!toolSettingsAnchor || !horizontalDock) return
+    const dock = document.querySelector<HTMLElement>('.workspace-dock')
+    const page = dock?.closest<HTMLElement>('.workspace-page')
+    if (!dock || !page) return
+    const place = () => {
+      const rect = dock.getBoundingClientRect()
+      const gap = 8
+      const edge = toolPanel.position === 'top' ? rect.bottom : window.innerHeight - rect.top
+      page.style.setProperty('--tools-dialog-edge', `${edge + gap}px`)
+      page.style.setProperty('--tools-dialog-left', `${rect.left}px`)
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(dock)
+    window.addEventListener('resize', place)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', place)
+      page.style.removeProperty('--tools-dialog-edge')
+      page.style.removeProperty('--tools-dialog-left')
+    }
+  }, [toolSettingsAnchor, horizontalDock, toolPanel.position])
+
+  useLayoutEffect(() => {
     if (!focusNextHint.current) return
     focusNextHint.current = false
     if (activeHint) document.querySelector<HTMLElement>(`.workspace-hint[data-hint="${activeHint}"]`)?.focus()
   }, [activeHint])
 
-  const remainingAfterHint = activeHint ? pendingHints.slice(pendingHints.indexOf(activeHint) + 1) : []
+  const remainingAfterHint = activeHint ? visibleHints.slice(1) : []
   const advanceTour = remainingAfterHint.length ? () => {
     focusNextHint.current = true
     updateTour(remainingAfterHint)
@@ -376,17 +420,30 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   const renderToolsHint = (closeMenu?: () => void) => (
     <WorkspaceHint variant="tools" icon={Wrench} title={copy.toolsHintTitle}
-      description={mobileTools && !closeMenu ? copy.mobileToolsHint : copy.toolsHint}
+      description={toolsInMenu && !closeMenu ? copy.mobileToolsHint : copy.toolsHint}
       onNext={advanceTour && (() => {
         closeMenu?.()
         advanceTour()
       })} onDismiss={dismissTour} />
   )
 
-  // Calendar is temporarily hidden from the tools menu.
+  const availablePanels = panels.filter(({ id }) => id !== 'history' && id !== 'calendar' && (id !== 'about' || !isAuthenticated))
+  const toolOptions = availablePanels.map(({ id, icon }) => ({ id, icon, label: copy.toolLabels[id] }))
+  const settingsOptions = minimalTimerEnabled
+    ? [{ id: 'timer', icon: Timer, label: t.nav.timer }, ...toolOptions]
+    : toolOptions
   const renderPanelButtons = (closeMenu?: () => void) => <>
-    {closeMenu && mobileTools && activeHint === 'tools' && renderToolsHint(closeMenu)}
-    {minimalTimerEnabled && <button type="button" aria-label={t.nav.timer}
+    {closeMenu && toolsInMenu && activeHint === 'tools' && renderToolsHint(closeMenu)}
+    {closeMenu && <button type="button" className="workspace-mobile-customize" aria-haspopup="dialog"
+      onClick={() => {
+        closeMenu()
+        document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')?.focus({ preventScroll: true })
+        setToolSettingsAnchor(toolPanel.position)
+      }}>
+      <SlidersHorizontal size={17} aria-hidden="true" />
+      {copy.customizeTools}
+    </button>}
+    {minimalTimerEnabled && !hiddenTools.includes('timer') && <button type="button" aria-label={t.nav.timer}
       aria-haspopup="dialog" aria-controls="workspace-minimal-timer" aria-expanded={minimalTimerVisible}
       onClick={() => {
         setMinimalTimerVisible(!minimalTimerVisible)
@@ -401,7 +458,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
       <Timer size={19} aria-hidden="true" />
       <span className={closeMenu ? undefined : 'workspace-dock-label'}>{t.nav.timer}</span>
     </button>}
-    {panels.filter(({ id }) => id !== 'history' && id !== 'calendar' && (id !== 'about' || !isAuthenticated)).map(({ id, title, icon: Icon }) => (
+    {availablePanels.filter(({ id }) => !hiddenTools.includes(id)).map(({ id, title, icon: Icon }) => (
     <button
       key={id}
       type="button"
@@ -437,13 +494,13 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   </>
 
   return (
-    <div className="workspace-page garden-page" aria-busy={workspaceLoading}>
+    <div className="workspace-page garden-page" aria-busy={workspaceLoading} data-tool-position={toolPanel.visible ? toolPanel.position : undefined} data-tool-settings-anchor={toolSettingsAnchor ? toolPanel.position : undefined}>
       <ResetWrappedNotificationButton />
       {workspaceLoading ? (
         <SiteLoader />
       ) : (
         <>
-          <Navbar compact workspaceActions={renderPanelButtons} navigationHint={
+          <Navbar compact workspaceActions={toolPanel.visible && !horizontalDock ? renderPanelButtons : undefined} navigationHint={
             activeHint === 'account' ? (
               <WorkspaceHint variant="account" icon={UserPlus} title={copy.accountHintTitle} description={copy.accountHint}
                 onTitleClick={() => {
@@ -451,7 +508,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
                   window.dispatchEvent(new Event('pomo:open-registration'))
                 }}
                 onDismiss={dismissTour} />
-            ) : activeHint === 'tools' && mobileTools ? renderToolsHint() : undefined
+            ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
           <div className="focus-page-layout" data-offline={offline}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
@@ -488,11 +545,47 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
             {/* <PocketGarden /> */}
           </div>
 
-          <div className="workspace-dock" data-no-translate>
-            <div className="workspace-dock-heading">tools</div>
-            {!mobileTools && activeHint === 'tools' && renderToolsHint()}
-            {renderPanelButtons()}
-          </div>
+          {toolPanel.visible && <div className="workspace-dock-anchor">
+            <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
+              <div className="workspace-dock-heading">
+                <button type="button" aria-label={copy.customizeTools} title={copy.customizeTools} aria-haspopup="dialog"
+                  onClick={event => {
+                    event.currentTarget.focus({ preventScroll: true })
+                    setToolSettingsAnchor(toolPanel.position)
+                  }}>
+                  {copy.toolsHeading}
+                  <SlidersHorizontal size={12} aria-hidden="true" />
+                </button>
+              </div>
+              {!horizontalDock && !toolsInMenu && activeHint === 'tools' && renderToolsHint()}
+              {renderPanelButtons()}
+            </div>
+            {horizontalDock && activeHint === 'tools' && renderToolsHint()}
+          </div>}
+          <CommunityDialog open={toolSettingsAnchor !== null && toolPanel.visible} variant="tool-visibility" title={copy.customizeTools}
+            dismissOnBackdrop onClose={() => {
+              setToolSettingsAnchor(null)
+              if (toolsInMenu) requestAnimationFrame(() => {
+                document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')?.focus({ preventScroll: true })
+              })
+            }}>
+            <ToolPanelPositionPicker value={toolPanel.position} onChange={toolPanel.setPosition} />
+            {settingsOptions.map(({ id, label, icon: Icon }) => (
+              <label className="tool-visibility-row" key={id}>
+                <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
+                <span>{label}</span>
+                <input type="checkbox" role="switch" checked={!hiddenTools.includes(id)}
+                  onChange={event => setToolVisible(id, event.target.checked)} />
+              </label>
+            ))}
+            <div className="tool-visibility-footer">
+              <button type="button" aria-describedby="restore-tools-help" disabled={toolPanel.visibilityBusy} onClick={() => toolPanel.setVisible(false)}>
+                <EyeOff size={16} aria-hidden="true" />{copy.hideToolsPanel}
+              </button>
+              <p id="restore-tools-help">{copy.restoreToolsPanel}</p>
+            </div>
+            {(storageUnavailable || toolPanel.storageUnavailable) && <p className="tool-visibility-status" role="status">{copy.preferencesStorageUnavailable}</p>}
+          </CommunityDialog>
         </>
       )}
       {/* Keep help in the initial HTML regardless of authentication; only its trigger is guest-only.
