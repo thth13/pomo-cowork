@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
-import ThemeToggle from '@/components/ThemeToggle'
 import './blog.css'
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +11,6 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
         <nav aria-label="Blog navigation">
           <Link href="/blog">Blog</Link>
           <HomeLink>Open timer <span aria-hidden="true">↗</span></HomeLink>
-          <ThemeToggle />
         </nav>
       </header>
       {children}

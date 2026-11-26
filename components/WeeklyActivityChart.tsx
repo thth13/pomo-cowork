@@ -11,7 +11,6 @@ interface WeeklyActivityChartProps {
   Highcharts: any
   weeklyData: number[]
   weeklyCategories: string[]
-  isDark: boolean
   weeklyActivity?: Array<{ date: string; pomodoros: number; minutes: number }>
 }
 

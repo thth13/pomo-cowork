@@ -9,7 +9,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import AuthModal from './AuthModal'
 import { useConnectionStore } from '@/store/useConnectionStore'
-import ThemeToggle from './ThemeToggle'
 import { Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Image from 'next/image'
@@ -592,12 +591,6 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                           <FontAwesomeIcon icon={faCog} className="text-xs" />
                           <span>{t.nav.settings}</span>
                         </Link>
-                        <div className="px-4 py-3 border-t border-gray-100 dark:border-slate-700">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">{t.common.theme}</span>
-                            <ThemeToggle />
-                          </div>
-                        </div>
                         <button
                           type="button"
                           onClick={handleLogout}
@@ -784,12 +777,6 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                 <Settings size={16} aria-hidden="true" />
                 <span className="workspace-menu-label">{t.nav.settings}</span>
               </Link>
-
-              {/* Theme Toggle */}
-              <div className="workspace-menu-theme">
-                <span>{t.common.theme}</span>
-                <ThemeToggle variant="menu" />
-              </div>
 
               {/* Logout */}
               {isAuthenticated && user ? <button

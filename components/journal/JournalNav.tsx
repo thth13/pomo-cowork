@@ -5,7 +5,6 @@ import HomeLink from '@/components/HomeLink'
 import { usePathname } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import BackToTimer from '@/components/BackToTimer'
-import ThemeToggle from '@/components/ThemeToggle'
 import { usernameFromHandle } from '@/lib/journal/handles'
 import { useJournalText } from '@/lib/journal/client'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -36,6 +35,6 @@ export default function JournalNav(){
   if (useCompactNav) return <Navbar compact />
 
   return <header className="journal-nav"><HomeLink className="journal-brand">Pomo Cowork</HomeLink><nav aria-label={t('Journal navigation','Navegación del diario')}>
-    <HomeLink>{t('Timer','Temporizador')}</HomeLink><Link href="/feed">{t('Feed','Novedades')}</Link><Link href="/projects">{t('My projects','Mis proyectos')}</Link><Link href="/projects/public">{t('Public projects','Proyectos públicos')}</Link><Link href="/journal">{t('My updates','Mis actualizaciones')}</Link><Link href={user ? userProfileHref(user) : '/settings/profile'}>{t('My profile','Mi perfil')}</Link><Link href="/settings/profile">{t('Edit profile','Editar perfil')}</Link><ThemeToggle/>
+    <HomeLink>{t('Timer','Temporizador')}</HomeLink><Link href="/feed">{t('Feed','Novedades')}</Link><Link href="/projects">{t('My projects','Mis proyectos')}</Link><Link href="/projects/public">{t('Public projects','Proyectos públicos')}</Link><Link href="/journal">{t('My updates','Mis actualizaciones')}</Link><Link href={user ? userProfileHref(user) : '/settings/profile'}>{t('My profile','Mi perfil')}</Link><Link href="/settings/profile">{t('Edit profile','Editar perfil')}</Link>
   </nav></header>
 }

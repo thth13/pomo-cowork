@@ -1,7 +1,6 @@
 import ToolsHeader from '@/components/seo/ToolsHeader'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
-import ThemeToggle from '@/components/ThemeToggle'
 import WorkspaceBackground from '@/components/WorkspaceBackground'
 import './tools.css'
 
@@ -17,7 +16,6 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
           <Link href="/rooms">Rooms</Link>
           <Link href="/blog">Blog</Link>
           <HomeLink>Workspace <span aria-hidden="true">↗</span></HomeLink>
-          <ThemeToggle />
         </nav>
       </ToolsHeader>
       {children}

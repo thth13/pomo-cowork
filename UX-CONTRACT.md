@@ -76,8 +76,8 @@ and clear on success or failure. Shared mutation locking still prevents duplicat
 | Presence surface | ActiveSessions / HomeWorkspace | Homepage uses a permanent right-side rail with flat coworker rows; stacks below the centered timer on narrow screens. Up to 719px, a 44px up/down disclosure smoothly collapses the full list into a horizontal avatar/elapsed-time strip; the visible title is omitted, accessible names remain. Sessions stay mounted and profile links remain available; reduced motion disables animation. Room screens retain panel variant |
 | Companion feedback | PocketGarden | Local, stable role=status region; no overlay or focus stealing |
 | Companion state | usePetStore | Local browser persistence; localStorage failures fall back to memory with visible notice |
-| Theme | useThemeStore / ThemeProvider | Existing light/dark selection |
-| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal and radio choices; site themes apply immediately across all routes, independently of background/font/light-dark mode. Pocket Garden (default), Pocket Garden Night, Graphite and Glass are free and appear in that order. White appears immediately after Glass. White and all subsequent themes require active Pro. Site theme is the last settings group; locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
+| Theme | DocumentHtml | Fixed light mode |
+| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal and radio choices; site themes apply immediately across all routes, independently of background and font. Pocket Garden (default), Pocket Garden Night, Graphite and Glass are free and appear in that order. White appears immediately after Glass. White and all subsequent themes require active Pro. Site theme is the last settings group; locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
 | Wallpaper access | AppearanceSettings, useAppearanceStore, lib/appearance.ts | The free wallpaper list in DESIGN.md applies to selection, restoration and initial page load. Locked choices open the shared paywall. Without active Pro, a saved premium wallpaper falls back to the Pocket Garden grid while preserving the saved preference. |
 | Statistics Select/Listbox | Native select in app/stats/page.tsx | OS-owned popup for the finite annual heatmap year range; browser geometry and keyboard behavior accepted |
 | Locale | I18nProvider | English and Spanish, including new companion copy |
@@ -91,8 +91,7 @@ and clear on success or failure. Shared mutation locking still prevents duplicat
 ## Public project directory
 
 Blog routes are resolved by `lib/journal/routes.ts` and share BlogHeader through
-JournalNav. BlogHeader owns navigation and publish entry; AuthModal owns sign-in,
-ThemeToggle owns theme and profileHref owns public blog/account destinations.
+JournalNav. BlogHeader owns navigation and publish entry; AuthModal owns sign-in, and profileHref owns public blog/account destinations.
 KofiWidget omits the support entry on those routes, and JournalBackToTimer renders
 no extra link. The header's Timer link returns to `/`. The catalog begins with
 project cards and retains a screen-reader h1. Personal `/projects` keeps workspace chrome.
@@ -504,8 +503,7 @@ The avatar always retains its profile link or account menu; guests retain the Au
 preview opens on hover/focus, stays reachable under the pointer and closes on pointer
 exit, blur, Escape or activation. Opening navigation dismisses the preview. The same
 account details appear in the menu on narrow/no-hover devices for touch access.
-Navigation exposes the current route with aria-current; ThemeToggle owns the menu
-switch variant and retains the existing theme store and persistence. RankAvatarFrame and lib/ranks.ts
+Navigation exposes the current route with aria-current. RankAvatarFrame and lib/ranks.ts
 remain the frame and progress owners; no new account requests or data are introduced.
 
 ## Timer settings presentation

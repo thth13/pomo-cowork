@@ -7,7 +7,6 @@ import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Plus, Timer } from 'lucide-react'
 import AuthModal from '@/components/AuthModal'
-import ThemeToggle from '@/components/ThemeToggle'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useJournalText } from '@/lib/journal/client'
 import { userProfileHref } from '@/lib/userProfile'
@@ -34,7 +33,6 @@ export default function BlogHeader() {
       </nav>
       <div className="blog-header-actions">
         <HomeLink className="blog-header-timer" aria-label={t('Open timer', 'Abrir temporizador')} title={t('Open timer', 'Abrir temporizador')}><Timer size={17} aria-hidden="true" /><span>{t('Timer', 'Temporizador')}</span></HomeLink>
-        <ThemeToggle variant="menu" />
         <Link href="/projects/public/new" className="blog-header-publish" aria-label={t('Share project', 'Compartir proyecto')} title={t('Share project', 'Compartir proyecto')}><Plus size={16} aria-hidden="true" /><span>{t('Share project', 'Compartir proyecto')}</span></Link>
         {signedIn ? <Link href={`${userProfileHref(user)}?view=blogs`} className="blog-header-account" title={user.username} aria-label={t('Open my profile', 'Abrir mi perfil')}>
           {user.avatarUrl ? <Image unoptimized src={user.avatarUrl} alt="" width={34} height={34} /> : <span aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>}

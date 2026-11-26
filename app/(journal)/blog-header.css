@@ -37,10 +37,6 @@
 .blog-header-nav a:hover { color: var(--pixel-tomato-ink); }
 .blog-header :is(a, button):active { opacity: .75; }
 .blog-header button:disabled { cursor: default; opacity: .5; }
-.blog-header .workspace-theme-switch { width: 32px; height: 36px; padding: 0; border: 0; background: transparent; }
-.blog-header .workspace-theme-switch > svg { display: none; }
-.blog-header .workspace-theme-switch .workspace-theme-switch-thumb { position: static; width: 28px; height: 28px; border: 0; background: transparent; box-shadow: none; }
-.blog-header .workspace-theme-switch:hover { background: var(--pixel-screen); border-radius: 5px; }
 .blog-header ~ .journal-main { padding-top: 20px; }
 .blog-header ~ .journal-main:has(.personal-page-frame) { padding-top: 28px; }
 body:has(.product-scenery) .blog-header { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }

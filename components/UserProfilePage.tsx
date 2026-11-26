@@ -19,7 +19,6 @@ import Image from 'next/image'
 import { ArrowLeft, Clock, TrendingUp, Calendar, Coffee, Flame, Pencil, LogOut, Crown, Eye, MessageSquare, Send, Sprout, Trash2 } from 'lucide-react'
 import { formatDistanceToNowStrict } from 'date-fns'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useThemeStore } from '@/store/useThemeStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import Navbar from '@/components/Navbar'
 import BlogHeader from '@/components/journal/BlogHeader'
@@ -107,7 +106,6 @@ export default function UserProfilePage({ userId, navigation = 'workspace' }: { 
   const dateLocale = language === 'es' ? es : enUS
   const heatmapDayLabels = Array.from({ length: 7 }, (_, day) => new Date(2024, 0, 7 + day).toLocaleDateString(locale, { weekday: 'short' }))
   const { user: currentUser, logout } = useAuthStore()
-  const { theme } = useThemeStore()
   const { onlineUserIds } = useConnectionStore()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [userStats, setUserStats] = useState<UserStats | null>(null)
@@ -127,7 +125,6 @@ export default function UserProfilePage({ userId, navigation = 'workspace' }: { 
   const [retry, setRetry] = useState(0)
   const [wallRetry, setWallRetry] = useState(0)
 
-  const isDark = theme === 'dark'
   const isOwnProfile = currentUser?.id === userId
   const canPostWallMessage = Boolean(currentUser && !isOwnProfile)
 
@@ -576,7 +573,7 @@ export default function UserProfilePage({ userId, navigation = 'workspace' }: { 
               </> : <p className="community-muted">{userStats ? copy.noActivity : copy.statsUnavailable}</p>}
             </section>
             <section className="community-panel"><header className="community-panel-heading"><div><h2>{copy.weekly}</h2><p>{copy.weekHint}</p></div></header>
-              {userStats ? <WeeklyActivityChart Highcharts={Highcharts} weeklyData={weeklyData} weeklyCategories={weeklyCategories} isDark={isDark} weeklyActivity={userStats.weeklyActivity} /> : <p className="community-muted">{copy.statsUnavailable}</p>}
+              {userStats ? <WeeklyActivityChart Highcharts={Highcharts} weeklyData={weeklyData} weeklyCategories={weeklyCategories} weeklyActivity={userStats.weeklyActivity} /> : <p className="community-muted">{copy.statsUnavailable}</p>}
             </section>
             <section className="community-panel" aria-labelledby="profile-wall-heading">
               <header className="community-panel-heading"><h2 id="profile-wall-heading"><MessageSquare size={18} aria-hidden="true" />{copy.wall}</h2><span className="community-badge">{copy.wallHint}</span></header>

@@ -328,18 +328,17 @@ fields. Only PUBLIC projects belonging to non-anonymous users appear. No invente
 tags, verification or sprint data is displayed. English/Spanish follow I18nProvider.
 
 The blog section now owns `BlogHeader`, an in-flow Pomo blogs wordmark, Projects /
-Feed navigation, timer link, shared theme switch, publish action and
+Feed navigation, timer link, publish action and
 account/sign-in control. `lib/journal/routes.ts` defines the section: nested project
 routes, public @profiles/posts, feed, discover, journal and journal profile settings.
 The personal `/projects` workspace retains its compact menu. Blog routes omit the
 floating workspace menu, support widget and standalone Back to timer link. The
 catalog's introductory hero is removed; it begins directly with project cards and keeps
 a visually hidden h1. `app/(journal)/blog-header.css` owns header layout, including
-its two-row mobile navigation and theme/scenery adaptations. AuthModal, ThemeToggle
-and the existing profile/project routes remain canonical; scenery preferences stay
+its two-row mobile navigation and theme/scenery adaptations. AuthModal and the existing profile/project routes remain canonical; scenery preferences stay
 in effect. The header scrolls with the document and introduces no overlay menu. It uses a
-64px desktop row, a text-only wordmark, plain navigation with a thin active underline,
-an icon-only theme control and a quiet outline publish action. Search and sorting
+64px desktop row, a text-only wordmark, plain navigation with a thin active underline
+and a quiet outline publish action. Search and sorting
 and the count/status toolbar are absent. The blogs word uses --pixel-tomato-ink.
 
 ## Direction and context
@@ -470,10 +469,8 @@ The account card contains name, email, Pro status, localized rank and XP progres
 the same details remain in the menu for touch access. Both overlays are anchored
 without changing the control geometry. The disclosure follows workspace-window styling:
 a sage header, pixel Menu caption, compact Inter navigation, consistent outline icons,
-fine section dividers and a soft tomato inset marker for the current page. ThemeToggle's
-menu variant uses a square sun/moon switch on the same tokens. Desktop account details
-live in the avatar preview; narrow and no-hover layouts also show them in the menu. It reuses Navbar navigation, account actions, notifications, online status and
-theme controls; guests can navigate and sign in. The settings page, leaderboard, statistics, user profiles,
+fine section dividers and a soft tomato inset marker for the current page. Desktop account details
+live in the avatar preview; narrow and no-hover layouts also show them in the menu. It reuses Navbar navigation, account actions, notifications and online status; guests can navigate and sign in. The settings page, leaderboard, statistics, user profiles,
 public @profiles, project list, project create/edit and public project pages reuse this
 compact menu; other routes retain their header. Journal pages with compact navigation
 reserve 84px plus the top safe-area inset above their content, matching leaderboard.
@@ -2616,8 +2613,7 @@ tokens also apply to product pages and dialogs. Glass remains unchanged.
 `pocket-garden-night` is a separate free theme using the original dark garden
 palette: page #1c2320, paper #252e28, screen #333f34, ink #eceee4, muted #b4bcae,
 and borders #566453. It reuses Pocket Garden geometry and transparent open timer,
-with no dark timer scrim. Its material scheme stays dark independently of the
-legacy light/dark toggle. `grid-night` is a separately selectable free wallpaper
+with no dark timer scrim. Its material scheme stays dark with the document in light mode. `grid-night` is a separately selectable free wallpaper
 with fixed dark garden colors and the same grid/light-wash composition as Grid.
 Selecting Pocket Garden explicitly also selects Grid; selecting Pocket Garden
 Night also selects Night grid. The appearance store saves the pair together and

@@ -1,7 +1,6 @@
 import ToolsHeader from '@/components/seo/ToolsHeader'
 import Link from 'next/link'
 import WorkspaceBackground from '@/components/WorkspaceBackground'
-import ThemeToggle from '@/components/ThemeToggle'
 import '../../(tools)/tools.css'
 
 export default function SpanishToolsLayout({ children }: { children: React.ReactNode }) {
@@ -14,7 +13,6 @@ export default function SpanishToolsLayout({ children }: { children: React.React
         <nav aria-label="Navegación principal">
           <Link href="/rooms">Salas de estudio</Link>
           <Link href="/es">Temporizador Pomodoro <span aria-hidden="true">↗</span></Link>
-          <ThemeToggle />
         </nav>
       </ToolsHeader>
       {children}

@@ -23,7 +23,6 @@ import { config } from '@fortawesome/fontawesome-svg-core'
 import Link from 'next/link'
 import { Bebas_Neue, Cormorant_Garamond, Inter, Orbitron, Space_Grotesk, VT323 } from 'next/font/google'
 import type { Metadata } from 'next'
-import { ThemeProvider } from '@/components/ThemeProvider'
 import { AppearanceProvider } from '@/components/AppearanceProvider'
 import { BACKGROUNDS, DEFAULT_APPEARANCE, FREE_BACKGROUNDS, FREE_WINDOW_DESIGNS } from '@/lib/appearance'
 import AuthProvider from '@/components/AuthProvider'
@@ -104,13 +103,6 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const stored = localStorage.getItem('theme-storage');
-                const theme = stored ? JSON.parse(stored).state.theme : 'light';
-                document.documentElement.classList.add(theme);
-              } catch (e) {
-                document.documentElement.classList.add('light');
-              }
-              try {
                 const appearance = JSON.parse(localStorage.getItem('pomo:appearance:v1') || 'null');
                 const background = appearance?.backgroundId === 'pocket-garden' ? 'grid' : appearance?.backgroundId;
                 document.documentElement.dataset.background = ${JSON.stringify(FREE_BACKGROUNDS)}.includes(background) ? background : ${JSON.stringify(DEFAULT_APPEARANCE.backgroundId)};
@@ -128,26 +120,24 @@ export default function RootLayout({
         <GtmClient />
         <StandalonePageBoundary
           application={
-            <ThemeProvider>
-              <I18nProvider>
-                <AppearanceProvider>
-                  <AuthProvider>
-                    <RankUpToast />
-                    <PremiumGrantModal />
-                    <ProductUpdateProvider />
-                    <JournalToast />
-                    <WrappedProvider>
-                      <WorkspaceBoundary>{children}</WorkspaceBoundary>
-                    </WrappedProvider>
-                    {SHOW_MR_BEEP && <WalkingCompanion />}
-                    {SHOW_SUPPORT_POMO && <KofiWidget />}
-                    <div className="hidden sm:block">
-                      <FeedbackWidget />
-                    </div>
-                  </AuthProvider>
-                </AppearanceProvider>
-              </I18nProvider>
-            </ThemeProvider>
+            <I18nProvider>
+              <AppearanceProvider>
+                <AuthProvider>
+                  <RankUpToast />
+                  <PremiumGrantModal />
+                  <ProductUpdateProvider />
+                  <JournalToast />
+                  <WrappedProvider>
+                    <WorkspaceBoundary>{children}</WorkspaceBoundary>
+                  </WrappedProvider>
+                  {SHOW_MR_BEEP && <WalkingCompanion />}
+                  {SHOW_SUPPORT_POMO && <KofiWidget />}
+                  <div className="hidden sm:block">
+                    <FeedbackWidget />
+                  </div>
+                </AuthProvider>
+              </AppearanceProvider>
+            </I18nProvider>
           }
         >
           {children}
