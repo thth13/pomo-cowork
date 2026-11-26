@@ -41,9 +41,9 @@ visual for HomeWorkspace and InitialLoader. Reuse the existing PixelSprout logo
 inside a fine timer dial, with a lowercase pomo wordmark, tomato accent and
 localized loading status. The mascot floats while a single dial marker orbits;
 reduced motion disables all animation. Home loading keeps the workspace scenery;
-the fullscreen variant uses `--pixel-page`. Colors inherit the canonical
-`--pixel-ink`, `--pixel-muted`, `--pixel-growth` and `--pixel-tomato` tokens from
-the existing theme adapters. Loading readiness and route exclusions remain owned
+the fullscreen variant uses `--pixel-page`. The emblem and wordmark share an
+opaque cream surface (#f1efe7) with dark ink (#303a32) for contrast over any
+wallpaper. Growth and tomato accents follow the theme. Loading readiness and route exclusions remain owned
 by the callers; never introduce a minimum waiting time or simulated percentage.
 
 ## Graphite glass variant
