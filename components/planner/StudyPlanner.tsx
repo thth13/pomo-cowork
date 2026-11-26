@@ -225,7 +225,7 @@ export default function StudyPlanner({ mode }: { mode: PlannerMode }) {
     } catch { setMessage('Browser storage is unavailable. Download your current plan before leaving.') }
   }
 
-  return <section id="study-planner" className={styles.planner} aria-label={calculator ? 'Pomodoro calculator' : 'Study plan builder'}>
+  return <section id="study-planner" data-mode={mode} className={styles.planner} aria-label={calculator ? 'Pomodoro calculator' : 'Study plan builder'}>
     <div className={styles.toolbar}>
       <p><CalendarDays size={17} aria-hidden="true" />{calculator ? 'Make the minutes add up' : 'A little structure for your week'}</p>
       <span>{calculator ? 'Focus + breaks' : 'Plan → focus → check off'}</span>

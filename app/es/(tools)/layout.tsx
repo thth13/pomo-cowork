@@ -1,3 +1,4 @@
+import ToolsHeader from '@/components/seo/ToolsHeader'
 import Link from 'next/link'
 import WorkspaceBackground from '@/components/WorkspaceBackground'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -8,14 +9,14 @@ export default function SpanishToolsLayout({ children }: { children: React.React
     <div className="seo-shell garden-page" lang="es" data-i18n-ignore>
       <WorkspaceBackground />
       <a className="seo-skip" href="#seo-content">Saltar al contenido</a>
-      <header className="seo-header">
+      <ToolsHeader language="es">
         <Link className="seo-brand" href="/es">Pomo Cowork</Link>
         <nav aria-label="Navegación principal">
           <Link href="/rooms">Salas de estudio</Link>
           <Link href="/es">Temporizador Pomodoro <span aria-hidden="true">↗</span></Link>
           <ThemeToggle />
         </nav>
-      </header>
+      </ToolsHeader>
       {children}
       <footer className="seo-footer">
         <Link className="seo-brand" href="/es">Pomo Cowork</Link>

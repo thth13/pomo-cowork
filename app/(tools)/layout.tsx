@@ -1,3 +1,4 @@
+import ToolsHeader from '@/components/seo/ToolsHeader'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
 import ThemeToggle from '@/components/ThemeToggle'
@@ -9,7 +10,7 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
     <div className="seo-shell garden-page" lang="en" data-i18n-ignore>
       <WorkspaceBackground />
       <a className="seo-skip" href="#seo-content">Skip to content</a>
-      <header className="seo-header">
+      <ToolsHeader language="en">
         <HomeLink className="seo-brand">Pomo Cowork</HomeLink>
         <nav aria-label="Main navigation">
           <Link href="/weekly-study-planner">Plan your study</Link>
@@ -18,7 +19,7 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
           <HomeLink>Workspace <span aria-hidden="true">↗</span></HomeLink>
           <ThemeToggle />
         </nav>
-      </header>
+      </ToolsHeader>
       {children}
       <footer className="seo-footer">
         <HomeLink className="seo-brand">Pomo Cowork</HomeLink>

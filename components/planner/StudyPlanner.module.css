@@ -211,7 +211,31 @@
   .planner input[type="checkbox"] { accent-color: auto; }
 }
 
+@media screen {
+  .planner[data-mode="calculator"] {
+    display: grid;
+    gap: clamp(16px, 2vw, 24px);
+    border: 0;
+    background: transparent;
+  }
+
+  .planner[data-mode="calculator"] .workspace {
+    align-items: start;
+    gap: inherit;
+  }
+
+  .planner[data-mode="calculator"] :is(.toolbar, .form, .output, .storage) {
+    border: 1px solid var(--planner-line);
+    border-radius: var(--window-radius, 6px);
+    background: var(--planner-paper);
+    box-shadow: var(--window-shadow, 0 4px 16px rgb(0 0 0 / 10%));
+  }
+}
+
 @media print {
+  :global(.tool-page-workspace):has(.planner) { padding: 0; min-height: 0; }
+  :global(.tool-page-workspace):has(.planner) > :not(:global(.seo-content)) { display: none !important; }
+  :global(.tool-page-workspace):has(.planner) :global(.seo-content) { display: block; }
   :global(body):has(.planner) { background: white !important; color: black !important; overflow: visible !important; height: auto !important; }
   :global(body):has(.planner) > :not(:has(.planner)) { display: none !important; }
   :global(body):has(.planner) :global(.seo-shell) { background: white !important; padding: 0; color: black !important; }

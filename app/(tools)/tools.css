@@ -230,3 +230,61 @@ html body .seo-shell .seo-content-minimal-guide :is(.seo-workspace, .seo-timer) 
 @media (max-width: 540px) {
   .seo-workspace-with-tasks > .seo-social { padding: 20px 16px; }
 }
+
+/* The tool page scrolls with the document alongside the fixed workspace tools. */
+html:has(.seo-shell .tool-page-workspace),
+body:has(.seo-shell .tool-page-workspace),
+.workspace-page.tool-page-workspace {
+  height: auto;
+  overflow: visible;
+}
+
+.tool-page-workspace {
+  padding-block: max(76px, calc(env(safe-area-inset-top) + 64px)) 32px;
+}
+
+.tool-page-workspace .seo-content {
+  display: grid;
+  gap: clamp(16px, 2vw, 24px);
+}
+
+.tool-page-workspace .seo-presence {
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+.tool-page-workspace .seo-workspace-tasks .focus-project-list {
+  max-height: min(15rem, 40svh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.tool-page-workspace .seo-guide {
+  gap: inherit;
+  padding: 0;
+}
+
+.tool-page-workspace :is(.seo-hero, .seo-section, .seo-guide > section, .seo-advantage, .seo-final, .seo-workspace-invite) {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: clamp(20px, 3vw, 36px);
+  color: var(--scene-primary, var(--pixel-ink));
+  --pixel-muted: var(--scene-secondary, var(--window-material-muted, #596456));
+  background: var(--scene-panel, var(--pixel-paper));
+  border: 1px solid var(--scene-border, var(--pixel-line));
+  border-radius: var(--window-radius, 6px);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+}
+
+.tool-page-workspace .seo-hero nav {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+@media (min-width: 720px) {
+  .seo-shell:has(.tool-page-workspace[data-tool-position="left"]) {
+    padding-inline-start: max(104px, calc(env(safe-area-inset-left) + 96px));
+  }
+}

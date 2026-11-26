@@ -1786,8 +1786,14 @@ working area. The route is registered in `seoRoutes.ts` for discovery and the si
 On `/group-study-timer` and `/study-timer`, the timer/tasks surface and presence card have separate
 borders with a 24px gap. The presence column is capped at 340px and aligns to the
 top with content-driven height; it never stretches alongside a growing task list.
-Its empty/loading states have no reserved 180px spacer. The existing 300px list
-scroll limit remains, and below 800px the two surfaces stack with a 16px gap.
+Its empty/loading states have no reserved 180px spacer. On the group study page the
+participant list grows with its contents and scrolls with the document. The study
+timer page retains its 300px list limit. Below 800px the two surfaces stack with a 16px gap.
+
+The English and Spanish group study pages and the Pomodoro calculator use the compact workspace navigation and the
+shared Tools dock on the left. Below 720px its actions move into the navigation menu.
+The guide scrolls with the document, with a separate themed surface for each section.
+The calculator inputs and resulting focus plan occupy separate windows that stack on narrow screens.
 
 ### Exam study quick planner
 

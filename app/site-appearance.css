@@ -115,7 +115,7 @@
     .notifications-history-list, .notifications-history-state,
     .flow-surface, .beep-history-layout,
     .blog-note, .blog-feature, .blog-session, .blog-intro-note,
-    .seo-workspace, .seo-card, .seo-steps, .seo-advantage,
+    .seo-workspace:not(:where(.tool-page-workspace .seo-workspace)), .seo-card, .seo-steps, .seo-advantage,
     .admin-metric, .admin-overview-panel, .admin-loading
   ):not(:where(.workspace-window *, .daily-flow-content *, .kofi-support-dialog *, [data-window-design="graphite"] .admin-shell *)) {
     color: var(--pixel-ink);

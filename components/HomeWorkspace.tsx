@@ -123,9 +123,10 @@ function WorkspaceHint({ variant, icon: Icon, title, description, onTitleClick, 
 const isPanelId = (value: unknown): value is PanelId =>
   value === 'chat' || value === 'history' || value === 'tasks' || value === 'progress' || value === 'habits' || value === 'sounds' || value === 'music' || value === 'goal' || value === 'calendar' || value === 'notes'
 
-export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
+export default function HomeWorkspace({ overview, children }: { overview: ReactNode; children?: ReactNode }) {
+  const isHome = children == null
   const offline = useFocusPreferencesStore(state => state.offline)
-  const minimalTimerEnabled = useFocusPreferencesStore(state => state.minimalTimer)
+  const minimalTimerEnabled = useFocusPreferencesStore(state => isHome && state.minimalTimer)
   const minimalTimerVisible = useFocusPreferencesStore(state => state.minimalTimerVisible)
   const setMinimalTimerVisible = useFocusPreferencesStore(state => state.setMinimalTimerVisible)
   const { user, isAuthenticated, isLoading, checkAuth } = useAuthStore()
@@ -139,7 +140,8 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   const [pendingHints, setPendingHints] = useState<HintId[]>([])
   const [mobileTools, setMobileTools] = useState(false)
   const [toolSettingsAnchor, setToolSettingsAnchor] = useState<ToolPanelPosition | null>(null)
-  const toolPanel = useToolPanelVisibility()
+  const savedToolPanel = useToolPanelVisibility()
+  const toolPanel = isHome ? savedToolPanel : { ...savedToolPanel, position: 'left' as const }
   const horizontalDock = toolPanel.position === 'top' || toolPanel.position === 'bottom'
   const toolsInMenu = mobileTools && !horizontalDock
   const { hiddenTools, setToolVisible, storageUnavailable } = useToolVisibility()
@@ -192,7 +194,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   useEffect(() => {
     const url = new URL(window.location.href)
-    if (url.searchParams.get('mode') === 'daily-flow') {
+    if (isHome && url.searchParams.get('mode') === 'daily-flow') {
       setMode('daily-flow')
       url.searchParams.delete('mode')
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
@@ -215,11 +217,11 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
     } catch {
       // The rail stays open when storage is unavailable.
     }
-    if (!hasStartedTimerBefore(useAuthStore.getState().user?.id)) {
+    if (isHome && !hasStartedTimerBefore(useAuthStore.getState().user?.id)) {
       setPendingHints(readPendingHints())
     }
     setMounted(true)
-  }, [setMode])
+  }, [isHome, setMode])
 
   useEffect(() => {
     // Wait for restoration so the initial empty state cannot overwrite saved windows.
@@ -268,7 +270,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   useEffect(() => {
     // Обработка OAuth callback токена
-    if (typeof window !== 'undefined') {
+    if (isHome && typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const authToken = params.get('auth_token')
       const authError = params.get('auth_error')
@@ -303,10 +305,10 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
         window.history.replaceState({}, '', '/')
       }
     }
-  }, [checkAuth])
+  }, [checkAuth, isHome])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (!isHome) return
     const url = new URL(window.location.href)
     const ref = url.searchParams.get('ref')
 
@@ -320,14 +322,14 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
       url.searchParams.delete('ref')
       window.history.replaceState({}, '', url.pathname + url.search)
     }
-  }, [])
+  }, [isHome])
 
   useEffect(() => {
     // Request notification permission
-    if ('Notification' in window && Notification.permission === 'default') {
+    if (isHome && 'Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission()
     }
-  }, [])
+  }, [isHome])
 
   useEffect(() => {
     const openProjects = (event?: Event) => {
@@ -350,8 +352,8 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
 
   useEffect(() => {
     // Регистрация Service Worker для фонового таймера
-    registerServiceWorker()
-  }, [])
+    if (isHome) registerServiceWorker()
+  }, [isHome])
 
   const handleSessionComplete = async () => {
     // Обновляем список задач после завершения сессии
@@ -494,9 +496,9 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
   </>
 
   return (
-    <div className="workspace-page garden-page" aria-busy={workspaceLoading} data-tool-position={toolPanel.visible ? toolPanel.position : undefined} data-tool-settings-anchor={toolSettingsAnchor ? toolPanel.position : undefined}>
-      <ResetWrappedNotificationButton />
-      {workspaceLoading ? (
+    <div className={isHome ? 'workspace-page garden-page' : 'workspace-page tool-page-workspace'} aria-busy={workspaceLoading && isHome} data-tool-position={toolPanel.visible ? toolPanel.position : undefined} data-tool-settings-anchor={toolSettingsAnchor ? toolPanel.position : undefined}>
+      {isHome && <ResetWrappedNotificationButton />}
+      {workspaceLoading && isHome ? (
         <SiteLoader />
       ) : (
         <>
@@ -510,7 +512,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
                 onDismiss={dismissTour} />
             ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
-          <div className="focus-page-layout" data-offline={offline}>
+          {children ?? <div className="focus-page-layout" data-offline={offline}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
               {mode === 'daily-flow'
                 ? <DailyFlow onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
@@ -543,7 +545,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
               )}
             </aside>}
             {/* <PocketGarden /> */}
-          </div>
+          </div>}
 
           {toolPanel.visible && <div className="workspace-dock-anchor">
             <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
@@ -569,7 +571,7 @@ export default function HomeWorkspace({ overview }: { overview: ReactNode }) {
                 document.querySelector<HTMLButtonElement>('[data-workspace-menu-trigger]')?.focus({ preventScroll: true })
               })
             }}>
-            <ToolPanelPositionPicker value={toolPanel.position} onChange={toolPanel.setPosition} />
+            {isHome && <ToolPanelPositionPicker value={toolPanel.position} onChange={toolPanel.setPosition} />}
             {settingsOptions.map(({ id, label, icon: Icon }) => (
               <label className="tool-visibility-row" key={id}>
                 <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
