@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import { BACKGROUNDS, DEFAULT_APPEARANCE, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerFont, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialThemeBackground, parseAppearance, type BackgroundId, type TimerFont, type WindowDesign } from '@/lib/appearance'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -160,12 +160,22 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
     },
     setWindowDesign: windowDesign => {
       if (isPremiumWindowDesign(windowDesign) && !canUsePremium()) return
-      if (windowDesign === 'pocket-garden' || windowDesign === 'pocket-garden-night') {
+      const backgroundId = THEME_BACKGROUNDS[windowDesign]
+      if (backgroundId) {
+        const scene = BACKGROUNDS.find(background => background.id === backgroundId)
+        if (scene?.kind === 'image') {
+          save({ windowDesign })
+          get().setBackground(backgroundId)
+          return
+        }
         cancelPendingBackground()
         set({ mediaStatus: 'idle' })
-        save({ windowDesign, backgroundId: windowDesign === 'pocket-garden' ? 'grid' : 'grid-night' })
+        save({ windowDesign, backgroundId })
         return
       }
+      const { pendingBackgroundId, failedBackgroundId } = get()
+      const bundledBackground = pendingBackgroundId ?? failedBackgroundId
+      if (bundledBackground && isSpecialThemeBackground(bundledBackground)) cancelPendingBackground()
       save({ windowDesign })
     },
     setVideoPaused: videoPaused => save({ videoPaused }),

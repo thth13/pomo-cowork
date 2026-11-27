@@ -77,8 +77,8 @@ and clear on success or failure. Shared mutation locking still prevents duplicat
 | Companion feedback | PocketGarden | Local, stable role=status region; no overlay or focus stealing |
 | Companion state | usePetStore | Local browser persistence; localStorage failures fall back to memory with visible notice |
 | Theme | DocumentHtml | Fixed light mode |
-| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal and radio choices; site themes apply immediately across all routes, independently of background and font. Pocket Garden (default), Pocket Garden Night, Graphite and Glass are free and appear in that order. White appears immediately after Glass. White and all subsequent themes require active Pro. Site theme is the last settings group; locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
-| Wallpaper access | AppearanceSettings, useAppearanceStore, lib/appearance.ts | The free wallpaper list in DESIGN.md applies to selection, restoration and initial page load. Locked choices open the shared paywall. Without active Pro, a saved premium wallpaper falls back to the Pocket Garden grid while preserving the saved preference. |
+| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal with keyboard-operable Backgrounds, Themes, Special Themes and Timer font tabs. The dialog opens on Backgrounds. Site themes apply immediately across all routes. Pocket Garden (default), Graphite and Glass are free and appear in that order in Themes. White appears immediately after Glass. White and all subsequent themes require active Pro. In Special Themes, Pocket Garden Night is free. Studio, Brutalism, Neobrutalism and Windows 95 require active Pro, including their bundled backgrounds. Locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
+| Background access | AppearanceSettings, useAppearanceStore, lib/appearance.ts | The free background list in DESIGN.md applies to selection, restoration and initial page load. Locked choices open the shared paywall. Without active Pro, a saved premium background falls back to the Pocket Garden grid while preserving the saved preference. |
 | Statistics Select/Listbox | Native select in app/stats/page.tsx | OS-owned popup for the finite annual heatmap year range; browser geometry and keyboard behavior accepted |
 | Locale | I18nProvider | English and Spanish, including new companion copy |
 | Language Select/Listbox | Native select in LanguageSwitcher, settings variant | English/Spanish from I18nProvider; changes apply immediately and persist in this browser through the existing provider. Native OS popup geometry and keyboard behavior accepted; separate from Save settings |
@@ -422,11 +422,14 @@ Only static review, targeted lint and design audits are run under the user's ins
 
 AppearanceSettings follows the native modal pattern of GuestSignupModal: focus is
 contained, the page is inert, Escape/close/Done dismiss, and focus returns to its
-trigger. Image choices load and decode the full-size asset before applying and saving.
+trigger. A vertical tablist on the left uses Up/Down and Home/End to navigate
+categories while the selected panel scrolls independently on the right.
+Image choices load and decode the full-size asset before applying and saving.
 The pending gallery tile shows a spinner while the previous background stays visible.
 Only the latest choice may apply; reset and cross-tab restore cancel pending choices.
 Failures preserve the previous background and offer a localized retry after a bounded
-20-second wait. Other appearance changes apply immediately; the footer says they save automatically.
+20-second wait. Other appearance changes apply immediately and save automatically.
+The footer shows a notice if browser storage is unavailable.
 Reset restores the default background, pixel face and video playback preference.
 Native radio groups own arrow-key choice; there is no authored select popup.
 The six new image choices (three landscapes and three gradients) and five new fonts are Pro-only. Locked
@@ -1261,15 +1264,13 @@ focus isolation. The canvas owns both scroll axes and keeps project → task →
 subtask geometry on narrow devices. Task pagination is inside the dialog.
 
 
-Appearance catalog overflow expands inline with a full-width Show all / Show less
-button and chevron; visible text follows the active English/Spanish locale.
-The full-width default background is separate from the two scenery rows; desktop
-shows six scenery thumbnails in two rows of three. Fonts/themes retain one row.
-Narrow layouts follow their existing responsive column count.
-The button exposes localized expand/collapse labels and aria-expanded/aria-controls.
-Collapsed options are hidden from keyboard and assistive technology. Expansion and
-collapse animate height unless reduced motion is enabled. Selection retains the
-same native radio group, appearance store and entitlement checks.
+Backgrounds shows the gallery in its scrollable panel with localized labels and
+lazy-loaded thumbnails. Pocket Garden Night, Studio, Brutalism, Neobrutalism and
+Windows 95 have bundled backgrounds available through their theme cards. Selecting
+Neobrutalism updates the theme immediately and applies Tomato Print after it
+loads. Special Themes shows loading and retry feedback. Previously saved
+background values still restore. Selection retains the native radio group,
+appearance store and entitlement checks.
 
 
 ## Timer across navigation

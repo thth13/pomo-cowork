@@ -31,7 +31,7 @@ spacing:
 
 The home workspace disables document scrolling and uses `scrollbar-gutter: auto`
 on its html/body shell so the global stable gutter cannot leave an empty strip
-beside the wallpaper. Internal panels retain their own scrollbar geometry;
+beside the background. Internal panels retain their own scrollbar geometry;
 other routes keep the global stable gutter. Verified by static CSS review only.
 
 ## Branded startup loader
@@ -43,8 +43,12 @@ localized loading status. The mascot floats while a single dial marker orbits;
 reduced motion disables all animation. Home loading keeps the workspace scenery;
 the fullscreen variant uses `--pixel-page`. The emblem and wordmark share an
 opaque cream surface (#f1efe7) with dark ink (#303a32) for contrast over any
-wallpaper. Growth and tomato accents follow the theme. Loading readiness and route exclusions remain owned
+background. Growth and tomato accents follow the theme. Loading readiness and route exclusions remain owned
 by the callers; never introduce a minimum waiting time or simulated percentage.
+
+## Neobrutalism
+
+The Pro Neobrutalism special theme pairs a two-card countdown on a cobalt faceplate with lemon-yellow headers, warm paper panels and hard ink shadows. Currently Working cards use ink frames, offset shadows and cobalt time labels in both sidebar sizes. A yellow card marks the current user. Its local Tomato print background leaves the middle open for workspace windows. The pairing is owned by `THEME_BACKGROUNDS` in `lib/appearance.ts`; the material and preview use `app/window-design.css`.
 
 ## Graphite glass variant
 
@@ -53,7 +57,7 @@ buttons and navigation selection, with #f0a394 selected text and a translucent
 red selection fill. Dock selection uses the same red indicator as the right
 navigation menu; green remains reserved for status and growth indicators.
 
-Graphite (`graphite`) is the third free site theme, after both Pocket Garden variants.
+Graphite (`graphite`) follows Pocket Garden in Themes.
 The Graphite and Glass homepage Currently Working rail sits directly on the scenery without a fill,
 backdrop blur, rounded shell or shadow. The existing left divider remains;
 on photo scenes, individual participant tiles share the left dock's color and opacity
@@ -128,17 +132,16 @@ The open white timer remains unchanged.
 The Glass preview matches the new material.
 Moss green (`default`) uses the shared image scene renderer and material styling.
 Saved appearance IDs remain compatible.
-Background labels omit the default suffix. The initial background preview shows
-two complete rows; expanded options continue on the next row, using the responsive
-column count so there is no gap at the reveal boundary.
-The wallpaper gallery shows free choices first in the order defined by
+Background labels omit the default suffix. The complete gallery uses a single
+responsive grid with lazy-loaded thumbnails.
+The background gallery shows free choices first in the order defined by
 `FREE_BACKGROUNDS`, followed by Pro choices in catalog order.
 Moss green uses the texture as its thumbnail. The `default` ID selects this image.
 AppearanceProvider and the startup script expose the background choice on the
 document. Reset selects the Pocket Garden grid.
 Graphite and both Pocket Garden themes share a neutral black gradient over
-photo and video wallpapers at 37.5%, 36.25% and 34.375% opacity from top to
-bottom. The Pocket Garden grid wallpapers keep their fixed palette.
+photo and video backgrounds at 37.5%, 36.25% and 34.375% opacity from top to
+bottom. The Pocket Garden grid backgrounds keep their fixed palette.
 The ordinary home timer adds a local neutral black radial scrim (25% at its
 center, fading completely at the edges), without a frame or a solid card fill.
 Neutral text shadows support digits and status labels; inactive mode labels use
@@ -968,11 +971,8 @@ control colors transparent. Existing layouts, table scrolling, semantic action
 colors and imagery remain component-owned. Admin no longer opts out of the selected
 material. Scenery keeps its existing route scope; changing a material does not load
 background media on additional routes. Ko-fi retains its provider-owned surface.
-The settings label is Site theme / Tema del sitio, with the existing storage key,
-cross-tab synchronization and Glass reset default.
-
-Site theme is the last group in Appearance, after backgrounds and timer fonts, with native radio cards and miniature
-window previews. Glass preserves the existing scenery blur and paper fallback. Matte
+The Themes tab in Appearance uses native radio cards and miniature window
+previews. Glass preserves the existing scenery blur and paper fallback. Matte
 uses opaque surfaces, 14px corners and a soft shadow; Pixel uses opaque surfaces, 2px
 corners, a hard offset shadow and pixel window captions. Dense content keeps Inter.
 Clear glass reduces the scenic panel fill from 68% to 18% and blur from 18px to 6px;
@@ -988,7 +988,8 @@ a complete local foreground, muted, border and control palette, independent of
 scenery and the page theme. Dense content and semantic action colors stay shared.
 Their previews reuse the material tokens; no new assets or animation are required.
 The theme choices use three columns on desktop and two on narrow screens.
-Pocket Garden, Pocket Garden Night, Graphite and Glass appear first, in that order, and are free. White follows Glass and is the first theme that requires active Pro access.
+Pocket Garden, Graphite and Glass appear first in Themes and are free. White follows
+Glass and is the first theme that requires active Pro access.
 Locked cards show the shared Pro badge and open the existing paywall. Style changes
 apply immediately, independently of scenery, timer font and light/dark theme.
 The store checks access when choosing, restoring and syncing preferences. Without
@@ -1011,7 +1012,7 @@ The timer's icon-only Appearance button sits at the top beside Settings, with a 
 accessible name and tooltip. On narrow screens the status sits below the icon row.
 It opens a native modal dialog with a compact scenery
 gallery and ten digit previews. The default remains Pocket Garden and pixel digits.
-Six scenic landscapes, one original fantasy academy wallpaper, two animated pixel forests, three abstract gradient wallpapers and three Vercel Blob-hosted Mixkit videos provide
+Six scenic landscapes, one original fantasy academy background, two animated pixel forests, three abstract gradient backgrounds and three Vercel Blob-hosted Mixkit videos provide
 optional scenery; `public/backgrounds/README.md` records new asset paths and generation prompts.
 `lib/appearance.ts` owns the catalog; `app/appearance.css` owns its shared presentation.
 Scenery appears on home, search timer pages and product routes: rooms, leaderboard,
@@ -1249,7 +1250,7 @@ shared scene-glass surface and token aliases on every route with rendered scener
 Dark mode, forced colors and reduced motion follow existing theme roles.
 
 The feature section has a prominent Inter heading, a compact pixel Pro badge and
-an explicit included-in-both-plans caption. All benefits, including premium wallpapers
+an explicit included-in-both-plans caption. All benefits, including premium backgrounds
 and unlimited habits, have equal visual emphasis with distinct outline icons,
 ink-colored labels and fine separators. All feature styling inherits pixel/scene
 tokens, and the list becomes a two-column grid on phones.
@@ -1398,7 +1399,7 @@ Status labels also appear in details and do not rely on color alone.
 
 ## Intent-specific SEO tools
 
-The English, Spanish and Japanese Tools layouts use the shared wallpaper
+The English, Spanish and Japanese Tools layouts use the shared background
 selection through `WorkspaceBackground`. The Pocket Garden grid is the default.
 Specialized timers style their own content panels and controls within the shared shell.
 
@@ -2164,11 +2165,13 @@ blog profiles) and journal-shell: paper-token background, 20px inner padding and
 a complete border accompany the shared blur. Neither shell gets blur alone.
 
 
-Appearance settings keep the full-width default background separate, followed by
-two complete rows of scenery (three per row on desktop), and one row each of timer fonts and
-site themes, following their existing responsive grid columns. A full-width Show all / Show less control with a chevron
-smoothly reveals the remaining rows downward in place and collapses them
-on a second click. Reduced motion disables the transition.
+Appearance places Backgrounds, Themes, Special Themes, and Timer font in a left
+menu with icons and visible labels. A tomato edge and soft fill mark the selected
+category. On narrow screens the labels sit below their icons and the preview
+grids use fewer columns. The selected panel scrolls on the right, between the
+dialog header and footer. `app/appearance.css` uses the existing pixel material
+and control radius tokens. The dialog opens on Backgrounds, and each panel shows
+its full catalog.
 
 
 ## Persistent corner timer
@@ -2305,7 +2308,7 @@ minimal-guide shell and minimal PomodoroTimer presentation, with 50/10, 60/10 an
 marketing sections are omitted. The timer retains pause/reset, break controls,
 settings and fullscreen; active/paused sessions cannot be overwritten by presets.
 Existing tools.css and pixel tokens own all visual roles. Both routes share the
-saved wallpaper and suppress the support widget through isMinimalSeoPath. Each has a short intro,
+saved background and suppress the support widget through isMinimalSeoPath. Each has a short intro,
 two explanatory paragraphs, two FAQs and related links; all SEO prose is visible.
 The locale registry owns reciprocal language links, canonicals and sitemap entries.
 Spanish homepage discovery links to the new route. Verification is static only.
@@ -2570,21 +2573,21 @@ Its stable ID is `montana-lake`. It reuses the existing
 `default-misty-lake.webp` asset and is separate from the Morning mist (`misty-lake`) scene.
 
 
-## Independent site themes and wallpaper (2026-11-16)
+## Independent site themes and background (2026-11-16)
 
-Site theme (`windowDesign`) and wallpaper (`backgroundId`) are independent saved
+Site theme (`windowDesign`) and background (`backgroundId`) are independent saved
 choices. Pocket Garden is the default theme. Glass restores the original green-tinted
 translucent material; Aurora preserves the violet glass variant; Pocket Garden
-is a free opaque beige/sage theme on every route. The grid is a wallpaper with
+is a free opaque beige/sage theme on every route. The grid is a background with
 fixed colors, rendered through WorkspaceBackground just like photos and videos.
-Selecting any wallpaper must not select or disable a material.
+Selecting any background must not select or disable a material.
 
 `lib/appearance.ts` owns IDs and legacy migration: old Pocket Garden background
-preferences resolve to the grid wallpaper plus Pocket Garden theme. The initial
+preferences resolve to the grid background plus Pocket Garden theme. The initial
 layout script uses the same migration before hydration. `app/window-design.css`
 owns Pocket Garden material tokens and previews, `app/site-appearance.css` maps
 materials across routes, and `app/default-neon.css` owns Graphite/Aurora without
-background-ID exceptions. AppearanceProvider renders every wallpaper on product
+background-ID exceptions. AppearanceProvider renders every background on product
 routes, including the grid. Theme and background controls retain independent
 storage updates, premium access checks and localized labels.
 
@@ -2596,11 +2599,11 @@ per the user's instruction. Browser appearance remains for user verification.
 
 Pocket Garden, Graphite and Violet glass (stored as `aurora`) keep the ordinary
 home timer open, with no panel fill, blur, rounded edge or box shadow. Pocket
-Garden has a transparent timer surface that shows the wallpaper beneath it.
+Garden has a transparent timer surface that shows the background beneath it.
 Both Garden themes use white timer digits, status and mode labels over darkened
-photo and video wallpapers. The settings, appearance and picture-in-picture icons
+photo and video backgrounds. The settings, appearance and picture-in-picture icons
 and the Stop action also use white, with a dark hover surface.
-Grid wallpapers retain the theme's text palette.
+Grid backgrounds retain the theme's text palette.
 Graphite and Violet glass use a feathered dark radial scrim. The explicit timer
 selector outranks the generic material shadow adapter. Daily Flow retains its
 own panel. Violet glass exposes the prior
@@ -2613,13 +2616,14 @@ tokens also apply to product pages and dialogs. Glass remains unchanged.
 `pocket-garden-night` is a separate free theme using the original dark garden
 palette: page #1c2320, paper #252e28, screen #333f34, ink #eceee4, muted #b4bcae,
 and borders #566453. It reuses Pocket Garden geometry and transparent open timer,
-with no dark timer scrim. Its material scheme stays dark with the document in light mode. `grid-night` is a separately selectable free wallpaper
-with fixed dark garden colors and the same grid/light-wash composition as Grid.
+with no dark timer scrim. Its material scheme stays dark with the document in light mode.
+Its bundled `grid-night` background uses fixed dark garden colors and the same
+grid/light-wash composition as Grid.
 Selecting Pocket Garden explicitly also selects Grid; selecting Pocket Garden
 Night also selects Night grid. The appearance store saves the pair together and
-cancels any pending wallpaper load. Subsequent manual wallpaper changes preserve
+cancels any pending background load. Subsequent manual background changes preserve
 the selected theme, and restoring saved preferences preserves that custom pair.
-Other theme selections leave wallpaper unchanged.
+Other theme selections leave background unchanged.
 
 `DocumentHtml` owns the root background and window-design attributes directly
 from the appearance store, including the server-rendered Pocket Garden default.
@@ -2628,9 +2632,9 @@ appearance attributes during effect cleanup. This preserves the selected materia
 through Fast Refresh and remounts. The layout bootstrap still applies saved free
 themes before hydration to reduce initial theme flash.
 
-Currently Working in both Pocket Garden themes sits directly on the wallpaper:
+Currently Working in both Pocket Garden themes sits directly on the background:
 the outer rail has no fill, blur, rounded corners or shadow. Each theme uses flat
-participant rows on its matching grid wallpaper. With any other wallpaper,
+participant rows on its matching grid background. With any other background,
 `app/default-neon.css` gives each session an opaque garden paper background, a
 material border and the theme's 3px corners, with 8px between cards. The paper,
 border and corner tokens come from `app/window-design.css`.
@@ -2638,15 +2642,15 @@ Over darkened photos and videos, the rail heading, online count, room label
 and empty-state text use white.
 
 
-Garden wallpapers are labeled Pocket Garden and Pocket Garden Night in both
+Garden backgrounds are labeled Pocket Garden and Pocket Garden Night in both
 locales; saved IDs remain `grid` and `grid-night`. The matching site-theme
 miniatures show a 12px grid behind their sample windows, using fixed day/night
-wallpaper colors so they remain recognizable under any active theme.
+background colors so they remain recognizable under any active theme.
 
-The free wallpapers appear in this order: Pocket Garden, Pocket Garden Night,
-Prism waves, Misty lake, Rainy window, Morning mist and Peach coast. All other wallpapers require
+The free Backgrounds choices appear in this order: Pocket Garden,
+Prism waves, Misty lake, Rainy window, Morning mist and Peach coast. All other backgrounds require
 active Pro access. `lib/appearance.ts` owns this list for the gallery, store and
-early page bootstrap. A saved Pro wallpaper falls back to the Pocket Garden grid while
+early page bootstrap. A saved Pro background falls back to the Pocket Garden grid while
 access is unavailable and is restored when active Pro access is confirmed.
 
 
@@ -2825,3 +2829,24 @@ The playlist uses a single original 72px illustrated night-landscape cover at
 `public/audio/deep-focus/cover.svg`, left of its name. Track rows use numbers
 and a playing glyph, with no individual thumbnails. This replaces the moss
 background thumbnail that was too subtle to read as a playlist cover.
+
+## Studio theme
+
+Studio is a Pro site theme with a cobalt clock face, yellow transport key
+and cool white panels. Studio selects its own record-groove background. The timer font remains a separate appearance preference.
+Pocket Garden is the default with the original light grid and pixel digits.
+
+## Brutalism
+
+The Pro Brutalism theme pairs warm newsprint with black framing and hard offset shadows. Signal orange identifies window headers and the primary timer action. A ruled timer face and segmented mode switch carry the same print treatment into the workspace. Background and digit font use the existing appearance preferences.
+
+## Classic desktop themes and backgrounds
+
+Windows 95 uses a teal desktop, navy title bars and beveled gray controls.
+Its timer alone uses a title bar with the mode and controls aligned in a single row.
+Pocket Garden Night is free under Special Themes. Studio, Brutalism, Neobrutalism and Windows 95 require Pro. Selecting an unlocked card
+applies its matching background. Each card previews the background behind the
+matching window. The cards form a two-column grid on desktop and stack as compact
+rows at narrow widths. The Backgrounds gallery excludes these bundled IDs.
+Existing saved IDs remain valid. Pocket Garden stays in Themes and its daylight
+grid remains available in Backgrounds.

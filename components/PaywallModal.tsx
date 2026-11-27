@@ -37,7 +37,7 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
   }, [])
 
   const features = [
-    { id: 'wallpapers', label: t.paywall.premiumWallpapers, icon: ImageIcon },
+    { id: 'backgrounds', label: t.paywall.premiumBackgrounds, icon: ImageIcon },
     { id: 'habits', label: t.paywall.unlimitedHabits, icon: CalendarCheck },
     { id: 'notes', label: t.paywall.multipleNotes, icon: FileText },
     { id: 'rooms', label: t.paywall.createPrivateRooms, icon: Users },

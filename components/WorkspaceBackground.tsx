@@ -150,6 +150,6 @@ export default function WorkspaceBackground() {
   const revision = useAppearanceStore(state => state.mediaRevision)
   const scene = BACKGROUNDS.find(background => background.id === backgroundId)
   if (!scene) return null
-  if (scene.kind === 'default') return <div className="workspace-background workspace-background-grid" data-grid-tone={scene.id === 'grid-night' ? 'night' : 'day'} aria-hidden="true" />
+  if (scene.kind === 'default') return <div className="workspace-background workspace-background-grid" data-background-id={scene.id} aria-hidden="true" />
   return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} />
 }

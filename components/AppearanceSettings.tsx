@@ -1,9 +1,9 @@
 'use client'
 
-import { Children, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Check, Crown, Film, Flame, Leaf, Loader2, Palette, Pause, Play, RotateCcw, X } from 'lucide-react'
-import { BACKGROUNDS, FREE_BACKGROUNDS, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, PLAY_BACKGROUND_EVENT, TIMER_FONTS, WINDOW_DESIGNS } from '@/lib/appearance'
+import { Check, Crown, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, Type, X } from 'lucide-react'
+import { BACKGROUNDS, FREE_BACKGROUNDS, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialThemeBackground, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
@@ -13,43 +13,12 @@ import { PaywallModal } from '@/components/PaywallModal'
 const galleryBackgrounds = [
   ...FREE_BACKGROUNDS.flatMap(id => BACKGROUNDS.filter(background => background.id === id)),
   ...BACKGROUNDS.filter(background => isPremiumBackground(background.id)),
-]
+].filter(background => !isSpecialThemeBackground(background.id))
 
-function AppearanceOptions({ title, className, children }: { title: string; className: string; children: ReactNode }) {
-  const [expanded, setExpanded] = useState(false)
-  const [columns, setColumns] = useState(className === 'appearance-fonts' ? 5 : 3)
-  const previewRef = useRef<HTMLDivElement>(null)
-  const contentId = useId()
-  const { language } = useI18n()
-  const options = Children.toArray(children)
-  // Split only at complete rows so expanded options continue without empty cells.
-  const visibleCount = className === 'appearance-scenes' ? columns * 2 : columns
-
-  useEffect(() => {
-    const preview = previewRef.current
-    if (!preview) return
-    const updateColumns = () => setColumns(getComputedStyle(preview).gridTemplateColumns.split(' ').length)
-    updateColumns()
-    const observer = new ResizeObserver(updateColumns)
-    observer.observe(preview)
-    return () => observer.disconnect()
-  }, [])
-
-  return <>
-    <div ref={previewRef} className={className}>{options.slice(0, visibleCount)}</div>
-    <div id={contentId} className="appearance-options-reveal" data-expanded={expanded} aria-hidden={!expanded}>
-      <div className="appearance-options-clip">
-        <div className={`${className} appearance-options-rest`} style={{ visibility: expanded ? 'visible' : 'hidden' }}>{options.slice(visibleCount)}</div>
-      </div>
-    </div>
-    {options.length > visibleCount && <button type="button" className="appearance-expand" aria-controls={contentId} aria-expanded={expanded}
-      aria-label={`${expanded ? appearanceCopy[language].collapseOptions : appearanceCopy[language].expandOptions}: ${title}`}
-      onClick={() => setExpanded(value => !value)}>
-      <span>{expanded ? appearanceCopy[language].collapseOptions : appearanceCopy[language].expandOptions}</span>
-      <ChevronDown size={18} aria-hidden="true" />
-    </button>}
-  </>
-}
+const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
+const appearanceCategories = ['backgrounds', 'windowDesign', 'specialThemes', 'font'] as const
+type AppearanceCategory = (typeof appearanceCategories)[number]
+const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, font: Type }
 
 function AppearanceChoice({ premium, locked, name, value, checked, busy, label, className = '', onSelect, onUnlock, children }: {
   premium: boolean
@@ -78,19 +47,25 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
   const copy = appearanceCopy[language]
   const [open, setOpen] = useState(false)
   const [showPaywall, setShowPaywall] = useState(false)
+  const [category, setCategory] = useState<AppearanceCategory>(appearanceCategories[0])
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const backdropPointer = useRef(false)
   const titleId = useId()
-  const descriptionId = useId()
+  const categoriesId = useId()
   const radioName = useId()
   const fontName = useId()
   const windowDesignName = useId()
+  const specialThemeName = useId()
   const state = useAppearanceStore()
   const reducedMotion = useReducedMotionPreference()
   const selected = BACKGROUNDS.find(background => background.id === state.backgroundId) ?? BACKGROUNDS[0]
   const mediaStatus = state.pendingBackgroundId ? 'loading' : state.failedBackgroundId ? 'error' : state.mediaStatus
   const loadingBackgroundId = state.pendingBackgroundId ?? (state.mediaStatus === 'loading' ? state.backgroundId : null)
+  const openAppearance = () => {
+    setCategory(appearanceCategories[0])
+    setOpen(true)
+  }
   const openPaywall = () => {
     // Leave the native top layer before opening the shared checkout/auth overlays.
     setOpen(false)
@@ -108,6 +83,40 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
     }
   }, [open])
 
+  const panelProps = (section: AppearanceCategory) => ({
+    className: 'appearance-body',
+    role: 'tabpanel',
+    id: `${categoriesId}-panel-${section}`,
+    'aria-labelledby': `${categoriesId}-tab-${section}`,
+    tabIndex: 0,
+    hidden: category !== section,
+  })
+
+  const renderTheme = (design: WindowDesign) => {
+    const premium = isPremiumWindowDesign(design)
+    const locked = premium && !state.hasProAccess
+    const checked = state.windowDesign === design
+    const busy = checked && loadingBackgroundId === THEME_BACKGROUNDS[design]
+    const { name, description } = copy.windowDesigns[design]
+
+    return (
+      <AppearanceChoice key={design} className="appearance-window-choice" premium={premium} locked={locked}
+        name={isSpecialWindowDesign(design) ? specialThemeName : windowDesignName} value={design} checked={checked} busy={busy}
+        label={`${name}. ${description}${locked ? `. ${copy.unlockPremium}` : ''}`}
+        onSelect={() => state.setWindowDesign(design)} onUnlock={openPaywall}>
+        <span className="appearance-window-preview" data-window-design={design} aria-hidden="true">
+          <span className="appearance-window-sample">
+            <span className="appearance-window-sample-header"><i /><i /><i /></span>
+            <span className="appearance-window-sample-body"><i /><i /><i /></span>
+          </span>
+          {busy && <span className="appearance-scene-loading"><Loader2 size={24} /></span>}
+        </span>
+        <span className="appearance-choice-label">{name}{checked && <Check size={13} aria-hidden="true" />}</span>
+        <span className="appearance-choice-description">{description}</span>
+      </AppearanceChoice>
+    )
+  }
+
   const mediaFeedback = (
     <div className="appearance-media-feedback" role="status" aria-live="polite">
       {mediaStatus === 'loading' && <span className="sr-only">{copy.loading}</span>}
@@ -118,7 +127,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
 
   return (
     <>
-      <button ref={triggerRef} type="button" className={triggerClassName} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={copy.trigger} title={copy.trigger} data-no-translate>
+      <button ref={triggerRef} type="button" className={triggerClassName} onClick={openAppearance} aria-haspopup="dialog" aria-label={copy.trigger} title={copy.trigger} data-no-translate>
         <Palette size={18} aria-hidden="true" />
       </button>
       {open && (
@@ -126,7 +135,6 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
           ref={dialogRef}
           className="appearance-dialog"
           aria-labelledby={titleId}
-          aria-describedby={descriptionId}
           lang={language}
           data-no-translate
           onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation() }}
@@ -141,20 +149,63 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
           }}
         >
           <header className="appearance-header">
-            <div><h2 id={titleId}>{copy.title}</h2><p id={descriptionId}>{copy.description}</p></div>
+            <h2 id={titleId}>{copy.trigger}</h2>
             <button type="button" className="appearance-icon-button" onClick={() => setOpen(false)} aria-label={t.common.close} autoFocus><X size={20} aria-hidden="true" /></button>
           </header>
-          <div className="appearance-body">
+          <div className="appearance-categories" role="tablist" aria-label={copy.trigger} aria-orientation="vertical" onKeyDown={event => {
+            const index = appearanceCategories.indexOf(category)
+            const lastIndex = appearanceCategories.length - 1
+            let nextIndex: number
+            switch (event.key) {
+              case 'Home': nextIndex = 0; break
+              case 'End': nextIndex = lastIndex; break
+              case 'ArrowUp': nextIndex = index === 0 ? lastIndex : index - 1; break
+              case 'ArrowDown': nextIndex = index === lastIndex ? 0 : index + 1; break
+              default: return
+            }
+            event.preventDefault()
+            setCategory(appearanceCategories[nextIndex])
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus()
+          }}>
+            {appearanceCategories.map(section => {
+              const Icon = categoryIcons[section]
+              return <button key={section} type="button" role="tab" id={`${categoriesId}-tab-${section}`}
+                aria-controls={`${categoriesId}-panel-${section}`} aria-selected={category === section}
+                tabIndex={category === section ? 0 : -1} onClick={() => setCategory(section)}>
+                <Icon size={16} aria-hidden="true" />
+                <span>{copy[section]}</span>
+              </button>
+            })}
+          </div>
+          <div {...panelProps('windowDesign')}>
             <fieldset className="appearance-section">
-              <legend>{copy.backgrounds}</legend>
-              <AppearanceOptions title={copy.backgrounds} className="appearance-scenes">
+              <legend className="sr-only">{copy.windowDesign}</legend>
+              <div className="appearance-window-designs">
+                {standardThemes.map(renderTheme)}
+              </div>
+            </fieldset>
+          </div>
+          <div {...panelProps('specialThemes')}>
+            <p className="appearance-special-description">{copy.specialThemesDescription}</p>
+            <fieldset className="appearance-section">
+              <legend className="sr-only">{copy.specialThemes}</legend>
+              <div className="appearance-window-designs appearance-special-themes">
+                {SPECIAL_WINDOW_DESIGNS.map(renderTheme)}
+              </div>
+              {mediaFeedback}
+            </fieldset>
+          </div>
+          <div {...panelProps('backgrounds')}>
+            <fieldset className="appearance-section">
+              <legend className="sr-only">{copy.backgrounds}</legend>
+              <div className="appearance-scenes">
                 {galleryBackgrounds.map(background => (
                   <AppearanceChoice key={background.id} premium={isPremiumBackground(background.id)} locked={isPremiumBackground(background.id) && !state.hasProAccess}
                     name={radioName} value={background.id} checked={(state.pendingBackgroundId ?? state.backgroundId) === background.id} busy={loadingBackgroundId === background.id}
                     label={`${copy.names[background.id]}${isPremiumBackground(background.id) && !state.hasProAccess ? `. ${copy.unlockPremium}` : ''}`}
                     onSelect={() => state.setBackground(background.id)} onUnlock={openPaywall}>
                     <span className="appearance-scene-preview">
-                      {background.kind === 'default' ? <span className="appearance-garden-preview appearance-default-preview garden-page" data-grid-tone={background.id === 'grid-night' ? 'night' : 'day'}><span aria-hidden="true">25:00</span></span> : (
+                      {background.kind === 'default' ? <span className="appearance-garden-preview appearance-default-preview garden-page" data-background-id={background.id}><span aria-hidden="true">25:00</span></span> : (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={background.preview} alt="" width={320} height={180} loading="lazy" />
                       )}
@@ -169,7 +220,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
                     </span>
                   </AppearanceChoice>
                 ))}
-              </AppearanceOptions>
+              </div>
               {mediaFeedback}
               {isAnimatedBackground(selected) && (
                 <div className="appearance-video-options">
@@ -190,9 +241,11 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
                 </div>
               )}
             </fieldset>
+          </div>
+          <div {...panelProps('font')}>
             <fieldset className="appearance-section">
-              <legend>{copy.font}</legend>
-              <AppearanceOptions title={copy.font} className="appearance-fonts">
+              <legend className="sr-only">{copy.font}</legend>
+              <div className="appearance-fonts">
                 {TIMER_FONTS.map(font => (
                   <AppearanceChoice key={font} className="appearance-font-choice" premium={isPremiumTimerFont(font)} locked={isPremiumTimerFont(font) && !state.hasProAccess}
                     name={fontName} value={font} checked={state.timerFont === font}
@@ -202,34 +255,13 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
                     <span className="appearance-choice-label">{copy.fonts[font]}{state.timerFont === font && <Check size={13} aria-hidden="true" />}</span>
                   </AppearanceChoice>
                 ))}
-              </AppearanceOptions>
-            </fieldset>
-            <fieldset className="appearance-section">
-              <legend>{copy.windowDesign}</legend>
-              <AppearanceOptions title={copy.windowDesign} className="appearance-window-designs">
-                {WINDOW_DESIGNS.map(design => (
-                  <AppearanceChoice key={design} className="appearance-window-choice" premium={isPremiumWindowDesign(design)} locked={isPremiumWindowDesign(design) && !state.hasProAccess}
-                    name={windowDesignName} value={design} checked={state.windowDesign === design}
-                    label={`${copy.windowDesigns[design].name}. ${copy.windowDesigns[design].description}${isPremiumWindowDesign(design) && !state.hasProAccess ? `. ${copy.unlockPremium}` : ''}`}
-                    onSelect={() => state.setWindowDesign(design)} onUnlock={openPaywall}>
-                    <span className="appearance-window-preview" data-window-design={design} aria-hidden="true">
-                      <span className="appearance-window-sample">
-                        <span className="appearance-window-sample-header"><i /><i /><i /></span>
-                        <span className="appearance-window-sample-body"><i /><i /><i /></span>
-                      </span>
-                    </span>
-                    <span className="appearance-choice-label">
-                      {copy.windowDesigns[design].name}
-                      {state.windowDesign === design && <Check size={13} aria-hidden="true" />}
-                    </span>
-                    <span className="appearance-choice-description">{copy.windowDesigns[design].description}</span>
-                  </AppearanceChoice>
-                ))}
-              </AppearanceOptions>
+              </div>
             </fieldset>
           </div>
           <footer className="appearance-footer">
-            <p role="status">{state.storageAvailable ? copy.saved : copy.temporary}</p>
+            <p role="status" className={state.storageAvailable ? 'sr-only' : undefined}>
+              {!state.storageAvailable && copy.temporary}
+            </p>
             <div>
               <button type="button" className="appearance-secondary" onClick={state.reset}><RotateCcw size={14} aria-hidden="true" />{copy.reset}</button>
               <button type="button" className="appearance-done" onClick={() => setOpen(false)}>{copy.done}</button>

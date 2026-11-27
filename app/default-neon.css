@@ -41,8 +41,8 @@
   }
 
   /* Only paint the ordinary background; photo/video scenery stays visible. */
-  html:not([data-background="grid"], [data-background="grid-night"]) body:not(:has(.workspace-background, .product-scenery)) :is(.garden-page, .journal-shell:has(.my-projects)),
-  html:not([data-background="grid"], [data-background="grid-night"]) body:not(:has(.workspace-background, .product-scenery)) {
+  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"]) body:not(:has(.workspace-background, .product-scenery)) :is(.garden-page, .journal-shell:has(.my-projects)),
+  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"]) body:not(:has(.workspace-background, .product-scenery)) {
     background-image: var(--aurora-background);
     background-size: cover;
     background-position: center;
@@ -115,13 +115,13 @@
   }
 
   /* Graphite and the garden themes share the same photo and video wash. */
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) :is(.pomodoro-home, .product-scenery) .workspace-background-wash,
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) :is(.pomodoro-home, .product-scenery) .workspace-background-wash,
   html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) .workspace-background-wash {
     background: linear-gradient(180deg, rgb(0 0 0 / 37.5%), rgb(0 0 0 / 36.25%) 50%, rgb(0 0 0 / 34.375%));
   }
 
   /* Open timers have no card edge; dark glass uses a feathered local scrim. */
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]), [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)),
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]), [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)),
   html[data-window-design="white"] body .pomodoro-home .focus-station:has([data-timer-panel]):not(:has(.daily-flow-content)) {
     background: radial-gradient(ellipse closest-side at center, rgb(0 0 0 / 25%) 0%, rgb(0 0 0 / 18%) 45%, transparent 100%);
     border-color: transparent;
@@ -131,12 +131,12 @@
     backdrop-filter: none;
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)) {
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)) {
     background: transparent;
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-digits, .pixel-timer-status, .timer-mode-tab:not(:hover:not(:disabled))),
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) #workspace-working :is(
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-digits, .pixel-timer-status, .timer-mode-tab:not(:hover:not(:disabled))),
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) #workspace-working :is(
     .coworker-strip-heading > :is(h2, div),
     .coworker-strip-empty > :is(h3, p),
     .workspace-room-switch:not(:hover:not(:disabled), :active)
@@ -145,17 +145,17 @@
     text-shadow: 0 1px 4px rgb(0 0 0 / 75%);
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action) {
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action) {
     color: #fff;
     outline-color: #fff;
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) .timer-stop-action {
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) .timer-stop-action {
     border-color: rgb(255 255 255 / 60%);
     text-shadow: 0 1px 4px rgb(0 0 0 / 75%);
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action):is(:hover:not(:disabled), [aria-pressed="true"]) {
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action):is(:hover:not(:disabled), [aria-pressed="true"]) {
     background: rgb(0 0 0 / 38%);
     border-color: rgb(255 255 255 / 60%);
   }
@@ -175,7 +175,7 @@
     text-shadow: var(--scene-shadow);
   }
 
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action) svg,
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) .pomodoro-home:has(> .workspace-background > .workspace-background-wash) .focus-station:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action) svg,
   html[data-window-design="white"] .pomodoro-home:has(.workspace-background) .pixel-timer-screen :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger) svg {
     filter: drop-shadow(0 1px 2px rgb(0 0 0 / 70%));
   }
@@ -585,8 +585,8 @@
     backdrop-filter: var(--window-backdrop);
   }
 
-  /* Open presence rails keep their dividers, without a card over the wallpaper. */
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working {
+  /* Open presence rails keep their dividers, without a card over the background. */
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working {
     background: transparent;
     border-radius: 0;
     box-shadow: none;
@@ -594,15 +594,15 @@
     backdrop-filter: none;
   }
 
-  /* Keep flat rows on each garden theme's matching grid wallpaper. */
-  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"])) .pomodoro-home #workspace-working .coworker-tile {
+  /* Keep flat rows on each garden theme's matching grid background. */
+  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"]), [data-window-design="studio"]:not([data-background="studio"])) .pomodoro-home #workspace-working .coworker-tile {
     flex-shrink: 0;
     background: var(--window-material-paper);
     border: 1px solid var(--window-material-line);
     border-radius: var(--window-radius);
   }
 
-  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"])) .pomodoro-home #workspace-working .coworker-tile-profile {
+  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"]), [data-window-design="studio"]:not([data-background="studio"])) .pomodoro-home #workspace-working .coworker-tile-profile {
     border-radius: inherit;
   }
 
@@ -642,7 +642,7 @@
   }
 
   /* Quiet presence cards: small portraits, soft glass and a hairline progress track. */
-  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"])) .pomodoro-home #workspace-working .coworker-strip,
+  html:is([data-window-design="pocket-garden"]:not([data-background="grid"]), [data-window-design="pocket-garden-night"]:not([data-background="grid-night"]), [data-window-design="studio"]:not([data-background="studio"])) .pomodoro-home #workspace-working .coworker-strip,
   html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working .coworker-strip {
     gap: 8px;
     padding-block: 12px;

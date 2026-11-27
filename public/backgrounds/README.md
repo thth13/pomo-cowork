@@ -1,4 +1,4 @@
-# Generated focus wallpapers
+# Generated focus backgrounds
 
 Autumn Breeze was generated with the built-in `image_gen` tool on 2026-10-25.
 This Pro scene uses a lossless 1672 × 941 PNG and a 320 × 180 PNG thumbnail.
@@ -26,7 +26,7 @@ landscapes and abstract gradients, not photographs of identified real locations.
 gallery thumbnails are hosted on the CDN configured by `BLOB_BASE_URL`, under
 `backgrounds/images/` with the filenames below. Local copies have been removed.
 
-| Catalog ID | Wallpaper | Gallery thumbnail |
+| Catalog ID | Background | Gallery thumbnail |
 | --- | --- | --- |
 | alpine-dawn | images/alpine-dawn.jpg | images/alpine-dawn-thumb.jpg |
 | desert-dunes | images/desert-dunes.jpg | images/desert-dunes-thumb.jpg |
@@ -143,4 +143,13 @@ Mint Haze: airy seafoam and muted mint flowing into powder blue and pale butterc
 
 ```text
 Violet Dusk: velvety indigo and periwinkle flowing into muted orchid and dusty pink, with a subtle lavender glow. Darker blue outer edges and a broad soft violet center; elegant night-time mood, no neon.
+```
+
+## Tomato print
+
+Generated with built-in ImageGen for the Neobrutalism theme. The local assets are
+`images/tomato-print.jpg` and its 480px preview, `images/tomato-print-thumb.jpg`.
+
+```text
+Full-bleed widescreen 16:9 neobrutalist screenprint wallpaper for a Pomodoro workspace. A giant cropped vermilion mechanical tomato kitchen timer in the lower left with bold ink tick marks, a cobalt staircase climbing the right edge, a lemon-yellow sun partly cropped at the top right. Warm oat paper with fine print grain, hard offset black shadows, confident flat shapes, tiny deliberate ink misregistration. Leave the middle half airy and quiet for floating panels. No text, numerals, UI or watermark.
 ```

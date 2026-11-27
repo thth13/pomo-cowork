@@ -30,17 +30,40 @@ export const BACKGROUNDS = [
   { id: 'violet-dusk', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/violet-dusk.jpg`, preview: `${BLOB_BASE_URL}/backgrounds/images/violet-dusk-thumb.jpg` },
   { id: 'grid', kind: 'default' },
   { id: 'grid-night', kind: 'default' },
+  { id: 'studio', kind: 'default' },
+  { id: 'brutalism', kind: 'default' },
+  { id: 'tomato-print', kind: 'image', src: '/backgrounds/images/tomato-print.jpg', preview: '/backgrounds/images/tomato-print-thumb.jpg' },
+  { id: 'win95', kind: 'default' },
 ] as const
 
 export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotesk', 'cormorant', 'bebas', 'vt323'] as const
 export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
-export const FREE_WINDOW_DESIGNS = ['pocket-garden', 'pocket-garden-night', 'graphite', 'glass'] as const
-export const PREMIUM_WINDOW_DESIGNS = ['white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
+const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95'] as const
+export const SPECIAL_WINDOW_DESIGNS = ['pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
+export const FREE_WINDOW_DESIGNS = ['pocket-garden', 'graphite', 'glass', 'pocket-garden-night'] as const
+export const PREMIUM_WINDOW_DESIGNS = [...PREMIUM_SPECIAL_THEMES, 'white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
 export const WINDOW_DESIGNS = [...FREE_WINDOW_DESIGNS, ...PREMIUM_WINDOW_DESIGNS] as const
 export const PLAY_BACKGROUND_EVENT = 'pomo:play-background'
 export type BackgroundId = (typeof BACKGROUNDS)[number]['id']
 export type TimerFont = (typeof TIMER_FONTS)[number]
 export type WindowDesign = (typeof WINDOW_DESIGNS)[number]
+
+export const THEME_BACKGROUNDS: Partial<Record<WindowDesign, BackgroundId>> = {
+  'pocket-garden': 'grid',
+  'pocket-garden-night': 'grid-night',
+  studio: 'studio',
+  brutalism: 'brutalism',
+  neobrutalism: 'tomato-print',
+  win95: 'win95',
+}
+
+export function isSpecialWindowDesign(design: WindowDesign): boolean {
+  return SPECIAL_WINDOW_DESIGNS.some(specialDesign => specialDesign === design)
+}
+
+export function isSpecialThemeBackground(id: BackgroundId): boolean {
+  return SPECIAL_WINDOW_DESIGNS.some(design => THEME_BACKGROUNDS[design] === id)
+}
 
 export const FREE_BACKGROUNDS: readonly BackgroundId[] = [
   'grid',
