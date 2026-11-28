@@ -506,6 +506,8 @@ keeps its original 640px base height (clamped to the available workspace), growi
 only when its contents need more room, up to the available workspace height, with a subtle left divider,
 plain heading and online count. The list alone owns overflow, with the same thin,
 rounded scrollbar and transparent track as task popovers; the heading stays visible.
+The expanded rail shows the current chat’s latest authored message beneath the list.
+The two-line preview opens the chat and disappears when the chat is empty.
 From 960px the rail sits beside the timer; narrower screens
 place it below the timer in a bounded grid row, except on mobile (up to 719px), where
 the page scrolls naturally and the full session list has no height limit or internal scrollbar.

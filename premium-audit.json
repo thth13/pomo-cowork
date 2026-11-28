@@ -2,6 +2,15 @@
   "findings": [
     {
       "category": "unresolved",
+      "file": "app/settings/page.tsx",
+      "line": 707,
+      "message": "Native select is used without an explicit ownership decision.",
+      "remediation": "Record Select/Listbox as native or reuse the authored canonical owner.",
+      "ruleId": "ownership.native-select-undecided",
+      "severity": "error"
+    },
+    {
+      "category": "unresolved",
       "file": "app/stats/page.tsx",
       "line": 665,
       "message": "Native select is used without an explicit ownership decision.",
@@ -14,9 +23,9 @@
   "projectRoot": "/Users/thth13/Desktop/pomo-cowork",
   "schemaVersion": 1,
   "summary": {
-    "errors": 1,
-    "total": 1,
-    "unresolved": 1,
+    "errors": 2,
+    "total": 2,
+    "unresolved": 2,
     "violations": 0,
     "warnings": 0
   }

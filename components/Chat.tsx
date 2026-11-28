@@ -313,6 +313,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
       if (response.ok) {
         const savedMessage = await response.json() as ChatMessage
+        window.dispatchEvent(new CustomEvent('pomo:chat-saved', { detail: savedMessage }))
         // Replace optimistic message with real one
         setMessages(prev => prev.map(m =>
           m.id === optimisticMessage.id

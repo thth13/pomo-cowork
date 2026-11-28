@@ -5818,3 +5818,45 @@ html[data-mini-timer] body {
     overflow-y: auto;
   }
 }
+
+.working-sidebar-content:has(> .working-chat-preview) {
+  display: flex;
+  flex-direction: column;
+}
+
+.working-chat-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex: none;
+  width: 100%;
+  padding: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  color: inherit;
+  text-align: start;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.working-chat-preview svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.working-chat-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.working-chat-preview:hover strong {
+  text-decoration: underline;
+}
+
+.working-chat-preview:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}

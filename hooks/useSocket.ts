@@ -294,13 +294,13 @@ export function useSocket() {
     sharedSocket?.emit('chat-history', payload)
   }
 
-  const onChatMessage = (handler: (message: ChatMessage) => void) => {
+  const onChatMessage = useCallback((handler: (message: ChatMessage) => void) => {
     sharedSocket?.on('chat-new', handler)
-  }
+  }, [])
 
-  const offChatMessage = (handler: (message: ChatMessage) => void) => {
+  const offChatMessage = useCallback((handler: (message: ChatMessage) => void) => {
     sharedSocket?.off('chat-new', handler)
-  }
+  }, [])
 
   const onChatHistory = (handler: (messages: ChatMessage[]) => void) => {
     sharedSocket?.on('chat-history', handler)
@@ -310,13 +310,13 @@ export function useSocket() {
     sharedSocket?.off('chat-history', handler)
   }
 
-  const onChatRemove = (handler: (messageId: string) => void) => {
+  const onChatRemove = useCallback((handler: (messageId: string) => void) => {
     sharedSocket?.on('chat-remove', handler)
-  }
+  }, [])
 
-  const offChatRemove = (handler: (messageId: string) => void) => {
+  const offChatRemove = useCallback((handler: (messageId: string) => void) => {
     sharedSocket?.off('chat-remove', handler)
-  }
+  }, [])
 
   const emitChatTyping = (isTyping: boolean, meta?: { username?: string; avatarUrl?: string | null; userId?: string | null; roomId?: string | null }) => {
     const { user, token, isAuthenticated } = useAuthStore.getState()

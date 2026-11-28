@@ -16,6 +16,7 @@ import { notesCopy } from '@/lib/i18n/notes'
 import { calendarCopy } from '@/lib/i18n/calendar'
 import { useWorkspaceModeStore } from '@/store/useWorkspaceModeStore'
 import { useFocusPreferencesStore } from '@/store/useFocusPreferencesStore'
+import LatestChatPreview from '@/components/LatestChatPreview'
 import ActiveSessions from '@/components/ActiveSessions'
 import RoomSwitch from '@/components/RoomSwitch'
 import { registerServiceWorker } from '@/lib/serviceWorker'
@@ -538,6 +539,11 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
               </div>
               <div ref={workingContentRef} id="workspace-working-content" className="working-sidebar-content">
                 <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />
+                {!workingCollapsed && <LatestChatPreview onOpen={() => {
+                  setOpenPanels(current => current.includes('chat') ? current : [...current, 'chat'])
+                  bringToFront('chat')
+                  requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('#workspace-chat .workspace-window-handle')?.focus())
+                }} />}
               </div>
               {activeHint === 'working' && (
                 <WorkspaceHint variant="working" icon={UsersRound} title={copy.workingTogetherTitle} description={copy.workingTogetherHint}
