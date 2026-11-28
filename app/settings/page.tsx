@@ -33,6 +33,11 @@ import { TIMER_SOUNDS } from '@/lib/timerSounds'
 import { playStartSound, playEndSound, disposeNotificationSound } from '@/lib/notificationSound'
 
 export default function SettingsPage() {
+  const accountId = useAuthStore(state => state.user?.id)
+  return <AccountSettings key={accountId ?? 'guest'} />
+}
+
+function AccountSettings() {
   const router = useRouter()
   const { t, language } = useI18n()
   const beepVisible = useCompanionStore(state => state.visible)
@@ -46,8 +51,8 @@ export default function SettingsPage() {
     ? { title: 'Mr. Beep', label: 'Mostrar Mr. Beep', description: 'Tu compañero de concentración en pantallas de escritorio.', hint: 'Se aplica al instante y se guarda en este navegador.' }
     : { title: 'Mr. Beep', label: 'Show Mr. Beep', description: 'Your focus companion on desktop screens.', hint: 'Applies immediately and is saved in this browser.' }
   const soundCopy = language === 'es'
-    ? { title: 'Señales de sonido', description: 'Sonidos al finalizar el temporizador y al iniciarse automáticamente la siguiente sesión.', background: 'También suenan con la pestaña en segundo plano.', toggle: 'Activar sonidos del temporizador', volume: 'Volumen', start: 'Sonido de inicio automático', stop: 'Sonido de finalización', preview: 'Escuchar', error: 'No se pudo reproducir el sonido. Inténtalo de nuevo.', hint: 'Escucha los sonidos antes de guardar los cambios.' }
-    : { title: 'Sound cues', description: 'Sounds when the timer finishes and when the next session starts automatically.', background: 'Also plays when the tab is in the background.', toggle: 'Enable timer sounds', volume: 'Volume', start: 'Auto-start sound', stop: 'Completion sound', preview: 'Preview', error: 'Could not play this sound. Try again.', hint: 'Preview sounds before saving your changes.' }
+    ? { title: 'Señales de sonido', description: 'Sonidos al finalizar el temporizador y al iniciarse automáticamente la siguiente sesión.', background: 'También suenan con la pestaña en segundo plano.', toggle: 'Activar sonidos del temporizador', volume: 'Volumen', start: 'Sonido de inicio automático', stop: 'Sonido de finalización', preview: 'Escuchar', error: 'No se pudo reproducir el sonido. Inténtalo de nuevo.', hint: 'Los cambios se guardan automáticamente.' }
+    : { title: 'Sound cues', description: 'Sounds when the timer finishes and when the next session starts automatically.', background: 'Also plays when the tab is in the background.', toggle: 'Enable timer sounds', volume: 'Volume', start: 'Auto-start sound', stop: 'Completion sound', preview: 'Preview', error: 'Could not play this sound. Try again.', hint: 'Changes are saved automatically.' }
   const profileCopy = t.settingsProfile
   const { user, isAuthenticated, isLoading: authLoading } = useAuthStore()
   const { setTimerSettings } = useTimerStore()
@@ -58,7 +63,7 @@ export default function SettingsPage() {
     helper?: string
   }
   
-  const [settings, setSettings] = useState<UserSettings>({
+  const defaults: UserSettings = {
     id: '',
     userId: '',
     workDuration: 25,
@@ -70,7 +75,12 @@ export default function SettingsPage() {
     startSound: 'classic',
     stopSound: 'classic',
     notificationsEnabled: true,
-  })
+  }
+  const [draft, setDraft] = useState<Partial<UserSettings>>({})
+  const settings = { ...defaults, ...user?.settings, ...draft }
+  const pending = useRef<Partial<UserSettings>>({})
+  const writing = useRef(false)
+  const [failedFields, setFailedFields] = useState<string[]>([])
 
   const [profileData, setProfileData] = useState({
     username: '',
@@ -254,30 +264,64 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    if (isAuthenticated && user?.settings) {
-      setSettings(user.settings)
-      setTimerSettings({
-        workDuration: user.settings.workDuration,
-        shortBreak: user.settings.shortBreak,
-        longBreak: user.settings.longBreak,
-        longBreakAfter: user.settings.longBreakAfter,
-      })
-      setProfileData({
-        username: user.username || '',
-        email: user.email || '',
-        description: user.description || ''
-      })
-    }
-  }, [user, isAuthenticated, setTimerSettings])
+    setProfileData({
+      username: user?.username || '',
+      email: user?.email || '',
+      description: user?.description || '',
+    })
+  }, [user?.id, user?.username, user?.email, user?.description])
 
-  const handleSettingChange = (key: keyof UserSettings, value: any) => {
-    setSettings(prev => ({
-      ...prev,
-      [key]: value
-    }))
-    setSaveMessage('')
+  useEffect(() => {
+    if (user?.settings) setTimerSettings(user.settings)
+  }, [user?.settings, setTimerSettings])
+
+  const handleSettingChange = async <K extends keyof UserSettings>(key: K, value: UserSettings[K]) => {
+    const token = localStorage.getItem('token')
+    const owner = user?.id
+    pending.current[key] = value
+    setDraft(previous => ({ ...previous, [key]: value }))
     setTestMessage('')
+    if (writing.current) return
+    writing.current = true
+    try {
+      while (Object.keys(pending.current).length) {
+        const changes = pending.current
+        pending.current = {}
+        const keys = Object.keys(changes) as (keyof UserSettings)[]
+        try {
+          const response = await fetch('/api/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(changes),
+            keepalive: true,
+          })
+          if (!response.ok) throw new Error('Settings update failed')
+          const updated = await response.json()
+          useAuthStore.setState(state => {
+            if (!state.user || state.user.id !== owner) return state
+            return { user: { ...state.user, settings: { ...(state.user.settings ?? updated.settings), ...changes } } }
+          })
+          setFailedFields(previous => previous.filter(key => !keys.some(saved => saved === key)))
+        } catch {
+          setFailedFields(previous => Array.from(new Set([...previous, ...keys])))
+        }
+        const finished = keys.filter(key => !(key in pending.current))
+        setDraft(previous => {
+          const next = { ...previous }
+          for (const key of finished) delete next[key]
+          return next
+        })
+      }
+    } finally {
+      writing.current = false
+    }
   }
+
+  const renderSaveError = (keys: string[]) => failedFields.some(key => keys.includes(key)) && (
+    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+      {language === 'es' ? 'No se pudo guardar el cambio. Vuelve a intentarlo.' : 'Could not save the change. Please try again.'}
+    </p>
+  )
 
   const handleAvatarSelect = (file: File | null) => {
     const version = ++avatarReadVersion.current
@@ -324,7 +368,7 @@ export default function SettingsPage() {
         }
       }
 
-      // Then save settings and profile data
+      // Save the profile independently of automatic preference updates.
       const response = await fetch('/api/settings', {
         method: 'PUT',
         headers: {
@@ -332,7 +376,6 @@ export default function SettingsPage() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          ...settings,
           username: profileData.username,
           email: profileData.email,
           description: profileData.description,
@@ -343,16 +386,8 @@ export default function SettingsPage() {
       if (response.ok) {
         const updatedUser = await response.json()
         
-        // Update timer store with new settings
-        setTimerSettings({
-          workDuration: settings.workDuration,
-          shortBreak: settings.shortBreak,
-          longBreak: settings.longBreak,
-          longBreakAfter: settings.longBreakAfter,
-        })
-
         useAuthStore.setState((state) => {
-          if (!state.user) {
+          if (!state.user || state.user.id !== updatedUser.id) {
             return state
           }
 
@@ -360,7 +395,9 @@ export default function SettingsPage() {
             ...state,
             user: {
               ...state.user,
-              ...updatedUser,
+              username: updatedUser.username,
+              email: updatedUser.email,
+              description: updatedUser.description,
               avatarUrl: newAvatarUrl,
             }
           }
@@ -523,6 +560,13 @@ export default function SettingsPage() {
                   <Shield size={20} aria-hidden="true" />
                   <p>{profileCopy.visibility}</p>
                 </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  {saveMessage && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveMessage}</p>}
+                  <button type="button" onClick={handleSave} disabled={isSaving} className="settings-button settings-button-primary">
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    {isSaving ? (language === 'es' ? 'Guardando…' : 'Saving…') : (language === 'es' ? 'Guardar perfil' : 'Save profile')}
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -575,6 +619,7 @@ export default function SettingsPage() {
                   </div>
                 ))}
               </div>
+              {renderSaveError(timerControls.map(control => control.key))}
             </div>
           </section>
 
@@ -636,6 +681,7 @@ export default function SettingsPage() {
                   </label>
                 </div>
 
+                {renderSaveError(['soundEnabled', 'soundVolume', 'startSound', 'stopSound'])}
                 {settings.soundEnabled && (
                   <div className="mt-5 space-y-2">
                     <label htmlFor="settings-volume" className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -708,6 +754,7 @@ export default function SettingsPage() {
                     />
                   </label>
                 </div>
+                {renderSaveError(['notificationsEnabled'])}
                 <div className="settings-notifications-footer">
                   <p id="settings-notifications-help">
                     {language === 'es' ? 'Requiere permiso de tu navegador.' : 'Requires permission from your browser.'}
@@ -814,46 +861,7 @@ export default function SettingsPage() {
             </div>
           </section>
 
-          <section className="settings-panel">
-            <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  Save changes
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Save your profile and focus preferences.
-                </p>
 
-                {saveMessage && (
-                  <p
-                    role="status"
-                    className={`text-sm ${saveMessage.includes('Failed') ? 'text-red-600 dark:text-red-400' : 'text-primary-600 dark:text-primary-400'}`}
-                  >
-                    {saveMessage}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                className="settings-button settings-button-primary"
-              >
-                {isSaving ? (
-                  <>
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    <span>Saving…</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" />
-                    <span>Save settings</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </section>
         </div>
         <footer className="settings-language" data-i18n-ignore>
           <LanguageSwitcher variant="settings" />
