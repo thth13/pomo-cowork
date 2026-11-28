@@ -1,9 +1,6 @@
 'use client'
 
-import { currentHomeHref } from '@/lib/homeNavigation'
-
 import { useState, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import { 
   Clock, 
   Volume2, 
@@ -38,7 +35,6 @@ export default function SettingsPage() {
 }
 
 function AccountSettings() {
-  const router = useRouter()
   const { t, language } = useI18n()
   const beepVisible = useCompanionStore(state => state.visible)
   const beepSyncStatus = useCompanionStore(state => state.syncStatus)
@@ -89,7 +85,7 @@ function AccountSettings() {
   })
   
   const [isSaving, setIsSaving] = useState(false)
-  const [saveMessage, setSaveMessage] = useState('')
+  const [saveFeedback, setSaveFeedback] = useState<'saved' | { error: string } | null>(null)
   const [testMessage, setTestMessage] = useState('')
   const [soundError, setSoundError] = useState('')
 
@@ -326,7 +322,7 @@ function AccountSettings() {
   const handleAvatarSelect = (file: File | null) => {
     const version = ++avatarReadVersion.current
     setAvatarRemoved(!file)
-    setSaveMessage('')
+    setSaveFeedback(null)
     setAvatarFile(file)
     if (file) {
       const reader = new FileReader()
@@ -341,7 +337,7 @@ function AccountSettings() {
 
   const handleSave = async () => {
     setIsSaving(true)
-    setSaveMessage('')
+    setSaveFeedback(null)
     
     try {
       const token = localStorage.getItem('token')
@@ -408,15 +404,14 @@ function AccountSettings() {
         setAvatarPreview(null)
         setAvatarRemoved(false)
         
-        // Мгновенный редирект на страницу профиля
-        router.push(currentHomeHref())
+        setSaveFeedback('saved')
       } else {
         const error = await response.json()
-        setSaveMessage(error.error || 'Failed to save settings')
+        setSaveFeedback({ error: error.error || 'Failed to save settings' })
       }
     } catch (error) {
       console.error('Failed to save settings:', error)
-      setSaveMessage('Failed to save settings')
+      setSaveFeedback({ error: 'Failed to save settings' })
     } finally {
       setIsSaving(false)
     }
@@ -510,7 +505,7 @@ function AccountSettings() {
                 previewUrl={avatarPreview}
                 removed={avatarRemoved}
                 disabled={isSaving}
-                onUndoRemove={() => setAvatarRemoved(false)}
+                onUndoRemove={() => { setAvatarRemoved(false); setSaveFeedback(null) }}
               />
               <div className="settings-profile-fields">
                 <div className="space-y-2">
@@ -522,7 +517,7 @@ function AccountSettings() {
                     value={profileData.username}
                     onChange={(event) => {
                       setProfileData(prev => ({ ...prev, username: event.target.value }))
-                      setSaveMessage('')
+                      setSaveFeedback(null)
                     }}
                     className="settings-input"
                   />
@@ -536,7 +531,7 @@ function AccountSettings() {
                     value={profileData.email}
                     onChange={(event) => {
                       setProfileData(prev => ({ ...prev, email: event.target.value }))
-                      setSaveMessage('')
+                      setSaveFeedback(null)
                     }}
                     className="settings-input"
                   />
@@ -548,7 +543,7 @@ function AccountSettings() {
                     value={profileData.description}
                     onChange={(event) => {
                       setProfileData(prev => ({ ...prev, description: event.target.value }))
-                      setSaveMessage('')
+                      setSaveFeedback(null)
                     }}
                     rows={3}
                     className="settings-input settings-description resize-none"
@@ -561,7 +556,12 @@ function AccountSettings() {
                   <p>{profileCopy.visibility}</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                  {saveMessage && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveMessage}</p>}
+                  <span role="status" className="text-sm">
+                    {saveFeedback === 'saved' && (language === 'es' ? 'Perfil guardado.' : 'Profile saved.')}
+                  </span>
+                  {saveFeedback && saveFeedback !== 'saved' && (
+                    <p role="alert" className="text-sm text-red-600 dark:text-red-400">{saveFeedback.error}</p>
+                  )}
                   <button type="button" onClick={handleSave} disabled={isSaving} className="settings-button settings-button-primary">
                     <Save className="h-4 w-4" aria-hidden="true" />
                     {isSaving ? (language === 'es' ? 'Guardando…' : 'Saving…') : (language === 'es' ? 'Guardar perfil' : 'Save profile')}
