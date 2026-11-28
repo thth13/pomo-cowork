@@ -25,10 +25,10 @@ export const postInclude = ({
   }
 } as const)
 export const profileByUsername = cache(async (username: string) => {
-  return prisma.user.findFirst({
+  const findUser = (name: string) => prisma.user.findFirst({
     where: {
       username: {
-        equals: username,
+        equals: name,
         mode: 'insensitive'
       },
       isAnonymous: false
@@ -51,6 +51,17 @@ export const profileByUsername = cache(async (username: string) => {
       }
     }
   })
+  const user = await findUser(username)
+  if (!user && username.includes('%')) {
+    let decoded: string
+    try {
+      decoded = decodeURIComponent(username)
+    } catch {
+      return null
+    }
+    return findUser(decoded)
+  }
+  return user
 })
 export async function profileData(username: string, tab: string, page: number) {
   const user = await profileByUsername(username)

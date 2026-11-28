@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { body, text, url, requireUser, JournalError, publicAuthor, pageNumber } from './server'
-import { publicUsername, validUsername } from './validation'
+import { validUsername } from './validation'
 import { isUsernameTaken } from '@/lib/username'
 export async function profileApi(request: NextRequest) {
   const user = await requireUser(request)
@@ -21,8 +21,8 @@ export async function profileApi(request: NextRequest) {
     }))
   }
   const data = await body(request)
-  const username = publicUsername(text(data, 'username', 30, true))
-  if (!validUsername(username)) throw new JournalError('Use 3–30 lowercase letters, numbers, dashes or underscores. This name must not be reserved.', 400, 'username')
+  const username = typeof data.username === 'string' ? data.username : ''
+  if (!validUsername(username)) throw new JournalError('Use 3–30 characters including letters, numbers, internal spaces, periods, apostrophes, dashes or underscores. This name must not be reserved.', 400, 'username')
   if (await isUsernameTaken(username, user.id)) throw new JournalError('Username is already taken.', 409, 'username')
   const result = await prisma.user.update({
     where: {

@@ -3,7 +3,7 @@ import { validUsername } from '@/lib/journal/validation'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
-import { isUsernameTaken, normalizeUsername } from '@/lib/username'
+import { isUsernameTaken } from '@/lib/username'
 
 export const dynamic = 'force-dynamic'
 
@@ -88,23 +88,23 @@ export async function PUT(request: NextRequest) {
       const updateData: any = {}
       
       if (data.username !== undefined) {
-        const normalizedUsername = typeof data.username === 'string' ? normalizeUsername(data.username) : ''
+        const username = typeof data.username === 'string' ? data.username : ''
 
-        if (!validUsername(normalizedUsername)) {
+        if (!validUsername(username)) {
           return NextResponse.json(
-            { error: 'Use 3–30 lowercase letters, numbers, dashes or underscores; reserved names are not allowed.' },
+            { error: 'Use 3–30 characters including letters, numbers, internal spaces, periods, apostrophes, dashes or underscores; reserved names are not allowed.' },
             { status: 400 }
           )
         }
 
-        const existingUser = await isUsernameTaken(normalizedUsername, payload.userId)
+        const existingUser = await isUsernameTaken(username, payload.userId)
         if (existingUser) {
           return NextResponse.json(
             { error: 'Username already taken' },
             { status: 400 }
           )
         }
-        updateData.username = normalizedUsername
+        updateData.username = username
       }
 
       if (data.email !== undefined) {

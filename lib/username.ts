@@ -1,12 +1,6 @@
 import crypto from 'crypto'
 import { prisma } from '@/lib/db'
-import { validUsername, slugify } from '@/lib/journal/validation'
-
-import { normalizeRegistrationUsername } from '@/lib/registrationValidation'
-
-export const normalizeUsername = normalizeRegistrationUsername
-
-export const sanitizeUsername = normalizeUsername
+import { validUsername } from '@/lib/journal/validation'
 
 export const isUsernameTaken = async (username: string, excludeUserId?: string): Promise<boolean> => {
   const existing = await prisma.user.findFirst({
@@ -21,20 +15,13 @@ export const isUsernameTaken = async (username: string, excludeUserId?: string):
 }
 
 export const generateUniqueUsername = async (base: string): Promise<string> => {
-  const candidateBase = slugify(base).slice(0,22)
-  const normalizedBase = validUsername(candidateBase) ? candidateBase : `user-${crypto.randomBytes(3).toString('hex')}`
-  let candidate = normalizedBase
-  let attempt = 1
+  const name = validUsername(base) ? base : `user-${crypto.randomBytes(3).toString('hex')}`
+  if (!await isUsernameTaken(name)) return name
 
-  while (attempt <= 50) {
-    const taken = await isUsernameTaken(candidate)
-    if (!taken) {
-      return candidate
-    }
-
-    candidate = `${normalizedBase}-${attempt}`
-    attempt += 1
+  for (let attempt = 1; ; attempt++) {
+    const suffix = attempt <= 50 ? `-${attempt}` : `-${crypto.randomBytes(3).toString('hex')}`
+    const prefix = name.slice(0, 30 - suffix.length).replace(/[\uD800-\uDBFF]$/, '')
+    const candidate = prefix + suffix
+    if (!await isUsernameTaken(candidate)) return candidate
   }
-
-  return `${normalizedBase}-${crypto.randomBytes(2).toString('hex')}`
 }

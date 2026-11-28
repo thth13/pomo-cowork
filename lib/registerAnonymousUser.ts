@@ -5,6 +5,7 @@ interface RegistrationData {
   email: string
   username: string
   password: string
+  displayName?: string | null
   avatarUrl?: string
 }
 

@@ -1,10 +1,10 @@
 import { seoSlugs } from '@/lib/seoRoutes'
 export const reservedUsernames = new Set(['feed', 'login', 'signup', 'settings', 'pricing', 'blog', 'api', 'admin', 'rooms', 'users', 'projects', 'journal', 'discover', 'profile', 'support', 'terms', 'privacy', 'user', 'stats', 'statistics', 'habits', 'leaderboard', 'ranks', 'refund', ...seoSlugs])
-export function publicUsername(value: string) {
-  return value.normalize('NFKC').trim().toLowerCase()
-}
+const usernamePattern = new RegExp(String.raw`^[\p{L}\p{N}][\p{L}\p{N}\p{M} .'’_-]*$`, 'u')
+
 export function validUsername(value: string) {
-  return /^[a-z0-9][a-z0-9_-]{2,29}$/.test(value) && !reservedUsernames.has(value)
+  return value.length >= 3 && value.length <= 30 && value.trim() === value
+    && usernamePattern.test(value) && !reservedUsernames.has(value.toLowerCase())
 }
 export function slugify(value: string) {
   return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 70).replace(/^-|-$/g, '') || 'project'

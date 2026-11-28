@@ -34,11 +34,12 @@ export const BACKGROUNDS = [
   { id: 'brutalism', kind: 'default' },
   { id: 'tomato-print', kind: 'image', src: '/backgrounds/images/tomato-print.jpg', preview: '/backgrounds/images/tomato-print-thumb.jpg' },
   { id: 'win95', kind: 'default' },
+  { id: 'deep-survey', kind: 'default' },
 ] as const
 
 export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotesk', 'cormorant', 'bebas', 'vt323'] as const
 export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
-const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95'] as const
+const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95', 'deep-survey'] as const
 export const SPECIAL_WINDOW_DESIGNS = ['pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
 export const FREE_WINDOW_DESIGNS = ['pocket-garden', 'graphite', 'glass', 'pocket-garden-night'] as const
 export const PREMIUM_WINDOW_DESIGNS = [...PREMIUM_SPECIAL_THEMES, 'white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
@@ -55,6 +56,7 @@ export const THEME_BACKGROUNDS: Partial<Record<WindowDesign, BackgroundId>> = {
   brutalism: 'brutalism',
   neobrutalism: 'tomato-print',
   win95: 'win95',
+  'deep-survey': 'deep-survey',
 }
 
 export function isSpecialWindowDesign(design: WindowDesign): boolean {

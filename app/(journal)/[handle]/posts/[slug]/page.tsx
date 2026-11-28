@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { publicPost, json } from '@/lib/journal/server'
-import { postInclude } from '@/lib/journal/queries'
+import { postInclude, profileByUsername } from '@/lib/journal/queries'
 import { journalMetadata } from '@/lib/journal/metadata'
 import { usernameFromHandle } from '@/lib/journal/handles'
 import { Post, profileHref } from '@/lib/journal/types'
@@ -17,12 +17,14 @@ type Props = {
 async function load(params: Props['params']) {
   const username = usernameFromHandle(params.handle)
   if (!username) return null
+  const authorName = username.includes('%') ? (await profileByUsername(username))?.username : username
+  if (!authorName) return null
   return prisma.journalPost.findFirst({
     where: {
       slug: params.slug,
       author: {
         username: {
-          equals: username,
+          equals: authorName,
           mode: 'insensitive'
         },
         isAnonymous: false

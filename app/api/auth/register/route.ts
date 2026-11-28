@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { hashPassword, generateToken } from '@/lib/auth'
 import { recordReferralSignup } from '@/lib/referrals'
-import { isUsernameTaken, normalizeUsername } from '@/lib/username'
+import { isUsernameTaken } from '@/lib/username'
 import { isValidAnonymousId } from '@/lib/anonymousProfile'
 
 export async function POST(request: NextRequest) {
@@ -22,7 +22,6 @@ export async function POST(request: NextRequest) {
     } = await request.json()
     const anonymousId = isValidAnonymousId(rawAnonymousId) ? rawAnonymousId : null
     const email = typeof rawEmail === 'string' ? rawEmail.trim() : ''
-    const normalizedUsername = typeof username === 'string' ? normalizeUsername(username) : ''
 
     const fieldErrors = validateRegistration({ email, username, password, confirmPassword })
     if (Object.keys(fieldErrors).length) {
@@ -33,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user already exists (excluding the current anonymous user)
-    const usernameTaken = await isUsernameTaken(normalizedUsername, anonymousId || undefined)
+    const usernameTaken = await isUsernameTaken(username, anonymousId || undefined)
 
     const existingUser = await prisma.user.findFirst({
       where: {
@@ -68,7 +67,7 @@ export async function POST(request: NextRequest) {
         
         user = await registerAnonymousUser(anonymousId, {
           email,
-          username: normalizedUsername,
+          username,
           password: hashedPassword,
         })
         convertedAnonymousId = anonymousId
@@ -89,13 +88,13 @@ export async function POST(request: NextRequest) {
           })
         }
 
-        console.log(`Successfully converted anonymous user to ${normalizedUsername}`)
+        console.log(`Successfully converted anonymous user to ${username}`)
       } else {
         // Anonymous user not found, create new user
         user = await prisma.user.create({
           data: {
             email,
-            username: normalizedUsername,
+            username,
             password: hashedPassword,
             settings: {
               create: {
@@ -117,7 +116,7 @@ export async function POST(request: NextRequest) {
       user = await prisma.user.create({
         data: {
           email,
-          username: normalizedUsername,
+          username,
           password: hashedPassword,
           settings: {
             create: {

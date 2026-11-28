@@ -41,8 +41,8 @@
   }
 
   /* Only paint the ordinary background; photo/video scenery stays visible. */
-  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"]) body:not(:has(.workspace-background, .product-scenery)) :is(.garden-page, .journal-shell:has(.my-projects)),
-  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"]) body:not(:has(.workspace-background, .product-scenery)) {
+  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"], [data-background="deep-survey"]) body:not(:has(.workspace-background, .product-scenery)) :is(.garden-page, .journal-shell:has(.my-projects)),
+  html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"], [data-background="deep-survey"]) body:not(:has(.workspace-background, .product-scenery)) {
     background-image: var(--aurora-background);
     background-size: cover;
     background-position: center;

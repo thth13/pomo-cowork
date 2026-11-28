@@ -24,11 +24,13 @@ export async function resolveGoogleUser(
   })
   let convertedAnonymousId: string | null = null
   if (!user) {
+    const username = await generateUniqueUsername(profile.name || profile.email.split('@')[0])
     const data = {
       email,
-      username: await generateUniqueUsername(profile.name || email.split('@')[0]),
+      username,
       password: await hashPassword(crypto.randomBytes(32).toString('hex')),
       avatarUrl: profile.picture,
+      displayName: profile.name && profile.name !== username ? profile.name : null,
     }
     const guest = anonymousId && await prisma.user.findFirst({
       where: { id: anonymousId, isAnonymous: true }, select: { id: true },

@@ -2844,9 +2844,18 @@ The Pro Brutalism theme pairs warm newsprint with black framing and hard offset 
 
 Windows 95 uses a teal desktop, navy title bars and beveled gray controls.
 Its timer alone uses a title bar with the mode and controls aligned in a single row.
-Pocket Garden Night is free under Special Themes. Studio, Brutalism, Neobrutalism and Windows 95 require Pro. Selecting an unlocked card
-applies its matching background. Each card previews the background behind the
+Pocket Garden Night is free under Special Themes. Studio, Brutalism,
+Neobrutalism, Windows 95 and Deep Survey require Pro. Selecting an unlocked
+card applies its matching background. Each card previews the background behind the
 matching window. The cards form a two-column grid on desktop and stack as compact
 rows at narrow widths. The Backgrounds gallery excludes these bundled IDs.
 Existing saved IDs remain valid. Pocket Garden stays in Themes and its daylight
 grid remains available in Backgrounds.
+
+## Deep Survey
+
+Deep Survey pairs ink-blue panels with copper controls and a static bathymetric
+chart. The same CSS contours frame the theme card and the workspace. The timer
+uses an inset instrument face with small ruler marks and distinct mode colors.
+The shared material tokens in `app/window-design.css` feed both the preview and
+the site palette. The timer font remains a separate preference.

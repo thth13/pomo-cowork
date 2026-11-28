@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { Author, profileHref } from '@/lib/journal/types'
-import { publicUsername, validUsername } from '@/lib/journal/validation'
+import { validUsername } from '@/lib/journal/validation'
 import { ApiError, journalApi, useJournalQuery, useJournalMutation, useJournalText, useUnsaved } from '@/lib/journal/client'
 import { AuthGate, Feedback, JournalLoading, QueryError } from './Primitives'
 import { Field, Area, CancelEdit } from './FormFields'
@@ -55,7 +55,7 @@ function Editor({
     <form noValidate onSubmit={e => {
       e.preventDefault()
       void state.run(async () => {
-        if (!validUsername(publicUsername(values.username))) throw new ApiError(t('Use 3–30 letters, numbers, dashes or underscores. Choose a name that is not reserved.', 'Usa entre 3 y 30 letras, números, guiones o guiones bajos. Elige un nombre no reservado.'), 'username')
+        if (!validUsername(values.username)) throw new ApiError(t('Use 3–30 characters including letters, numbers, internal spaces, periods, apostrophes, dashes or underscores. Choose a name that is not reserved.', 'Usa entre 3 y 30 caracteres, incluidas letras, números, espacios internos, puntos, apóstrofos, guiones o guiones bajos. Elige un nombre no reservado.'), 'username')
         const saved = await journalApi<Author>('profile', {
           method: 'PUT',
           body: JSON.stringify(values)
@@ -67,7 +67,7 @@ function Editor({
       }, t('Profile saved', 'Perfil guardado'))
     }}>
       <Feedback state={state} />
-      <Field label={t('Username', 'Nombre de usuario')} name="username" value={values.username} maxLength={30} autoComplete="username" error={state.field === 'username' ? state.error : undefined} onChange={e => update('username', publicUsername(e.target.value))} />
+      <Field label={t('Username', 'Nombre de usuario')} name="username" value={values.username} maxLength={30} autoComplete="username" error={state.field === 'username' ? state.error : undefined} onChange={e => update('username', e.target.value)} />
       <Field label={t('Display name', 'Nombre visible')} name="displayName" value={values.displayName || ''} maxLength={80} onChange={e => update('displayName', e.target.value)} />
       <Area label={t('Short bio', 'Biografía breve')} name="description" value={values.description || ''} rows={3} maxLength={500} onChange={e => update('description', e.target.value)} />
       <Field label={t('Location', 'Ubicación')} name="location" value={values.location || ''} maxLength={100} onChange={e => update('location', e.target.value)} />
