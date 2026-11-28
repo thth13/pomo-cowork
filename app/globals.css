@@ -5824,13 +5824,25 @@ html[data-mini-timer] body {
   flex-direction: column;
 }
 
+.working-sidebar:has(.working-chat-preview) {
+  --working-chat-spacing: 24px;
+  padding-block: var(--working-chat-spacing) 0;
+}
+
+@media (max-width: 719px) {
+  .working-sidebar:has(.working-chat-preview) {
+    --working-chat-spacing: 12px;
+    padding-block: 0;
+  }
+}
+
 .working-chat-preview {
   display: flex;
   align-items: baseline;
   gap: 9px;
   flex: none;
   width: 100%;
-  padding: 12px;
+  padding: calc(var(--working-chat-spacing) / 2) 12px var(--working-chat-spacing);
   border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   color: inherit;
   text-align: start;
