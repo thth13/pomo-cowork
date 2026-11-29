@@ -12,6 +12,10 @@ import { getOrCreateAnonymousId, getAnonymousUsername } from '@/lib/anonymousUse
 // Singleton socket to avoid multiple connections per tab
 let sharedSocket: Socket | null = null
 
+export type ChatMessageEvent =
+  | (ChatMessage & { type: 'system' })
+  | (Pick<ChatMessage, 'id' | 'userId' | 'roomId'> & { type?: 'message'; savedMessageId: string })
+
 type SessionEnd = {
   sessionId: string
   reason: 'manual' | 'completed' | 'reset'
@@ -284,21 +288,21 @@ export function useSocket() {
   }
 
   // Chat API
-  const sendChatMessage = (payload: { savedMessageId: string; text: string; username?: string; avatarUrl?: string | null; userId?: string | null; roomId?: string | null }) => {
+  const sendChatMessage = (payload: { savedMessageId: string; roomId?: string | null }) => {
     const { user, token, isAuthenticated } = useAuthStore.getState()
     if (!isAuthenticated || !user || user.isAnonymous || !token) return
     sharedSocket?.emit('chat-send', { ...payload, token })
   }
 
   const requestChatHistory = (payload?: { roomId?: string | null }) => {
-    sharedSocket?.emit('chat-history', payload)
+    sharedSocket?.emit('chat-history', { ...payload, token: useAuthStore.getState().token ?? undefined })
   }
 
-  const onChatMessage = useCallback((handler: (message: ChatMessage & { savedMessageId?: string }) => void) => {
+  const onChatMessage = useCallback((handler: (message: ChatMessageEvent) => void) => {
     sharedSocket?.on('chat-new', handler)
   }, [])
 
-  const offChatMessage = useCallback((handler: (message: ChatMessage & { savedMessageId?: string }) => void) => {
+  const offChatMessage = useCallback((handler: (message: ChatMessageEvent) => void) => {
     sharedSocket?.off('chat-new', handler)
   }, [])
 

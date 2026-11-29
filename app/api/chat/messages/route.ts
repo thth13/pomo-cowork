@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { CHAT_MINUTE_LIMIT, CHAT_WINDOW_MS, getChatRestriction, normalizeChatText } from '@/lib/chatPosting'
 import type { ChatMessage as PublicChatMessage } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -242,10 +243,10 @@ export async function POST(request: Request) {
     }
   } else {
     text = (body.text ?? '').toString().slice(0, MAX_LEN).trim()
-    if (!text) return NextResponse.json({ error: 'empty' }, { status: 400 })
+    if (!normalizeChatText(text)) return NextResponse.json({ error: 'empty' }, { status: 400 })
   }
 
-  const saved = await prisma.chatMessage.create({
+  const createMessage = (db: Prisma.TransactionClient, createdAt?: Date) => db.chatMessage.create({
     data: { 
       text, 
       username, 
@@ -255,7 +256,8 @@ export async function POST(request: Request) {
       actionType,
       actionDuration,
       replyToId,
-      actionTask
+      actionTask,
+      createdAt,
     },
     select: {
       id: true,
@@ -275,18 +277,43 @@ export async function POST(request: Request) {
         }
       }
     }
-  }).catch((error: unknown) => {
+  })
+
+  const saveAuthoredMessage = async (tx: Prisma.TransactionClient) => {
+    if (!userId) return NextResponse.json({ error: 'Registration required' }, { status: 403 })
+    // Take the author's lock before reading history, including sends from other rooms or tabs.
+    const [clock] = await tx.$queryRaw<{ now: Date }[]>`
+      SELECT clock_timestamp() AS now FROM pg_advisory_xact_lock(hashtext(${'chat-post:' + userId}))
+    `
+    const now = clock.now.getTime()
+    const recent = await tx.chatMessage.findMany({
+      where: { userId, type: 'message', createdAt: { gt: new Date(now - CHAT_WINDOW_MS) } },
+      orderBy: { createdAt: 'desc' },
+      select: { text: true, createdAt: true },
+      take: CHAT_MINUTE_LIMIT,
+    })
+    const limit = getChatRestriction(recent, text, now)
+    if (limit) {
+      return NextResponse.json(limit, { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } })
+    }
+    return createMessage(tx, clock.now)
+  }
+  const saved = await (isSystem
+    ? createMessage(prisma)
+    : prisma.$transaction(saveAuthoredMessage, { isolationLevel: 'ReadCommitted' })
+  ).catch((error: unknown) => {
     if (replyToId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003'
       && String(error.meta?.field_name).includes('replyToId')) return null
     throw error
   })
   if (!saved) return NextResponse.json({ error: 'Reply target unavailable' }, { status: 409 })
+  if (saved instanceof NextResponse) return saved
 
   const result: PublicChatMessage = {
     id: saved.id,
     userId: saved.userId,
     username: saved.username,
-  avatarUrl: saved.user?.avatarUrl || undefined,
+    avatarUrl: saved.user?.avatarUrl || undefined,
     roomId: saved.roomId ?? null,
     text: saved.text,
     replyTo: saved.replyTo,

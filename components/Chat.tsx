@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Activity, Clock3, Play, Timer, Smile, Reply, X, SendHorizonal, Loader2 } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
@@ -8,7 +8,7 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useRoomStore } from '@/store/useRoomStore'
-import { useSocket } from '@/hooks/useSocket'
+import { useSocket, type ChatMessageEvent } from '@/hooks/useSocket'
 import type { ChatMessage, ChatReply } from '@/types'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -18,6 +18,7 @@ import { ChatMessagesSkeleton } from '@/components/ChatSkeleton'
 import GuestAvatar from '@/components/GuestAvatar'
 import ParticipantName, { getParticipantIdentity } from '@/components/ParticipantName'
 import { useI18n } from '@/components/I18nProvider'
+import { normalizeChatText } from '@/lib/chatPosting'
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false })
 
@@ -54,7 +55,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     : { title: 'General Chat', empty: 'No messages. Be the first!', placeholder: 'Write a message…', send: 'Send message', error: 'Could not load messages.', retry: 'Try again' }
   const emojiLabel = language === 'es' ? 'Insertar emoji' : 'Insert emoji'
   const activityEmpty = language === 'es' ? 'Todavía no hay actividad.' : 'No activity yet.'
-  const matchesMode = (message: ChatMessage) => {
+  const matchesMode = (message: Pick<ChatMessage, 'type' | 'action'>) => {
     if (message.type !== 'system') return mode !== 'activities'
     return mode !== 'messages' && (message.action?.type === 'work_start' || message.action?.type === 'time_tracking_start')
   }
@@ -77,6 +78,24 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   const [messages, setMessages] = useState<DisplayMessage[]>([])
   const [{ text: input, replyTo }, setDraft] = useState<{ text: string; replyTo: ChatReply | null }>({ text: '', replyTo: null })
   const [replyError, setReplyError] = useState(false)
+  const sendingRef = useRef(false)
+  const [sending, setSending] = useState(false)
+  const [restriction, setRestriction] = useState<{
+    authorId: string
+    until: number
+    duplicateText: string | null
+  } | null>(null)
+  const restrictionId = useId()
+  const blocked = restriction && restriction.authorId === user?.id &&
+    (restriction.duplicateText === null || restriction.duplicateText === normalizeChatText(input))
+  const retryTime = blocked ? new Date(restriction.until).toLocaleTimeString(language, {
+    hour: 'numeric', minute: '2-digit', second: '2-digit',
+  }) : ''
+  useEffect(() => {
+    if (!restriction) return
+    const timer = window.setTimeout(() => setRestriction(null), Math.max(0, restriction.until - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [restriction])
   const cancelReplyLabel = language === 'es' ? 'Cancelar respuesta' : 'Cancel reply'
   const replyLabel = (name: string) => language === 'es' ? `Responder a ${name}` : `Reply to ${name}`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -184,11 +203,14 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   useEffect(() => {
     if (!isVisible) return
     const controller = new AbortController()
-    const handleNew = async (msg: ChatMessage & { savedMessageId?: string }) => {
+    const handleNew = async (msg: ChatMessageEvent) => {
       const roomId = currentRoomIdRef.current
       if ((msg.roomId ?? null) !== roomId || !matchesMode(msg)) return
-      let message: DisplayMessage = { ...msg, unsaved: true }
-      if (msg.savedMessageId) {
+      let message: DisplayMessage
+      if (msg.type === 'system') {
+        message = { ...msg, unsaved: true }
+      } else {
+        if (!msg.savedMessageId) return
         const query = new URLSearchParams({ messageId: msg.savedMessageId, mode: 'messages' })
         if (roomId) query.set('roomId', roomId)
         try {
@@ -351,10 +373,11 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
       return
     }
     const text = input.trim()
-    if (!text) return
+    if (!normalizeChatText(text) || sendingRef.current || blocked) return
 
+    sendingRef.current = true
+    setSending(true)
     setReplyError(false)
-    let parentUnavailable = false
     // Optimistic UI update
     const optimisticMessage: DisplayMessage = {
       unsaved: true,
@@ -372,10 +395,17 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     setDraft({ text: '', replyTo: null })
     scrollToBottomSmooth()
 
+    const restoreDraft = (parentUnavailable = false) => {
+      setMessages(prev => prev.filter(m => m.id !== optimisticMessage.id))
+      if (currentRoomIdRef.current !== (currentRoomId ?? null) || useAuthStore.getState().user?.id !== user?.id) return
+      setDraft(current => current.text || current.replyTo ? current : { text, replyTo: parentUnavailable ? null : replyTo })
+      if (parentUnavailable) setReplyError(true)
+    }
     try {
       // Save to database
       const response = await fetch('/api/chat/messages', {
         method: 'POST',
+        signal: AbortSignal.timeout(20_000),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -401,25 +431,27 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
         // Send via socket for other users
         sendChatMessage({
           savedMessageId: savedMessage.id,
-          text,
-          userId: user?.id || null,
           roomId: currentRoomId ?? null,
-          username: user?.username || 'Guest',
-          avatarUrl: user?.avatarUrl ?? null
         })
       } else {
-        parentUnavailable = response.status === 409
+        if (response.status === 429 && user) {
+          const { error } = await response.json()
+          const seconds = Number(response.headers.get('Retry-After'))
+          setRestriction({
+            authorId: user.id,
+            until: Date.now() + (seconds > 0 ? seconds : 1) * 1000,
+            duplicateText: error === 'chat_duplicate' ? normalizeChatText(text) : null,
+          })
+        }
         if (response.status === 401 || response.status === 403) setIsAuthModalOpen(true)
-        throw new Error('Failed to save message')
+        restoreDraft(response.status === 409)
       }
     } catch (error) {
       console.error('Error saving message:', error)
-      // Remove optimistic message on error
-      setMessages(prev => prev.filter(m => m.id !== optimisticMessage.id))
-      if (currentRoomIdRef.current === (currentRoomId ?? null)) {
-        setDraft(current => current.text || current.replyTo ? current : { text, replyTo: parentUnavailable ? null : replyTo })
-        if (parentUnavailable) setReplyError(true)
-      }
+      restoreDraft()
+    } finally {
+      sendingRef.current = false
+      setSending(false)
     }
   }
 
@@ -679,6 +711,11 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
       {/* Input */}
       {mode !== 'activities' && <form noValidate onSubmit={onSubmit} className="p-4 border-t border-gray-200 dark:border-slate-700">
+        {blocked && <p id={restrictionId} role="status" className="mb-2 text-xs">
+          {restriction.duplicateText !== null
+            ? (language === 'es' ? `Ya enviaste este mensaje. Cámbialo o vuelve a enviarlo a las ${retryTime}.` : `You already sent this message. Edit it or send it again at ${retryTime}.`)
+            : (language === 'es' ? `Has enviado varios mensajes seguidos. Puedes enviar otro a las ${retryTime}.` : `You’re sending messages quickly. You can send another at ${retryTime}.`)}
+        </p>}
         {replyError && <p role="alert" className="mb-2 text-xs">{language === 'es' ? 'El mensaje original ya no está disponible.' : 'The original message is no longer available.'}</p>}
         {replyTo && (
           <div className="mb-2 flex items-center gap-2">
@@ -715,6 +752,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
               onChange={(e) => onInputChange(e.target.value)}
               placeholder={copy.placeholder}
               aria-label={copy.placeholder}
+              aria-describedby={blocked ? restrictionId : undefined}
               maxLength={1000}
               className="w-full bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl px-4 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent pr-[72px]"
             />
@@ -733,7 +771,8 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
             <button 
               type="submit"
               aria-label={copy.send}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+              disabled={sending || Boolean(blocked)}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 enabled:hover:text-red-500 dark:enabled:hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
             >
               <FontAwesomeIcon icon={faPaperPlane} />
             </button>

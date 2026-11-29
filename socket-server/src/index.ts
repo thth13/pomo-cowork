@@ -78,6 +78,8 @@ const anonymousConnectionCounts = new Map<string, number>()
 const userNames = new Map<string, string>()
 const userAvatars = new Map<string, string>()
 const chatMessagesByRoom = new Map<string, ChatMessage[]>()
+const announcedChatMessages = new Map<string, number>()
+const CHAT_ANNOUNCEMENT_TTL_MS = 60_000
 const reactionsByTarget = new Map<string, Map<string, string>>()
 
 const MAX_CHAT_HISTORY = 100
@@ -291,6 +293,10 @@ const serializeSessions = () =>
 
 // Periodic cleanup of outdated sessions (every minute)
 setInterval(() => {
+  const now = Date.now()
+  for (const [id, expiresAt] of announcedChatMessages) {
+    if (expiresAt <= now) announcedChatMessages.delete(id)
+  }
   for (const [id, activity] of sessionActivity) {
     if (!sessions.has(id) && Date.now() - activity.touchedAt > ACTIVITY_RETENTION_MS) {
       sessionActivity.delete(id)
@@ -440,40 +446,57 @@ io.on('connection', (socket) => {
     emitPresenceSnapshot()
   })
 
-  socket.on('chat-send', async (payload: { savedMessageId?: string; text: string; token?: string; roomId?: string | null }) => {
-    const normalizedRoomId = normalizeRoomId(payload?.roomId ?? null)
-    const rawText = (payload?.text ?? '').toString().slice(0, 1000)
-    if (!rawText.trim()) return
+  let chatLookupTimes: number[] = []
+  socket.on('chat-send', async (payload?: { savedMessageId?: string; token?: string; roomId?: string | null }) => {
+    const id = payload?.savedMessageId
+    if (typeof id !== 'string' || !id || id.length > 100 || announcedChatMessages.has(id)) return
+    const now = Date.now()
+    chatLookupTimes = chatLookupTimes.filter(time => time > now - 10_000)
+    if (chatLookupTimes.length >= 10) return
+    chatLookupTimes.push(now)
 
     const author = await getChatAuthor(payload?.token)
     if (!author) return
-    const userId = author.id
-    const username = author.username
-    const avatarUrl = author.avatarUrl || undefined
-
-    const localMessage: ChatMessage = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      userId,
-      username,
-      avatarUrl,
-      roomId: normalizedRoomId,
-      text: rawText,
-      timestamp: Date.now()
-    }
-
-    // Store locally and broadcast
-    pushChatMessageForRoom(localMessage)
-    
-    // Broadcast to all other clients (not sender)
-    socket.broadcast.emit('chat-new', { ...localMessage, savedMessageId: payload.savedMessageId })
+    const roomId = normalizeRoomId(payload?.roomId)
+    const response = await axios.get<{ items: ChatMessage[] }>(`${API_URL}/api/chat/messages`, {
+      params: { messageId: id, mode: 'messages', roomId },
+      headers: { Authorization: `Bearer ${payload?.token}` },
+      timeout: 5000,
+    }).catch(() => null)
+    const message = response?.data?.items?.[0]
+    if (!message || message.id !== id || message.type !== 'message' || message.userId !== author.id
+      || (message.roomId ?? null) !== roomId || !socket.connected || announcedChatMessages.has(id)) return
+    const expiresAt = message.timestamp + CHAT_ANNOUNCEMENT_TTL_MS
+    if (expiresAt <= Date.now()) return
+    announcedChatMessages.set(id, expiresAt)
+    if (!roomId) pushChatMessageForRoom(message)
+    // Receivers load the text through the same room access check as history.
+    socket.broadcast.emit('chat-new', { savedMessageId: id, id, userId: author.id, roomId, type: 'message' })
   })
 
-  socket.on('chat-history', (payload?: { roomId?: string | null }) => {
+  let nextHistoryRequest = 0
+  socket.on('chat-history', async (payload?: { roomId?: string | null; token?: string }) => {
+    const now = Date.now()
+    if (now < nextHistoryRequest) return
+    nextHistoryRequest = now + 500
     const roomId = normalizeRoomId(payload?.roomId ?? null)
-    socket.emit('chat-history', getChatHistoryForRoom(roomId))
+    if (!roomId) {
+      socket.emit('chat-history', getChatHistoryForRoom(null))
+      return
+    }
+    const response = await axios.get<{ items: ChatMessage[] }>(`${API_URL}/api/chat/messages`, {
+      params: { roomId, take: MAX_CHAT_HISTORY },
+      headers: payload?.token ? { Authorization: `Bearer ${payload.token}` } : {},
+      timeout: 5000,
+    }).catch(() => null)
+    socket.emit('chat-history', response?.data.items ?? [])
   })
 
+  let nextTypingEvent = 0
   socket.on('chat-typing', async (payload: { isTyping: boolean; token?: string; roomId?: string | null }) => {
+    const now = Date.now()
+    if (now < nextTypingEvent) return
+    nextTypingEvent = now + 500
     const author = await getChatAuthor(payload?.token)
     if (!author) return
     const username = author.username

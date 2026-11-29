@@ -621,6 +621,12 @@ guest submits. User-authored messages and typing require a registered account;
 and reading chat remain available to guests. A failed message save restores the draft
 without broadcasting an unsaved message. Verification remains static per user policy.
 
+Chat posting limits apply per registered author across the general chat and all
+rooms. The API accepts up to three posts in ten seconds and fifteen in a minute.
+Repeating the same normalized text within a minute also returns HTTP 429 with
+`Retry-After`. The composer shows the next send time and lets the author edit
+a duplicate immediately. Only fresh, saved posts trigger a live message notice.
+
 ## Email registration validation
 
 AuthModal owns sign-up fields and inline, English/Spanish error feedback through

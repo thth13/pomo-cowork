@@ -39,7 +39,7 @@ export default function LatestChatPreview({ onOpen }: { onOpen: () => void }) {
         if (!request.signal.aborted) setLatest(null)
       }
     }
-    function onMessage(message: ChatMessage) {
+    function onMessage(message: Pick<ChatMessage, 'type' | 'roomId'>) {
       if (message.type !== 'system' && (message.roomId ?? null) === roomId) void refresh()
     }
     function onSaved(event: Event) {

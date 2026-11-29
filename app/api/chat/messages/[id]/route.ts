@@ -11,17 +11,13 @@ export async function DELETE(
   try {
     const sessionId = request.nextUrl.searchParams.get('sessionId')
 
-    const message = await prisma.chatMessage.findUnique({
-      where: { id: params.id },
+    // Timer cleanup must only remove activity entries. Authored posts also back the posting limits.
+    const removed = await prisma.chatMessage.deleteMany({
+      where: { id: params.id, type: 'system' },
     })
-
-    if (!message) {
+    if (!removed.count) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
-
-    await prisma.chatMessage.delete({
-      where: { id: params.id },
-    })
 
     if (sessionId) {
       try {
