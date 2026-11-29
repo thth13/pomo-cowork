@@ -1,5 +1,8 @@
 import { ambientSounds, type AmbientSoundId } from '@/lib/ambientSounds'
 
+import { isPremiumAmbientSound } from '@/lib/premiumAmbientSounds'
+import { useAuthStore } from '@/store/useAuthStore'
+
 export type AmbientStatus = 'idle' | 'loading' | 'playing' | 'unavailable' | 'blocked'
 type Track = {
   generation: number
@@ -63,7 +66,8 @@ export class AmbientAudio {
     const request = new AbortController()
     track.request = request
     const url = ambientSounds.find(sound => sound.id === id)!.src
-    track.loading = fetch(url, { signal: request.signal })
+    const token = isPremiumAmbientSound(id) ? useAuthStore.getState().token : null
+    track.loading = fetch(url, { signal: request.signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined })
       .then(response => {
         if (!response.ok) throw new Error(`Ambient audio: ${response.status}`)
         return response.arrayBuffer()

@@ -1,8 +1,10 @@
 'use client'
 
+import ProBadge from '@/components/ProBadge'
+
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Crown, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, Type, X } from 'lucide-react'
+import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, Type, X } from 'lucide-react'
 import { BACKGROUNDS, FREE_BACKGROUNDS, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialThemeBackground, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
@@ -33,7 +35,7 @@ function AppearanceChoice({ premium, locked, name, value, checked, busy, label, 
   onUnlock: () => void
   children: ReactNode
 }) {
-  const badge = premium && <span className="appearance-pro-badge" aria-hidden="true"><Crown size={11} />Pro</span>
+  const badge = premium && <ProBadge />
   const classes = `appearance-choice ${className}`
   if (locked) return <button type="button" className={classes} data-premium aria-label={label} aria-haspopup="dialog" onClick={onUnlock}>{children}{badge}</button>
   return <label className={classes} data-premium={premium || undefined}>

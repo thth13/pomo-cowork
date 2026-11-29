@@ -1311,7 +1311,7 @@ and tab selection semantics so meaning never depends on color alone.
 ## Focus Sounds
 
 The home dock and its mobile tool menu open Focus Sounds in the shared non-modal
-WorkspaceWindow. Eight compact icon keys form a four-column grid with small captions. Selected keys
+WorkspaceWindow. Four free sound keys and eight Premium keys form a four-column grid with small captions. Premium keys display an icon-only version of the wallpaper crown badge. Selecting one without a subscription opens the shared Premium dialog. Selected keys
 appear pressed through a slight inset and recessed shadow. The footer contains only
 one short, thin master-volume slider; individual sliders and Stop all are omitted. The dock
 shows a small count of playing tracks. `app/ambient-sounds.css` reuses pixel roles,

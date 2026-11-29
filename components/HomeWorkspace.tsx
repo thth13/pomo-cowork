@@ -37,6 +37,7 @@ import { habitsCopy } from '@/lib/i18n/habits'
 import WorkspaceWindow from '@/components/WorkspaceWindow'
 import { getRank } from '@/lib/ranks'
 import { HOME_TITLE, ES_HOME_TITLE } from '@/lib/homeSeo'
+import { hasActiveProAccess } from '@/lib/proAccess'
 import FocusSounds from '@/components/FocusSounds'
 import FocusMusicPlayer from '@/components/FocusMusicPlayer'
 import { useAmbientSounds } from '@/hooks/useAmbientSounds'
@@ -135,7 +136,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const { t, language } = useI18n()
   const copy = gardenCopy[language]
   const { mode, setMode } = useWorkspaceModeStore()
-  const ambientMixer = useAmbientSounds()
+  const ambientMixer = useAmbientSounds(hasActiveProAccess(user))
   const [mounted, setMounted] = useState(false)
   const [workingCollapsed, setWorkingCollapsed] = useState(false)
   const [pendingHints, setPendingHints] = useState<HintId[]>([])

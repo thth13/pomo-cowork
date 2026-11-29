@@ -1,7 +1,7 @@
 # Focus Sounds audio
 
-All eight tracks are bundled locally and ready for the existing Focus Sounds mixer.
-No API key, third-party runtime request, account or paid audio service is needed.
+Rain, fireplace, wind and ocean are public. The other four recordings live in
+`assets/ambient-premium` alongside the synthesized loops and require Premium access.
 Files are fetched only when the user enables a track.
 
 ## Sources and license

@@ -8,6 +8,7 @@ const nextConfig = {
   },
   experimental: {
     outputFileTracingIncludes: {
+      '/api/ambient-sounds': ['./assets/ambient-premium/*'],
       '/api/beep/chat': ['./docs/beep-knowledge-base.md'],
     },
   },

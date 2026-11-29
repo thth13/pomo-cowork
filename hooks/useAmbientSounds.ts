@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { ambientSounds, ambientVolume, defaultAmbientPreferences, type AmbientPreferences, type AmbientSoundId } from '@/lib/ambientSounds'
 
 import { AmbientAudio, type AmbientStatus } from '@/lib/ambientAudio'
+import { isPremiumAmbientSound, premiumAmbientIds } from '@/lib/premiumAmbientSounds'
 const STORAGE_KEY = 'pomo:ambient:v1'
 
 // One owner in HomeWorkspace, independent of window visibility and timer state.
-export function useAmbientSounds() {
+export function useAmbientSounds(hasPremium: boolean) {
   const [preferences, setPreferences] = useState(defaultAmbientPreferences)
   const prefs = useRef(preferences)
   const engine = useRef<AmbientAudio | null>(null)
@@ -43,14 +44,20 @@ export function useAmbientSounds() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!hasPremium) premiumAmbientIds.forEach(id => engine.current?.stop(id))
+  }, [hasPremium])
+
+  const isLocked = (id: AmbientSoundId) => !hasPremium && isPremiumAmbientSound(id)
   const save = (next: AmbientPreferences) => {
     prefs.current = next
     setPreferences(next)
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* Keep in memory. */ }
   }
   const stopTrack = (id: AmbientSoundId) => engine.current?.stop(id)
-  const playTrack = (id: AmbientSoundId) => engine.current?.play(id)
+  const playTrack = (id: AmbientSoundId) => { if (!isLocked(id)) engine.current?.play(id) }
   const toggle = (id: AmbientSoundId) => {
+    if (isLocked(id)) return
     const enabled = !prefs.current.tracks[id].enabled
     save({ ...prefs.current, tracks: { ...prefs.current.tracks, [id]: { ...prefs.current.tracks[id], enabled } } })
     if (enabled) playTrack(id)
@@ -78,9 +85,9 @@ export function useAmbientSounds() {
     }
   }
   const activeCount = Object.values(statuses).filter(status => status === 'playing').length
-  const hasEnabled = ambientSounds.some(({ id }) => preferences.tracks[id].enabled)
-  const hasSavedMix = ambientSounds.some(({ id }) => preferences.tracks[id].enabled && (!statuses[id] || statuses[id] === 'idle'))
-  return { preferences, statuses, ready, toggle, setVolume, setMaster, stopAll, resume, retry: playTrack, activeCount, hasEnabled, hasSavedMix }
+  const hasEnabled = ambientSounds.some(({ id }) => !isLocked(id) && preferences.tracks[id].enabled)
+  const hasSavedMix = ambientSounds.some(({ id }) => !isLocked(id) && preferences.tracks[id].enabled && (!statuses[id] || statuses[id] === 'idle'))
+  return { isLocked, preferences, statuses, ready, toggle, setVolume, setMaster, stopAll, resume, retry: playTrack, activeCount, hasEnabled, hasSavedMix }
 }
 
 export type AmbientMixer = ReturnType<typeof useAmbientSounds>

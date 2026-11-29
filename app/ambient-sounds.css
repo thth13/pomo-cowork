@@ -6,7 +6,8 @@
 .focus-sounds button:focus-visible, .focus-sounds input:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: 3px; }
 .focus-sounds-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
 .focus-sounds-toggle { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 0 0 4px; color: var(--pixel-muted); }
-.focus-sounds-key { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--pixel-line); border-radius: var(--theme-panel-radius, 3px); background: var(--pixel-paper); box-shadow: 0 3px 0 var(--pixel-shadow); }
+.focus-sounds-key .appearance-pro-badge { top: -7px; left: auto; right: -4px; }
+.focus-sounds-key { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--pixel-line); border-radius: var(--theme-panel-radius, 3px); background: var(--pixel-paper); box-shadow: 0 3px 0 var(--pixel-shadow); }
 .focus-sounds-toggle:hover:not(:disabled) .focus-sounds-key { background: var(--pixel-screen); color: var(--pixel-ink); }
 .focus-sounds-toggle[aria-pressed="true"] .focus-sounds-key,
 .focus-sounds-toggle:active:not(:disabled) .focus-sounds-key { transform: translateY(2px); background: var(--pixel-screen); color: var(--pixel-ink); box-shadow: inset 0 2px 3px var(--pixel-shadow); border-color: var(--pixel-muted); }
