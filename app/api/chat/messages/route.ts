@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
@@ -10,6 +11,7 @@ const PAGE_SIZE = 20
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
+  const messageId = searchParams.get('messageId')
   const cursor = searchParams.get('cursor')
   const take = Number(searchParams.get('take') || PAGE_SIZE)
   const roomIdParam = searchParams.get('roomId')
@@ -48,6 +50,7 @@ export async function GET(request: Request) {
   // Для загрузки старых сообщений (при прокрутке вверх)
   const messages = await prisma.chatMessage.findMany({
     where: {
+      ...(messageId ? { id: messageId } : {}),
       roomId: normalizedRoomId,
       ...(mode === 'messages' ? { type: 'message' } : mode === 'activities' ? { type: 'system', actionType: { in: ['work_start', 'time_tracking_start'] } } : {}),
     },
@@ -68,6 +71,7 @@ export async function GET(request: Request) {
       actionDuration: true,
       actionTask: true,
       createdAt: true,
+      replyTo: { select: { id: true, username: true, text: true } },
       user: {
         select: {
           avatarUrl: true
@@ -86,6 +90,7 @@ export async function GET(request: Request) {
     avatarUrl: m.user?.avatarUrl || undefined,
     roomId: m.roomId ?? null,
     text: m.text,
+    replyTo: m.replyTo,
     timestamp: new Date(m.createdAt).getTime(),
     type: m.type === 'system' ? 'system' : 'message',
     ...(m.type === 'system' && m.actionType && {
@@ -110,6 +115,7 @@ export async function POST(request: Request) {
     userId?: string | null; 
     username?: string; 
     text?: string;
+    replyToId?: string;
     roomId?: string | null;
     type?: 'message' | 'system';
     action?: {
@@ -177,6 +183,20 @@ export async function POST(request: Request) {
     }
   }
 
+  const replyToId = body.replyToId
+  if (replyToId != null) {
+    if (isSystem || typeof replyToId !== 'string' || !replyToId) {
+      return NextResponse.json({ error: 'Invalid reply' }, { status: 400 })
+    }
+    const parent = await prisma.chatMessage.findFirst({
+      where: { id: replyToId, roomId: normalizedRoomId, type: 'message' },
+      select: { userId: true },
+    })
+    if (!parent || parent.userId === userId) {
+      return NextResponse.json({ error: 'Reply target unavailable' }, { status: 409 })
+    }
+  }
+
   let text: string
   let actionType: string | null = null
   let actionDuration: number | null = null
@@ -234,6 +254,7 @@ export async function POST(request: Request) {
       type: isSystem ? 'system' : 'message',
       actionType,
       actionDuration,
+      replyToId,
       actionTask
     },
     select: {
@@ -247,13 +268,19 @@ export async function POST(request: Request) {
       actionDuration: true,
       actionTask: true,
       createdAt: true,
+      replyTo: { select: { id: true, username: true, text: true } },
       user: {
         select: {
           avatarUrl: true
         }
       }
     }
+  }).catch((error: unknown) => {
+    if (replyToId && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003'
+      && String(error.meta?.field_name).includes('replyToId')) return null
+    throw error
   })
+  if (!saved) return NextResponse.json({ error: 'Reply target unavailable' }, { status: 409 })
 
   const result: PublicChatMessage = {
     id: saved.id,
@@ -262,6 +289,7 @@ export async function POST(request: Request) {
   avatarUrl: saved.user?.avatarUrl || undefined,
     roomId: saved.roomId ?? null,
     text: saved.text,
+    replyTo: saved.replyTo,
     timestamp: new Date(saved.createdAt).getTime(),
     type: saved.type === 'system' ? 'system' : 'message',
     ...(saved.type === 'system' && saved.actionType && {

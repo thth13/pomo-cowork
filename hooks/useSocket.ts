@@ -284,7 +284,7 @@ export function useSocket() {
   }
 
   // Chat API
-  const sendChatMessage = (payload: { text: string; username?: string; avatarUrl?: string | null; userId?: string | null; roomId?: string | null }) => {
+  const sendChatMessage = (payload: { savedMessageId: string; text: string; username?: string; avatarUrl?: string | null; userId?: string | null; roomId?: string | null }) => {
     const { user, token, isAuthenticated } = useAuthStore.getState()
     if (!isAuthenticated || !user || user.isAnonymous || !token) return
     sharedSocket?.emit('chat-send', { ...payload, token })
@@ -294,11 +294,11 @@ export function useSocket() {
     sharedSocket?.emit('chat-history', payload)
   }
 
-  const onChatMessage = useCallback((handler: (message: ChatMessage) => void) => {
+  const onChatMessage = useCallback((handler: (message: ChatMessage & { savedMessageId?: string }) => void) => {
     sharedSocket?.on('chat-new', handler)
   }, [])
 
-  const offChatMessage = useCallback((handler: (message: ChatMessage) => void) => {
+  const offChatMessage = useCallback((handler: (message: ChatMessage & { savedMessageId?: string }) => void) => {
     sharedSocket?.off('chat-new', handler)
   }, [])
 

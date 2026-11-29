@@ -481,6 +481,9 @@ model ChatMessage {
   user           User?    @relation("ChatMessages", fields: [userId], references: [id], onDelete: SetNull)
   roomId         String?
   room           Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  replyToId      String?
+  replyTo        ChatMessage?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        ChatMessage[] @relation("MessageReplies")
   username       String
   text           String
   type           String   @default("message")
@@ -491,6 +494,7 @@ model ChatMessage {
 
   @@index([createdAt])
   @@index([roomId, createdAt])
+  @@index([replyToId])
   @@map("chat_messages")
 }
 

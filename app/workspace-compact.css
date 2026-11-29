@@ -52,7 +52,7 @@
     flex-shrink: 0;
   }
   .workspace-page #workspace-chat form { padding: 10px 12px; }
-  .workspace-page #workspace-chat form input { min-height: 36px; padding: 7px 34px 7px 10px; }
+  .workspace-page #workspace-chat form input { min-height: 36px; padding: 7px 72px 7px 10px; }
   .workspace-page .focus-projects :is(.focus-project-disclosure, .focus-project-composer input, .focus-project-empty, .focus-project-confirm) { font-size: 12px; }
   .workspace-page .focus-projects .focus-project-disclosure > span { font-size: 12px; }
   .workspace-page .focus-projects :is(.focus-project-disclosure small, .focus-project-todos label, .focus-task-create input) { font-size: 11px; }

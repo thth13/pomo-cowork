@@ -198,7 +198,14 @@ export interface SessionStats {
   }[]
 }
 
+export interface ChatReply {
+  id: string
+  username: string
+  text: string
+}
+
 export interface ChatMessage {
+  replyTo?: ChatReply | null
   id: string
   userId: string | null
   username: string

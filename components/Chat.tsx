@@ -1,14 +1,15 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Clock3, Play, Timer, SendHorizonal, Loader2 } from 'lucide-react'
+import { Activity, Clock3, Play, Timer, Smile, Reply, X, SendHorizonal, Loader2 } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPaperPlane } from '@fortawesome/free-solid-svg-icons'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useRoomStore } from '@/store/useRoomStore'
 import { useSocket } from '@/hooks/useSocket'
-import type { ChatMessage } from '@/types'
+import type { ChatMessage, ChatReply } from '@/types'
 import Image from 'next/image'
 import Link from 'next/link'
 import { userProfileHref } from '@/lib/userProfile'
@@ -17,6 +18,19 @@ import { ChatMessagesSkeleton } from '@/components/ChatSkeleton'
 import GuestAvatar from '@/components/GuestAvatar'
 import ParticipantName, { getParticipantIdentity } from '@/components/ParticipantName'
 import { useI18n } from '@/components/I18nProvider'
+
+const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false })
+
+function ReplyQuote({ message }: { message: ChatReply }) {
+  return (
+    <blockquote className="min-w-0 flex-1 border-l-2 border-red-400 pl-2 text-xs text-gray-600 dark:text-slate-300">
+      <strong className="block truncate" dir="auto">{message.username}</strong>
+      <span className="block truncate" dir="auto">{message.text}</span>
+    </blockquote>
+  )
+}
+
+type DisplayMessage = ChatMessage & { unsaved?: boolean }
 
 interface TypingState {
   username: string
@@ -38,6 +52,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   const copy = language === 'es'
     ? { title: 'Chat general', empty: 'Aún no hay mensajes. ¡Sé el primero!', placeholder: 'Escribe un mensaje…', send: 'Enviar mensaje', error: 'No se pudieron cargar los mensajes.', retry: 'Reintentar' }
     : { title: 'General Chat', empty: 'No messages. Be the first!', placeholder: 'Write a message…', send: 'Send message', error: 'Could not load messages.', retry: 'Try again' }
+  const emojiLabel = language === 'es' ? 'Insertar emoji' : 'Insert emoji'
   const activityEmpty = language === 'es' ? 'Todavía no hay actividad.' : 'No activity yet.'
   const matchesMode = (message: ChatMessage) => {
     if (message.type !== 'system') return mode !== 'activities'
@@ -59,8 +74,44 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     offChatTyping
   } = useSocket()
 
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [input, setInput] = useState("")
+  const [messages, setMessages] = useState<DisplayMessage[]>([])
+  const [{ text: input, replyTo }, setDraft] = useState<{ text: string; replyTo: ChatReply | null }>({ text: '', replyTo: null })
+  const [replyError, setReplyError] = useState(false)
+  const cancelReplyLabel = language === 'es' ? 'Cancelar respuesta' : 'Cancel reply'
+  const replyLabel = (name: string) => language === 'es' ? `Responder a ${name}` : `Reply to ${name}`
+  const inputRef = useRef<HTMLInputElement>(null)
+  const emojiButtonRef = useRef<HTMLButtonElement>(null)
+  const emojiPanelRef = useRef<HTMLDivElement>(null)
+  const [emojiOpen, setEmojiOpen] = useState(false)
+
+  useEffect(() => {
+    setEmojiOpen(false)
+  }, [isVisible, currentRoomId, mode])
+
+  useEffect(() => {
+    if (!emojiOpen) return
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !emojiPanelRef.current?.contains(event.target) && !emojiButtonRef.current?.contains(event.target)) {
+        setEmojiOpen(false)
+      }
+    }
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setEmojiOpen(false)
+      emojiButtonRef.current?.focus()
+    }
+    emojiPanelRef.current?.focus()
+    document.addEventListener('focusin', dismissOutside)
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('keydown', dismissOnEscape, true)
+    return () => {
+      document.removeEventListener('focusin', dismissOutside)
+      document.removeEventListener('pointerdown', dismissOutside)
+      document.removeEventListener('keydown', dismissOnEscape, true)
+    }
+  }, [emojiOpen])
+
   const [loading, setLoading] = useState(true)
   const [historyError, setHistoryError] = useState(false)
   const [historyRetry, setHistoryRetry] = useState(0)
@@ -85,6 +136,8 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
   useEffect(() => {
     currentRoomIdRef.current = currentRoomId ?? null
+    setDraft(current => current.replyTo ? { ...current, replyTo: null } : current)
+    setReplyError(false)
   }, [currentRoomId])
 
   const getActionColor = (actionType?: string) => {
@@ -130,12 +183,31 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
   useEffect(() => {
     if (!isVisible) return
-    const handleNew = (msg: ChatMessage) => {
+    const controller = new AbortController()
+    const handleNew = async (msg: ChatMessage & { savedMessageId?: string }) => {
       const roomId = currentRoomIdRef.current
       if ((msg.roomId ?? null) !== roomId || !matchesMode(msg)) return
-      setMessages((prev) => [...prev.slice(-99), msg])
+      let message: DisplayMessage = { ...msg, unsaved: true }
+      if (msg.savedMessageId) {
+        const query = new URLSearchParams({ messageId: msg.savedMessageId, mode: 'messages' })
+        if (roomId) query.set('roomId', roomId)
+        try {
+          const response = await fetch(`/api/chat/messages?${query}`, {
+            signal: controller.signal,
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          })
+          if (!response.ok) return
+          const { items } = await response.json() as { items: ChatMessage[] }
+          if (controller.signal.aborted || !items[0] || items[0].userId !== msg.userId) return
+          message = items[0]
+        } catch {
+          return
+        }
+      }
+      setMessages(prev => prev.some(item => item.id === message.id)
+        ? prev
+        : [...prev.slice(-99), message].sort((a, b) => a.timestamp - b.timestamp))
       scrollToBottomSmooth()
-
     }
 
     const handleRemove = (messageId: string) => {
@@ -159,13 +231,14 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     onChatTyping(handleTyping)
 
     return () => {
+      controller.abort()
       offChatMessage(handleNew)
       offChatRemove(handleRemove)
       offChatTyping(handleTyping)
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isVisible, mode])
+  }, [isVisible, mode, currentRoomId, token])
 
   useEffect(() => {
     if (!isVisible) return
@@ -280,19 +353,23 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     const text = input.trim()
     if (!text) return
 
+    setReplyError(false)
+    let parentUnavailable = false
     // Optimistic UI update
-    const optimisticMessage: ChatMessage = {
+    const optimisticMessage: DisplayMessage = {
+      unsaved: true,
       id: `temp-${Date.now()}`,
       userId: user?.id || null,
       username: user?.username || 'Guest',
       avatarUrl: user?.avatarUrl || undefined,
       roomId: currentRoomId ?? null,
       text,
+      replyTo,
       timestamp: Date.now(),
       type: 'message'
     }
     setMessages(prev => [...prev, optimisticMessage])
-    setInput("")
+    setDraft({ text: '', replyTo: null })
     scrollToBottomSmooth()
 
     try {
@@ -307,6 +384,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
           userId: user?.id || null,
           username: user?.username || 'Guest',
           roomId: currentRoomId ?? null,
+          replyToId: replyTo?.id,
           text
         })
       })
@@ -322,6 +400,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
         ))
         // Send via socket for other users
         sendChatMessage({
+          savedMessageId: savedMessage.id,
           text,
           userId: user?.id || null,
           roomId: currentRoomId ?? null,
@@ -329,6 +408,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
           avatarUrl: user?.avatarUrl ?? null
         })
       } else {
+        parentUnavailable = response.status === 409
         if (response.status === 401 || response.status === 403) setIsAuthModalOpen(true)
         throw new Error('Failed to save message')
       }
@@ -336,12 +416,15 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
       console.error('Error saving message:', error)
       // Remove optimistic message on error
       setMessages(prev => prev.filter(m => m.id !== optimisticMessage.id))
-      setInput(current => current || text)
+      if (currentRoomIdRef.current === (currentRoomId ?? null)) {
+        setDraft(current => current.text || current.replyTo ? current : { text, replyTo: parentUnavailable ? null : replyTo })
+        if (parentUnavailable) setReplyError(true)
+      }
     }
   }
 
   const onInputChange = (v: string) => {
-    setInput(v)
+    setDraft(current => ({ ...current, text: v }))
     if (!canWrite) return
     emitChatTyping(true, {
       userId: user?.id || null,
@@ -351,11 +434,24 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     })
   }
 
+  const insertEmoji = (emoji: string) => {
+    const field = inputRef.current
+    if (!field) return
+    const start = field.selectionStart ?? input.length
+    const end = field.selectionEnd ?? start
+    const next = input.slice(0, start) + emoji + input.slice(end)
+    setEmojiOpen(false)
+    field.focus()
+    if (next.length > field.maxLength) return
+    onInputChange(next)
+    requestAnimationFrame(() => field.setSelectionRange(start + emoji.length, start + emoji.length))
+  }
+
   const meName = useMemo(() => user?.username ?? 'Guest', [user])
 
   // Группируем сообщения по датам
   const messagesWithDates = useMemo(() => {
-    const result: Array<ChatMessage | { type: 'date'; date: string }> = []
+    const result: Array<DisplayMessage | { type: 'date'; date: string }> = []
     let lastDate: string | null = null
 
     messages.filter(matchesMode).forEach((msg) => {
@@ -376,7 +472,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   }, [messages, mode, language])
 
   return (
-    <div ref={containerRef} className={`bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 h-[600px] flex flex-col ${className}`}>
+    <div ref={containerRef} className={`relative bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 h-[600px] flex flex-col ${className}`}>
       {/* Header */}
       {mode === 'activities' ? <header className="community-panel-heading room-activities-heading">
         <h2><Activity size={18} aria-hidden="true" />{title ?? (language === 'es' ? 'Actividad' : 'Activities')}</h2>
@@ -417,7 +513,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
             }
 
             // Message (system or regular)
-            const m = item as ChatMessage
+            const m = item as DisplayMessage
 
             const systemAllowedActions = ['work_start', 'time_tracking_start']
             if (m.type === 'system' && (!m.action?.type || !systemAllowedActions.includes(m.action.type))) {
@@ -515,21 +611,37 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
                         {m.username.charAt(0).toUpperCase()}
                       </div>
                     )}
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-1">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center">
                         <span 
                           onClick={() => m.userId && router.push(`/user/${m.userId}`)}
                           className="text-sm font-medium text-gray-900 dark:text-white cursor-pointer hover:text-red-500 dark:hover:text-red-400 transition-colors"
                         >
                           {m.username}
                         </span>
-                        <span className="text-xs text-gray-500 dark:text-slate-400">
+                        <span className="ml-2 text-xs text-gray-500 dark:text-slate-400">
                           {new Date(m.timestamp).toLocaleTimeString('ru-RU', {
                             hour: '2-digit',
                             minute: '2-digit'
                           })}
                         </span>
+                        {m.userId !== user?.id && !m.unsaved && (
+                          <button
+                            type="button"
+                            aria-label={replyLabel(m.username)}
+                            title={replyLabel(m.username)}
+                            className="relative ml-1 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-gray-500 after:absolute after:-inset-1 hover:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500 dark:text-slate-400"
+                            onClick={() => {
+                              setReplyError(false)
+                              setDraft(current => ({ ...current, replyTo: { id: m.id, username: m.username, text: m.text } }))
+                              inputRef.current?.focus()
+                            }}
+                          >
+                            <Reply size={13} strokeWidth={1.6} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
+                      {m.replyTo && <ReplyQuote message={m.replyTo} />}
                       <div className="text-sm text-gray-700 dark:text-slate-300">{m.text}</div>
                     </div>
                   </div>
@@ -544,8 +656,44 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
         )}
       </div>
 
+      {emojiOpen && mode !== 'activities' && (
+        <div
+          ref={emojiPanelRef}
+          role="dialog"
+          aria-label={emojiLabel}
+          tabIndex={-1}
+          className="active-session-reactions-menu absolute bottom-16 right-2 z-50 overflow-hidden rounded-lg bg-white shadow-lg dark:bg-slate-800"
+          style={{ width: 'min(276px, calc(100% - 16px))', height: 'min(360px, calc(100% - 72px))' }}
+        >
+          <EmojiPicker
+            onEmojiClick={({ emoji }) => insertEmoji(emoji)}
+            width="100%"
+            height="100%"
+            lazyLoadEmojis
+            searchDisabled
+            skinTonesDisabled
+            previewConfig={{ showPreview: false }}
+          />
+        </div>
+      )}
+
       {/* Input */}
       {mode !== 'activities' && <form noValidate onSubmit={onSubmit} className="p-4 border-t border-gray-200 dark:border-slate-700">
+        {replyError && <p role="alert" className="mb-2 text-xs">{language === 'es' ? 'El mensaje original ya no está disponible.' : 'The original message is no longer available.'}</p>}
+        {replyTo && (
+          <div className="mb-2 flex items-center gap-2">
+            <span className="sr-only" role="status">{replyLabel(replyTo.username)}</span>
+            <ReplyQuote message={replyTo} />
+            <button type="button" aria-label={cancelReplyLabel} title={cancelReplyLabel}
+              className="flex h-7 w-7 items-center justify-center rounded focus-visible:ring-2 focus-visible:ring-red-500"
+              onClick={() => {
+                setDraft(current => ({ ...current, replyTo: null }))
+                inputRef.current?.focus()
+              }}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="flex items-center space-x-3">
           {user?.avatarUrl ? (
             <Image 
@@ -562,13 +710,26 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
           )}
           <div className="flex-1 relative">
             <input 
+              ref={inputRef}
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
               placeholder={copy.placeholder}
               aria-label={copy.placeholder}
               maxLength={1000}
-              className="w-full bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl px-4 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent pr-10"
+              className="w-full bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl px-4 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent pr-[72px]"
             />
+            <button
+              ref={emojiButtonRef}
+              type="button"
+              aria-label={emojiLabel}
+              title={emojiLabel}
+              aria-haspopup="dialog"
+              aria-expanded={emojiOpen}
+              onClick={() => setEmojiOpen(open => !open)}
+              className="absolute right-9 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-500 hover:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500 dark:text-slate-400"
+            >
+              <Smile size={19} aria-hidden="true" />
+            </button>
             <button 
               type="submit"
               aria-label={copy.send}

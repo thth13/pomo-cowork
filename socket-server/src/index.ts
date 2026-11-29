@@ -440,7 +440,7 @@ io.on('connection', (socket) => {
     emitPresenceSnapshot()
   })
 
-  socket.on('chat-send', async (payload: { text: string; token?: string; roomId?: string | null }) => {
+  socket.on('chat-send', async (payload: { savedMessageId?: string; text: string; token?: string; roomId?: string | null }) => {
     const normalizedRoomId = normalizeRoomId(payload?.roomId ?? null)
     const rawText = (payload?.text ?? '').toString().slice(0, 1000)
     if (!rawText.trim()) return
@@ -465,7 +465,7 @@ io.on('connection', (socket) => {
     pushChatMessageForRoom(localMessage)
     
     // Broadcast to all other clients (not sender)
-    socket.broadcast.emit('chat-new', localMessage)
+    socket.broadcast.emit('chat-new', { ...localMessage, savedMessageId: payload.savedMessageId })
   })
 
   socket.on('chat-history', (payload?: { roomId?: string | null }) => {
