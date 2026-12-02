@@ -25,7 +25,7 @@ type ChatRow = { id: string; username: string; room: { name: string } | null; te
 type HabitRow = { id: string; title: string; startDate: string; archived: boolean; createdAt: string; user: Person; _count: { completions: number } }
 type NotesRow = Person & { notesCount: number }
 type VisitorRow = { id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
-type ListData = { rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[] }
+type ListData = { rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[]; landingPages?: { pagePath: string; visits: number }[] }
 const titles = { directory: 'All users', chat: 'Chat messages', wall: 'Wall messages', habits: 'Habits', visitors: 'New visitors', notes: 'Notes' }
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
 const countryFlag = (code: string | null) => {
@@ -153,6 +153,20 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       </> : <p className="admin-data-state">Use Refresh to try loading this list again.</p>}
     </div>
     {kind === 'visitors' && data?.dailyVisits && <AdminVisitorChart days={data.dailyVisits} />}
+    {kind === 'visitors' && data?.landingPages && <section className="mt-6" aria-labelledby="visitor-landing-pages">
+      <div className="admin-data-toolbar"><h2 id="visitor-landing-pages">Landing pages · All time</h2></div>
+      <div className="admin-data-frame">
+        <div className="admin-table-scroll" tabIndex={0} role="region" aria-labelledby="visitor-landing-pages">
+          <table>
+            <caption className="sr-only">Landing pages ranked by first visits for the selected referrer</caption>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Landing page</th><th scope="col" aria-sort="descending">First visits</th></tr></thead>
+            <tbody>{data.landingPages.length ? data.landingPages.map(({ pagePath, visits }, index) =>
+              <tr key={pagePath}><td>{index + 1}</td><td className="admin-message-cell">{pagePath}</td><td>{visits.toLocaleString('en-US')}</td></tr>
+            ) : <tr><td colSpan={3} className="admin-data-state">No landing pages found.</td></tr>}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>}
     {selectedUser && <AdminDeleteDialog key={`${token}:${selectedUser.id}`} token={token}
       endpoint={`/api/admin/users?id=${encodeURIComponent(selectedUser.id)}`} subject="anonymous user" title="Delete anonymous user?"
       description="This anonymous account and its related data, including sessions, tasks, habits and any owned rooms, will be permanently deleted. This cannot be undone."
