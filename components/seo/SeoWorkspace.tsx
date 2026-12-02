@@ -9,6 +9,7 @@ import ProjectList from '@/components/ProjectList'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useI18n } from '@/components/I18nProvider'
+import { hasActiveProAccess } from '@/lib/proAccess'
 import { registerServiceWorker } from '@/lib/serviceWorker'
 import FocusStage from './FocusStage'
 import StandaloneTimer from './StandaloneTimer'
@@ -91,7 +92,8 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
 }
 
 function SeoSounds() {
-  const mixer = useAmbientSounds()
+  const user = useAuthStore(state => state.user)
+  const mixer = useAmbientSounds(hasActiveProAccess(user))
   const { language } = useI18n()
   return <details className="seo-sounds" open>
     <summary>{language === 'es' ? 'Sonidos ambientales' : 'Ambient sounds'}</summary>
