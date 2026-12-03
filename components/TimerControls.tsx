@@ -108,12 +108,16 @@ interface TimerControlsProps extends TimerActionsProps {
   compact?: boolean
   presentation?: 'default' | 'inline'
   children?: ReactNode
+  modesFirst?: boolean
+  afterActions?: ReactNode
   sessionType: SessionType
   onSessionTypeChange: (type: SessionType) => void
 }
 
 export const TimerControls = memo(function TimerControls({
   children,
+  modesFirst = false,
+  afterActions,
   sessionType,
   onSessionTypeChange,
   compact = false,
@@ -122,39 +126,29 @@ export const TimerControls = memo(function TimerControls({
 }: TimerControlsProps) {
   const { t } = useI18n()
   const { currentSession } = actions
-
-  return (
-    <>
-      {children}
-
-      <TimerActions {...actions} compact={compact} presentation={presentation} />
-
-      {sessionType !== SessionType.TIME_TRACKING && (
-        <div className="timer-mode-tabs" role="group" aria-label={t.timer.focus}>
-          {[SessionType.WORK, SessionType.SHORT_BREAK, SessionType.LONG_BREAK].map((type) => {
-            const isActive = sessionType === type
-            const label =
-              type === SessionType.WORK
-                ? t.timer.focus
-                : type === SessionType.SHORT_BREAK
-                  ? t.timer.shortBreak
-                  : t.timer.longBreak
-
-            return (
-              <button
-                type="button"
-                key={type}
-                aria-pressed={isActive}
-                onClick={() => onSessionTypeChange(type)}
-                disabled={!!currentSession}
-                className="timer-mode-tab"
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </>
+  const modeTabs = sessionType !== SessionType.TIME_TRACKING && (
+    <div className="timer-mode-tabs" role="group" aria-label={t.timer.focus}>
+      {[SessionType.WORK, SessionType.SHORT_BREAK, SessionType.LONG_BREAK].map((type) => {
+        const label = type === SessionType.WORK
+          ? t.timer.focus
+          : type === SessionType.SHORT_BREAK ? t.timer.shortBreak : t.timer.longBreak
+        return <button
+          type="button"
+          key={type}
+          aria-pressed={sessionType === type}
+          onClick={() => onSessionTypeChange(type)}
+          disabled={!!currentSession}
+          className="timer-mode-tab"
+        >{label}</button>
+      })}
+    </div>
   )
+  const timerActions = <TimerActions {...actions} compact={compact} presentation={presentation} />
+
+  return <>
+    {modesFirst && modeTabs}
+    {children}
+    {afterActions ? <div className="timer-action-row">{timerActions}{afterActions}</div> : timerActions}
+    {!modesFirst && modeTabs}
+  </>
 })

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import JsonLd from '@/components/blog/JsonLd'
 import StudyPlanner from './StudyPlanner'
 import ExamStudyPlanner from './ExamStudyPlanner'
+import PomodoroCalculator from './PomodoroCalculator'
+import calculatorStyles from './PomodoroCalculator.module.css'
 import { plannerLabels, plannerPages, plannerSlugs, type PlannerSlug } from '@/lib/plannerPages'
 import { seoToolLabels } from '@/lib/seoRoutes'
 import { SITE_URL as siteUrl } from '@/lib/site'
@@ -36,9 +38,12 @@ export function getPlannerMetadata(slug: PlannerSlug): Metadata {
 export default function PlannerLandingPage({ slug }: { slug: PlannerSlug }) {
   const page = plannerPages[slug]
   const url = `${siteUrl}/${slug}`
+  const calculator = page.mode === 'calculator'
+  const planner = page.mode === 'calculator' ? <PomodoroCalculator />
+    : slug === 'exam-study-planner' ? <ExamStudyPlanner /> : <StudyPlanner key={slug} mode={page.mode} />
 
   return (
-    <main id="seo-content" className="seo-content planner-page" data-i18n-ignore>
+    <main id="seo-content" className={calculator ? `seo-content planner-page ${calculatorStyles.page}` : 'seo-content planner-page'} data-i18n-ignore>
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
@@ -72,26 +77,35 @@ export default function PlannerLandingPage({ slug }: { slug: PlannerSlug }) {
           },
         ],
       }} />
-      <header className="seo-hero">
-        <p className="seo-eyebrow">Pomo Cowork · Planners and templates</p>
-        <h1>{page.heading}</h1>
-        <p className="seo-intro">{page.intro}</p>
-        <div className="seo-hero-actions">
-          <a className="seo-button" href="#study-planner">{page.cta} <span aria-hidden="true">↓</span></a>
-          <a className="seo-text-link" href="#planner-templates">See planning examples</a>
-        </div>
-      </header>
-      <noscript><p className="seo-intro">Enable JavaScript to build a plan and use its timer. The planning examples and instructions below are available without JavaScript.</p></noscript>
-      {slug === 'exam-study-planner' ? <ExamStudyPlanner /> : <StudyPlanner key={slug} mode={page.mode} />}
+      {calculator ? <div className={calculatorStyles.surface}>
+        <header className={calculatorStyles.hero}>
+          <h1>{page.heading}</h1>
+          <p>{page.intro}</p>
+          <noscript><p>Enable JavaScript to change the timing and start the timer.</p></noscript>
+        </header>
+        {planner}
+      </div> : <>
+        <header className="seo-hero">
+          <p className="seo-eyebrow">Pomo Cowork · Planners and templates</p>
+          <h1>{page.heading}</h1>
+          <p className="seo-intro">{page.intro}</p>
+          <div className="seo-hero-actions">
+            <a className="seo-button" href="#study-planner">{page.cta} <span aria-hidden="true">↓</span></a>
+            <a className="seo-text-link" href="#planner-templates">See planning examples</a>
+          </div>
+        </header>
+        <noscript><p className="seo-intro">Enable JavaScript to build a plan and use its timer. The planning examples and instructions below are available without JavaScript.</p></noscript>
+        {planner}
+      </>}
       <div className="seo-guide">
         <section className="seo-explanation" aria-labelledby="explanation-heading">
           <h2 id="explanation-heading">{page.explanationHeading}</h2>
           {page.explanation.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </section>
-        <section className="seo-steps" aria-labelledby="steps-heading">
+        {!calculator && <section className="seo-steps" aria-labelledby="steps-heading">
           <h2 id="steps-heading">{page.stepsHeading}</h2>
           <ol>{page.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-        </section>
+        </section>}
       </div>
       <section id="planner-templates" className="seo-section" aria-labelledby="templates-heading">
         <h2 id="templates-heading">{page.templatesHeading}</h2>

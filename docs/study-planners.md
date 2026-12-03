@@ -32,17 +32,24 @@ spaced-repetition algorithm is implied.
   should check dates for work that must happen in a particular sequence.
 - Demand beyond available capacity stays explicitly unscheduled, with counts by
   topic. Days are never silently extended and daily budgets are never exceeded.
-- Calculator mode derives its session count from capacity, uses today's local
-  date, and ignores hidden calendar/session-demand fields. When zero sessions fit,
-  the output explains how to change the timing and still permits export.
+- The calculator derives its session count from capacity in one time budget.
+  When zero sessions fit, the output explains how to change the timing and
+  still permits export.
 
 ## UI and persistence
 
-`StudyPlanner` owns the three modes. Form edits preserve the last generated result,
-which is clearly labelled as the previous version until the user rebuilds it.
+`StudyPlanner` owns the weekly and exam revision modes. Form edits preserve the
+last generated result, which is labelled as the previous version until the user rebuilds it.
 Rebuilding clears checkmarks; Undo restores the previous snapshot. Replacing a
 template or removing a topic also offers Undo. Labels say Prepare next session
 then Start focus: opening the timer does not start it automatically.
+
+`PomodoroCalculator` shows a live plan as soon as the page opens. Quick time choices,
+25/5, 50/10 and custom intervals configure the plan. Start focus begins the next
+timer directly. Completing a focus interval checks it off and offers a break
+between sessions. Plan details contains a task name, manual checkmarks, individual
+starts, CSV and print. Restore previous timing recovers earlier checkmarks until
+the user applies the new timing or starts the new round.
 
 `useLocalStudyTimer` owns countdown timing, pause/resume/reset, visibility updates
 and cleanup. Finishing a focus countdown checks off its session once. A break is
@@ -90,9 +97,11 @@ No application, tests, build or tsc is run for this task. These are user-owned c
 3. Invalid form cases: blank values, invalid/reversed dates, >90 days, no weekdays,
    no selected weekday in the range, blank names, fractional/negative/oversized
    durations and counts. Expect associated errors and first-invalid-field focus.
-4. Calculator: 120/25/5 = 4 sessions, 100 focus minutes, 15 break minutes and 5 spare;
+4. Calculator: change a preset and verify that the plan updates immediately. 120/25/5 = 4 sessions, 100 focus minutes, 15 break minutes and 5 spare;
    60/25/5 = 2 sessions and 5 spare; 120/50/10 = 2 sessions and 10 spare;
-   15/25/5 = zero sessions and an actionable notice. Break zero still works.
+   15/25/5 = zero sessions and an actionable notice. Break zero still works. Start
+   focus in one click, pause and resume, then finish or skip a break. Change the
+   timing after a completed session and restore it to recover the checkmark.
 5. Overload: one selected day with budget60/focus25/break5 and demand5 schedules
    two sessions and leaves three unscheduled. Export must include those three.
 6. Select dates across a DST boundary; count selected dates and inspect calendar

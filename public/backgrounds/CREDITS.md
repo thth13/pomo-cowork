@@ -58,3 +58,14 @@ include separate 480px previews and use the shared renderer's cover cropping.
 | `painted-sunrise.webp`, `painted-sunrise-thumb.webp` | Deep (@deep_erudite) | [Minimalist landscape: sun, hills, and sky](https://unsplash.com/illustrations/minimalist-landscape-sun-hills-and-sky-ujkc0O1-rL8) |
 | `pastel-peaks.webp`, `pastel-peaks-thumb.webp` | Akanksha Maurya | [Mountain range with pine trees at sunset](https://unsplash.com/illustrations/minimalist-mountain-range-with-pine-trees-at-sunset-za_kGjGXN-c) |
 | `hudson-valley.webp`, `hudson-valley-thumb.webp` | The New York Public Library, Spencer Collection | [View near Hudson (1821–1825)](https://unsplash.com/photos/a-scenic-landscape-with-a-lake-and-rolling-hills-cRsEqoguazY) · [Original collection item](https://digitalcollections.nypl.org/items/510d47d9-7e31-a3d9-e040-e00a18064a99) |
+
+## Aesthetic Timer wallpapers
+
+The photos use the [Unsplash License](https://unsplash.com/license). The 2560px-wide
+WebP wallpapers and 192px previews are served locally from `aesthetic/`.
+
+| Files | Photographer | Source |
+| --- | --- | --- |
+| `alpine-lake.webp`, `alpine-lake-thumb.webp` | Simon Schwyter | [Lake in Banff at sunrise](https://unsplash.com/photos/calm-lake-reflecting-pine-forest-and-mountains-at-sunrise-1PqIBbO2YuA) |
+| `desert-dusk.webp`, `desert-dusk-thumb.webp` | ruedi häberli | [Sand dunes in soft light](https://unsplash.com/photos/soft-sand-dunes-with-gentle-curves-under-soft-light-mAFOFX6iEus) |
+| `quiet-coast.webp`, `quiet-coast-thumb.webp` | John Towner | [Rocky coast in fog](https://unsplash.com/photos/rocky-coastline-shrouded-in-fog-with-blurred-waves-NfO6E5iQPAU) |

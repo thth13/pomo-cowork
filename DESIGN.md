@@ -1401,14 +1401,14 @@ Status labels also appear in details and do not rely on color alone.
 
 ## Intent-specific SEO tools
 
-The English, Spanish and Japanese Tools layouts use the shared background
-selection through `WorkspaceBackground`. The Pocket Garden grid is the default.
+The English, Spanish and Japanese Tools layouts default to the shared background
+selection through `WorkspaceBackground`, including the Pocket Garden grid.
 Specialized timers style their own content panels and controls within the shared shell.
 
 ### Study planners and templates
 
-`weekly-study-planner`, `exam-revision-planner`, and `pomodoro-calculator` share
-`PlannerLandingPage` and `StudyPlanner`. The English, translation-excluded tools
+`weekly-study-planner` and `exam-revision-planner` share `PlannerLandingPage`
+and `StudyPlanner`. The English, translation-excluded tools
 shell remains canonical for editorial content and controls. The signature is a
 dated study ledger: a narrow date column joins the session checklist, while the
 editable workload stays beside it on desktop and above it on narrow screens.
@@ -1476,8 +1476,8 @@ The English `(tools)` landing shell keeps server-rendered explanations, FAQs and
 canonical metadata. Nine new routes extend the existing aesthetic timer, using
 `seoRoutes.ts` as the sitemap/discovery registry and `seoIntentPages.ts` for authored
 intent content. No new palette is introduced: `app/(tools)/tools.css` consumes the
-existing pixel roles. Static sage landscape shapes distinguish aesthetic/lofi pages;
-large split-flap clock digits are the only new animated signature and respect reduced motion.
+existing pixel roles. Static sage landscape shapes distinguish `/aesthetic-pomodoro-timer`
+and `/lofi-timer`. The split-flap clock respects reduced motion.
 
 `SeoWorkspace` owns the named presentation variants. Pomodoro variants reuse
 `PomodoroTimer`, `TaskPicker`, `ProjectPicker`, and existing session services. Deep-work
@@ -1790,10 +1790,11 @@ Its empty/loading states have no reserved 180px spacer. On the group study page 
 participant list grows with its contents and scrolls with the document. The study
 timer page retains its 300px list limit. Below 800px the two surfaces stack with a 16px gap.
 
-The English and Spanish group study pages and the Pomodoro calculator use the compact workspace navigation and the
+The English and Spanish group study pages and the Pomodoro calculator use compact workspace navigation and the
 shared Tools dock on the left. Below 720px its actions move into the navigation menu.
-The guide scrolls with the document, with a separate themed surface for each section.
-The calculator inputs and resulting focus plan occupy separate windows that stack on narrow screens.
+The guide scrolls with the document. The Pomodoro calculator groups settings, a proportional focus/break/spare
+time bar, and the inline timer in one themed surface. The settings and plan sit side by side on wide screens
+and stack on narrow screens. Custom intervals, the optional task, and the session checklist open on demand.
 
 ### Exam study quick planner
 
@@ -2290,11 +2291,13 @@ and rendered browser/mobile/zoom checks have not been performed.
 
 ## Spanish aesthetic timer and Pomodoro method guide
 
-`/es/temporizador-aesthetic` reuses the aesthetic timer's static landscape,
-minimal countdown, theme toggle, fullscreen boundary and ambient mixer. Existing
-tools.css tokens remain the visual owner. `spanishSeoPages` owns the complete
-Spanish editorial translation; `localizedSeoPaths` automatically supplies the new
-route's sitemap, canonical/hreflang links and locale-switch destinations.
+`/aesthetic-timer` and `/es/temporizador-aesthetic` share a viewport-height timer
+stage with ivory Cormorant Garamond numerals and three Unsplash photographs. The
+header pairs a lowercase Pomo wordmark with rounded navigation over the wallpaper.
+`AestheticTimerStage` stores the selected wallpaper in this browser. Its toolbar
+holds the wallpaper previews, ambient mixer and fullscreen control. The shared
+Pomodoro runtime owns timing, tasks and settings. `spanishSeoPages` owns the Spanish
+copy and `localizedSeoPaths` supplies the sitemap, canonical and alternate URLs.
 
 `/es/efecto-pomodoro` now targets método Pomodoro in its title, h1, intro and FAQs,
 while retaining its effect explanation and URL. `SeoPage.showSteps` allows this

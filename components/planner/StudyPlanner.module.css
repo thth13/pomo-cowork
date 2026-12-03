@@ -91,7 +91,7 @@
 .topicHeading + .help { margin-top: 5px; }
 .topics { margin-block: 10px 8px; display: flex; flex-direction: column; gap: 9px; }
 .topic { display: grid; grid-template-columns: minmax(0, 1fr) 66px 36px; gap: 5px; align-items: start; }
-.topic input:not([type="checkbox"]), .singleTopic input:not([type="checkbox"]) { margin: 0; }
+.topic input:not([type="checkbox"]) { margin: 0; }
 .topic .iconButton { min-width: 36px; width: 36px; }
 .planner .addTopic { align-self: start; border: 0; background: transparent; padding-inline: 0; margin-top: 4px; }
 .planner .build { display: flex; justify-content: space-between; width: 100%; margin-top: 24px; padding: 12px 16px; font-size: 13px; }
@@ -209,27 +209,6 @@
   .planner .primary { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
   .weekdays input:checked + span { outline: 2px solid Highlight; }
   .planner input[type="checkbox"] { accent-color: auto; }
-}
-
-@media screen {
-  .planner[data-mode="calculator"] {
-    display: grid;
-    gap: clamp(16px, 2vw, 24px);
-    border: 0;
-    background: transparent;
-  }
-
-  .planner[data-mode="calculator"] .workspace {
-    align-items: start;
-    gap: inherit;
-  }
-
-  .planner[data-mode="calculator"] :is(.toolbar, .form, .output, .storage) {
-    border: 1px solid var(--planner-line);
-    border-radius: var(--window-radius, 6px);
-    background: var(--planner-paper);
-    box-shadow: var(--window-shadow, 0 4px 16px rgb(0 0 0 / 10%));
-  }
 }
 
 @media print {

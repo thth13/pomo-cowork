@@ -44,8 +44,31 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
   if ('practice' in page) return <PracticeLandingPage slug={slug} page={page} />
   const languagePaths = localizedSeoPaths[slug]
   const url = `${siteUrl}${languagePaths?.[language] ?? `/${slug}`}`
+  const fullscreenTimerPage = slug === 'fullscreen-timer'
+  const aestheticTimerPage = slug === 'aesthetic-timer'
+  const timerFirst = fullscreenTimerPage || aestheticTimerPage
+  const workspace = page.localTimer ? (
+    <LocalStudyTimer key={slug} variant={page.localTimer} />
+  ) : (
+    <SeoWorkspace
+      key={slug}
+      title={page.title}
+      defaults={page.defaults}
+      timerNote={page.timerNote}
+      minimalGuide={page.minimalGuide}
+      compactWorkspace={page.compactWorkspace}
+      workspaceTasks={page.workspaceTasks}
+      social={page.social}
+      socialHeading={page.socialHeading}
+      socialCopy={page.socialCopy}
+      appearance={page.appearance}
+      experience={page.experience}
+      fullscreenTimerPage={fullscreenTimerPage}
+      aestheticHeading={aestheticTimerPage ? page.heading : undefined}
+    />
+  )
   return (
-    <main id="seo-content" data-local-timer={page.localTimer} className={`seo-content${page.minimalGuide ? ' seo-content-minimal-guide' : ''}${page.appearance === 'aesthetic' ? ' seo-content-aesthetic' : ''}${page.localTimer ? ` ${localStyles.page} ${localStyles[page.localTimer]}` : ''}`}>
+    <main id="seo-content" data-local-timer={page.localTimer} className={`seo-content${fullscreenTimerPage ? ' seo-content-fullscreen-timer' : ''}${aestheticTimerPage ? ' seo-content-aesthetic-timer' : ''}${page.minimalGuide ? ' seo-content-minimal-guide' : ''}${page.appearance === 'aesthetic' ? ' seo-content-aesthetic' : ''}${page.localTimer ? ` ${localStyles.page} ${localStyles[page.localTimer]}` : ''}`}>
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
@@ -70,21 +93,22 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
           },
         ],
       }} />
+      {timerFirst && workspace}
       <header className="seo-hero">
         {languagePaths && <nav aria-label={language === 'es' ? 'Idioma' : 'Language'}>
           <Link href={languagePaths.en} hrefLang="en" lang="en" aria-current={language === 'en' ? 'page' : undefined}>English</Link>
           {' · '}
           <Link href={languagePaths.es} hrefLang="es" lang="es" aria-current={language === 'es' ? 'page' : undefined}>Español</Link>
         </nav>}
-        {!page.compactWorkspace && <p className="seo-eyebrow">Pomo Cowork · {language === 'es' ? page.social ? 'Tiempo en compañía' : 'Una tarea a la vez' : page.social ? 'Time together' : 'Make time for one thing'}</p>}
-        <h1>{page.heading}</h1>
+        {!page.compactWorkspace && !timerFirst && <p className="seo-eyebrow">Pomo Cowork · {language === 'es' ? page.social ? 'Tiempo en compañía' : 'Una tarea a la vez' : page.social ? 'Time together' : 'Make time for one thing'}</p>}
+        {!aestheticTimerPage && <h1>{page.heading}</h1>}
         <p className="seo-intro">{page.intro}</p>
-        {!page.compactWorkspace && <div className="seo-hero-actions">
+        {!page.compactWorkspace && !timerFirst && <div className="seo-hero-actions">
           <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">↓</span></a>
           {page.social && !page.compactWorkspace && <Link className="seo-text-link" href="/rooms">{language === 'es' ? 'Encuentra una sala para tu grupo' : 'Find a room for your group'}</Link>}
         </div>}
       </header>
-      {page.localTimer ? <LocalStudyTimer key={slug} variant={page.localTimer} /> : <SeoWorkspace key={slug} title={page.title} defaults={page.defaults} timerNote={page.timerNote} minimalGuide={page.minimalGuide} compactWorkspace={page.compactWorkspace} workspaceTasks={page.workspaceTasks} social={page.social} socialHeading={page.socialHeading} socialCopy={page.socialCopy} appearance={page.appearance} experience={page.experience} />}
+      {!timerFirst && workspace}
       {page.compactWorkspace && !page.minimalGuide && <WorkspaceInvite />}
       <div className="seo-guide">
         <section className="seo-explanation" aria-labelledby="explanation-heading">

@@ -161,6 +161,54 @@
 .seo-sounds > summary { padding: 14px 0; font-weight: 600; font-size: 14px; }
 .seo-experience-minimal .pixel-timer-track, .seo-experience-fullscreen .pixel-timer-track { display: none; }
 
+html body .seo-shell .seo-content-fullscreen-timer :is(.seo-workspace, .seo-timer, .pixel-timer-screen) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.seo-content-fullscreen-timer .seo-timer { padding: 0; }
+.seo-content-fullscreen-timer .seo-timer-live { min-height: 0; }
+.seo-content-fullscreen-timer .seo-focus-stage {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+}
+.seo-content-fullscreen-timer .seo-focus-stage:not(:fullscreen):not(.is-expanded) {
+  min-height: calc(100svh - 70px);
+  padding: 12px 0 32px;
+}
+.seo-content-fullscreen-timer .seo-stage-message:empty { min-height: 0; margin: 0; }
+.seo-content-fullscreen-timer .seo-stage-toolbar { justify-content: flex-end; }
+.seo-content-fullscreen-timer .seo-stage-toolbar .seo-button {
+  padding: 8px 12px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+.seo-content-fullscreen-timer .seo-stage-toolbar .seo-button:hover {
+  background: var(--pixel-screen);
+  color: var(--pixel-ink);
+}
+.seo-content-fullscreen-timer .seo-loading { min-height: 0; }
+.seo-content-fullscreen-timer .pixel-timer-screen { padding: 0; }
+.seo-content-fullscreen-timer [data-timer-panel] .pixel-timer-digits {
+  font-size: clamp(40px, min(19vw, 26svh), 20rem);
+  padding: 0;
+}
+.seo-content-fullscreen-timer [data-timer-panel] .pixel-timer-digits-long {
+  font-size: clamp(32px, min(15vw, 23svh), 16rem);
+}
+
+@media (max-width: 540px) {
+  .seo-content-fullscreen-timer .seo-focus-stage:not(:fullscreen):not(.is-expanded) {
+    min-height: calc(100svh - 110px);
+  }
+}
+
 /* A quiet, timer-first layout for short explanatory search pages. */
 .seo-content-minimal-guide { max-width: 800px; }
 .seo-shell.garden-page:has(.seo-content-minimal-guide) { background-image: none; }

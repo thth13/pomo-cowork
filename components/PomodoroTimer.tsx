@@ -40,6 +40,7 @@ import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture
 import { SettingsModal } from '@/components/SettingsModal'
 import AppearanceSettings from '@/components/AppearanceSettings'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
+import type { TimerFont } from '@/lib/appearance'
 import AuthModal from '@/components/AuthModal'
 import GuestSignupModal from '@/components/GuestSignupModal'
 import { recordGuestFocusCompletion } from '@/lib/guestSignupPrompt'
@@ -54,7 +55,9 @@ export interface PomodoroTimerProps {
   onSessionComplete?: () => void
   initialSettings?: TimerSettingsForm
   resetLabel?: string
-  presentation?: 'minimal'
+  presentation?: 'minimal' | 'aesthetic'
+  timerFont?: TimerFont
+  keepMainTimerVisible?: boolean
   focusPresets?: boolean
   showRoomSwitch?: boolean
   showProject?: boolean
@@ -194,7 +197,7 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
 }
 
 
-export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
+export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
   const flowTaskTitle = useDailyFlowStore(state => {
     const taskId = state.data.queue[0]
     return dailyFlow ? state.data.tasks.find(task => task.id === taskId)?.title : undefined
@@ -203,10 +206,12 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   const flowRestorePending = useDailyFlowStore(state => state.restorePending)
   const flowError = useDailyFlowStore(state => state.error)
   const flowBlocked = dailyFlow && (flowRestorePending || flowError === 'conflict' || flowError === 'invalid')
-  const timerFont = useAppearanceStore(state => state.timerFont)
+  const timerFont = useAppearanceStore(state => timerFontOverride ?? state.timerFont)
   const { t, language } = useI18n()
   const pictureInPicture = useDocumentPictureInPicture()
   const minimalTimerEnabled = useFocusPreferencesStore(state => state.minimalTimer)
+  const hideMainTimer = minimalTimerEnabled && !keepMainTimerVisible
+  const aestheticTimer = presentation === 'aesthetic'
   const pathname = usePathname()
   const isHomePage = pathname === '/' || pathname === '/es'
   const hideRoomSwitch = useFocusPreferencesStore(state => state.hideRoomSwitch)
@@ -1413,7 +1418,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
       sessionType={activeSessionType} onSessionTypeChange={handleSessionTypeChange} />
     <TimerPictureInPicture
       controller={pictureInPicture}
-      triggerTarget={target && presentation !== 'minimal' ? pictureInPictureAnchor : null}
+      triggerTarget={target && !presentation ? pictureInPictureAnchor : null}
       focusTaskLabel={flowTaskTitle}
       actions={timerActions}
       formattedTime={formatTime(timerDisplaySeconds)}
@@ -1472,11 +1477,12 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
 
   const displayedTime = formatTime(timerDisplaySeconds)
   const [displayedMinutes, displayedSeconds] = displayedTime.split(':')
+  const settingsButton = <button type="button" onClick={openSettings} className="pixel-timer-settings" aria-label={t.settingsModal.title} title={t.settingsModal.title}><Settings size={18} aria-hidden="true" /></button>
 
   return <>
     {target ? createPortal(
     <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
-      style={minimalTimerEnabled ? { display: 'none' } : undefined}>
+      style={hideMainTimer ? { display: 'none' } : undefined}>
       {showRoomSwitch && !hideRoomSwitch && (currentRoomId || lastRoomId) && (
         <button
           type="button"
@@ -1518,30 +1524,32 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
           }}
         >{work} / {rest}</button>)}
       </div>}
-      <div className="pixel-timer-screen" ref={setPictureInPictureAnchor}
-        style={{ '--timer-progress': `${Math.max(0, Math.min(100, progress))}%` } as CSSProperties}>
-        <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>
-        {presentation !== 'minimal' && <AppearanceSettings />}
-        <button type="button" onClick={openSettings} className="pixel-timer-settings" aria-label={t.settingsModal.title} title={t.settingsModal.title}><Settings size={18} /></button>
-        <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={getSessionTypeLabel(activeSessionType)}>
-          <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
-            <span className="timer-number-card">{displayedMinutes}</span>:<span className="timer-number-card">{displayedSeconds}</span>
-          </span>
-        </div>
-        {!isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
-          {Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
-        </div>}
-      </div>
-
-      {dailyFlow && restoreError && <div className="flow-error" role="alert">
-        <p>{dailyFlowCopy[language].timerSyncError}</p>
-        <button type="button" className="btn btn-secondary" onClick={() => { void mutateSessions().catch(() => {}) }}>{dailyFlowCopy[language].retryTimer}</button>
-      </div>}
       <TimerControls
         {...timerActions}
         sessionType={activeSessionType}
         onSessionTypeChange={handleSessionTypeChange}
+        modesFirst={aestheticTimer}
+        afterActions={aestheticTimer ? settingsButton : undefined}
       >
+        <div className="pixel-timer-screen" ref={setPictureInPictureAnchor}
+          style={{ '--timer-progress': `${Math.max(0, Math.min(100, progress))}%` } as CSSProperties}>
+          {(!aestheticTimer || isTimeTrackingSession) && <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>}
+          {!presentation && <AppearanceSettings />}
+          {!aestheticTimer && settingsButton}
+          <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={getSessionTypeLabel(activeSessionType)}>
+            <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
+              <span className="timer-number-card">{displayedMinutes}</span>:<span className="timer-number-card">{displayedSeconds}</span>
+            </span>
+          </div>
+          {!isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+            {!aestheticTimer && Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
+          </div>}
+        </div>
+
+        {dailyFlow && restoreError && <div className="flow-error" role="alert">
+          <p>{dailyFlowCopy[language].timerSyncError}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => { void mutateSessions().catch(() => {}) }}>{dailyFlowCopy[language].retryTimer}</button>
+        </div>}
         {showProject && <ProjectPicker />}
         {showTaskPicker && currentSession && isTaskPickerDisabled && (
           <TaskSessionStatus session={currentSession} flowTaskTitle={flowTaskTitle} />
@@ -1565,7 +1573,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     </div>,
     target
     ) : null}
-    {currentSession && (!target || minimalTimerEnabled) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer actions={timerActions} formattedTime={formatTime(timerDisplaySeconds)}
+    {currentSession && (!target || hideMainTimer) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer actions={timerActions} formattedTime={formatTime(timerDisplaySeconds)}
       sessionLabel={getSessionTypeLabel(activeSessionType)} href={returnHref} />}
     {overlays}
   </>

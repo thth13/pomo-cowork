@@ -1,4 +1,5 @@
 import SeoLandingPage, { getSeoMetadata } from '@/components/seo/SeoLandingPage'
+import '../../../(tools)/aesthetic-timer.css'
 
 export const metadata = getSeoMetadata('aesthetic-timer', 'es')
 
