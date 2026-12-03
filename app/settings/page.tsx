@@ -12,6 +12,7 @@ import {
   Bot
 } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
+import TogglSettings from '@/components/TogglSettings'
 import FocusPreferencesSettings from '@/components/FocusPreferencesSettings'
 import { useTimerStore } from '@/store/useTimerStore'
 import { useCompanionStore } from '@/store/useCompanionStore'
@@ -864,6 +865,7 @@ function AccountSettings() {
 
         </div>
         <footer className="settings-language" data-i18n-ignore>
+          <TogglSettings />
           <LanguageSwitcher variant="settings" />
         </footer>
       </main>

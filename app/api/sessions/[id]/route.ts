@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { recordFocusAchievements } from '@/lib/journal/stats'
+import { flushTogglExports } from '@/lib/toggl'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
@@ -168,6 +169,7 @@ export async function PUT(
 
         if (status === SessionStatus.CANCELLED && session.type !== SessionType.TIME_TRACKING) {
           return {
+            stopped: true,
             session: await tx.pomodoroSession.update({ where: { id: session.id }, data: updateData }),
             progression: null,
           }
@@ -284,12 +286,33 @@ export async function PUT(
           }),
         ])
 
+        if (earnsExperience && !user.isAnonymous) {
+          const seconds = isTrackingStop
+            ? session.duration * 60 - (updateData.remainingSeconds ?? session.remainingSeconds ?? session.duration * 60)
+            : updatedSession.duration * 60
+          if (seconds > 0) {
+            await tx.$executeRaw`
+              INSERT INTO "toggl_exports" ("sessionId", "userId", "description", "start", "seconds", "togglProjectId")
+              SELECT ${session.id}, c."userId", ${updatedSession.task}, ${session.originalStartedAt ?? session.startedAt}, ${seconds}, m."togglProjectId"
+              FROM "toggl_connections" c
+              LEFT JOIN "projects" p ON p.id = ${updatedSession.projectId} AND p."userId" = c."userId"
+              LEFT JOIN "toggl_project_mappings" m ON m."userId" = c."userId" AND (
+                m."workProjectId" = COALESCE(${updatedSession.workProjectId}::text, p."workProjectId")
+                OR (${updatedSession.workProjectId}::text IS NULL AND p."workProjectId" IS NULL AND m."projectId" = p.id)
+              )
+              WHERE c."userId" = ${effectiveUserId}
+              ON CONFLICT ("sessionId") DO NOTHING
+            `
+          }
+        }
+
         if ((status === SessionStatus.COMPLETED || isTrackingStop) && extendsStreak && !user.isAnonymous) {
           await recordFocusAchievements(tx, effectiveUserId)
         }
 
         return {
           session: updatedSession,
+          stopped: true,
           progression: {
             ...updatedUser,
             experienceAwarded,
@@ -313,6 +336,14 @@ export async function PUT(
           status,
           alreadyRemoved: true,
         })
+      }
+
+      if ('stopped' in completionResult && completionResult.stopped && token) {
+        try {
+          await flushTogglExports(effectiveUserId, params.id)
+        } catch {
+          console.error('Toggl export deferred until the next timer stop')
+        }
       }
 
       const rankUp = completionResult.progression?.rankUp

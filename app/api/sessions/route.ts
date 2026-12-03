@@ -208,11 +208,12 @@ export async function POST(request: NextRequest) {
           workProjectId: workProject?.id ?? null,
           taskRecordId: todo?.id ?? null,
           projectName: workProject?.title ?? null,
-          task: todo?.title ?? workProject?.title ?? task.trim(),
+          task: todo?.title ?? task.trim(),
           duration,
           type: type as string,
           status: 'ACTIVE',
           remainingSeconds: duration * 60,
+          originalStartedAt: normalizedStartedAt ?? new Date(),
           ...(normalizedStartedAt ? { startedAt: normalizedStartedAt } : {}),
         }
       })

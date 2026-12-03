@@ -8,6 +8,7 @@ datasource db {
 }
 
 model User {
+  togglConnection TogglConnection?
   id                   String    @id @default(cuid())
   email                String    @unique
   username             String    @unique
@@ -386,6 +387,7 @@ model SettingsChange {
 }
 
 model Task {
+  togglMapping TogglProjectMapping?
   id     String @id @default(cuid())
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -455,6 +457,7 @@ model PomodoroSession {
   type     String @default("WORK")
   status   String @default("ACTIVE")
 
+  originalStartedAt DateTime?
   startedAt        DateTime  @default(now())
   endedAt          DateTime?
   completedAt      DateTime?
@@ -551,6 +554,7 @@ enum JournalPostType {
 }
 
 model Project {
+  togglMapping TogglProjectMapping?
   workProjectId String? @unique
   workProject Task? @relation("WorkProjectPage", fields: [workProjectId], references: [id], onDelete: SetNull)
   coverUrl String?
@@ -868,4 +872,47 @@ model ProjectView {
 
   @@id([projectId, visitorHash, day])
   @@map("project_views")
+}
+
+model TogglConnection {
+  userId        String @id
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenCipher   String
+  workspaceId   String
+  workspaceName String
+  exports       TogglExport[]
+  mappings      TogglProjectMapping[]
+
+  @@map("toggl_connections")
+}
+
+model TogglProjectMapping {
+  id             String @id @default(cuid())
+  userId         String
+  connection     TogglConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  workProjectId  String? @unique
+  workProject    Task? @relation(fields: [workProjectId], references: [id], onDelete: Cascade)
+  projectId      String? @unique
+  project        Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  togglProjectId String
+
+  @@index([userId])
+  @@map("toggl_project_mappings")
+}
+
+model TogglExport {
+  togglProjectId String?
+  sessionId   String @id
+  userId      String
+  connection  TogglConnection @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  description String
+  start       DateTime
+  seconds     Int
+  attempts    Int @default(0)
+  nextAttempt DateTime? @default(now())
+  lastError   String?
+
+  @@index([nextAttempt])
+  @@index([userId])
+  @@map("toggl_exports")
 }

@@ -656,3 +656,125 @@
     padding: 16px;
   }
 }
+
+.settings-language {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.toggl-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--pixel-line);
+  border-radius: var(--theme-control-radius, 2px);
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  font-size: 12px;
+}
+
+.toggl-launch:hover,
+.toggl-refresh:hover:not(:disabled) {
+  background: var(--pixel-screen);
+}
+
+.toggl-settings {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.toggl-token-help {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.toggl-token-tooltip {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  z-index: 1;
+  visibility: hidden;
+  padding: 6px 8px;
+  border: 1px solid var(--pixel-line);
+  border-radius: var(--theme-control-radius, 2px);
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  font-size: 12px;
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+}
+
+.toggl-token-help:hover .toggl-token-tooltip,
+.toggl-token-help:focus-within .toggl-token-tooltip {
+  visibility: visible;
+}
+
+.toggl-workspace small,
+.toggl-project-row small {
+  display: block;
+  color: var(--pixel-muted);
+  font-size: 12px;
+}
+
+.toggl-projects {
+  border-block: 1px solid var(--pixel-line);
+  padding-block: 10px;
+}
+
+.toggl-projects-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggl-projects-heading h3 {
+  font-weight: 600;
+}
+
+.toggl-refresh {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.toggl-projects p {
+  margin-bottom: 8px;
+  color: var(--pixel-muted);
+  font-size: 12px;
+}
+
+.toggl-project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding-block: 6px;
+}
+
+.toggl-project-row .settings-input {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.toggl-disconnect {
+  justify-self: start;
+  color: var(--pixel-muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .toggl-project-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

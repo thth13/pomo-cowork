@@ -186,3 +186,27 @@ MIT
 ---
 
 Создано с ❤️ для повышения продуктивности
+
+### Toggl Track
+
+Set `TOGGL_ENCRYPTION_KEY` to a persistent base64-encoded 32-byte secret
+(generate once with `openssl rand -base64 32`). Use the same value on every
+server instance. The server uses it to encrypt personal Toggl API tokens.
+Deploy the database migration with `npm run prisma:migrate` and generate the
+Prisma client during installation as usual.
+
+Stopping or completing a timer saves the session first, then attempts to send
+its Toggl entry and any pending entries for the same account. Failed deliveries
+stay queued for the next timer stop. The settings page also offers a manual
+retry after a delivery error.
+
+Signed-in users can connect their personal API token and choose a workspace
+under Settings → Toggl Track. New completed work pomodoros and stopped trackers
+are exported with the task name and active duration. Disconnecting removes the
+stored token and outstanding queue. Entries already sent remain in Toggl.
+
+Under **Settings → Toggl Track → Map projects**, choose an active Toggl
+project for each PomoCowork project. Tasks inherit their work project's
+mapping. Standalone journal projects can also be mapped. The destination is
+saved when a session finishes, so retries use the same project. Unmapped
+sessions are exported without a project. Disconnecting clears the mappings.
