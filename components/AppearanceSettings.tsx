@@ -1,11 +1,12 @@
 'use client'
 
 import ProBadge from '@/components/ProBadge'
+import { ChristmasGarland } from '@/components/ChristmasEffects'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, Type, X } from 'lucide-react'
-import { BACKGROUNDS, FREE_BACKGROUNDS, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialThemeBackground, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
@@ -15,12 +16,18 @@ import { PaywallModal } from '@/components/PaywallModal'
 const galleryBackgrounds = [
   ...FREE_BACKGROUNDS.flatMap(id => BACKGROUNDS.filter(background => background.id === id)),
   ...BACKGROUNDS.filter(background => isPremiumBackground(background.id)),
-].filter(background => !isSpecialThemeBackground(background.id))
+].filter(background => background.id === 'christmas-night' || !getBundledBackgroundTheme(background.id))
 
 const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
 const appearanceCategories = ['backgrounds', 'windowDesign', 'specialThemes', 'font'] as const
 type AppearanceCategory = (typeof appearanceCategories)[number]
 const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, font: Type }
+
+function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
+  const design = getBundledBackgroundTheme(id)
+  if (!design) return 'backgrounds'
+  return isSpecialWindowDesign(design) ? 'specialThemes' : 'windowDesign'
+}
 
 function AppearanceChoice({ premium, locked, name, value, checked, busy, label, className = '', onSelect, onUnlock, children }: {
   premium: boolean
@@ -64,6 +71,11 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
   const selected = BACKGROUNDS.find(background => background.id === state.backgroundId) ?? BACKGROUNDS[0]
   const mediaStatus = state.pendingBackgroundId ? 'loading' : state.failedBackgroundId ? 'error' : state.mediaStatus
   const loadingBackgroundId = state.pendingBackgroundId ?? (state.mediaStatus === 'loading' ? state.backgroundId : null)
+  const mediaBackgroundId = state.pendingBackgroundId ?? state.failedBackgroundId ?? selected.id
+  const mediaCategory = getBackgroundCategory(mediaBackgroundId)
+  const showBackgroundFeedback = galleryBackgrounds.some(background => background.id === mediaBackgroundId)
+  const christmasEffects = state.windowDesign === 'christmas-night'
+  const playbackCategory = isAnimatedBackground(selected) ? getBackgroundCategory(selected.id) : null
   const openAppearance = () => {
     setCategory(appearanceCategories[0])
     setOpen(true)
@@ -107,6 +119,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
         label={`${name}. ${description}${locked ? `. ${copy.unlockPremium}` : ''}`}
         onSelect={() => state.setWindowDesign(design)} onUnlock={openPaywall}>
         <span className="appearance-window-preview" data-window-design={design} aria-hidden="true">
+          {design === 'christmas-night' && <ChristmasGarland />}
           <span className="appearance-window-sample">
             <span className="appearance-window-sample-header"><i /><i /><i /></span>
             <span className="appearance-window-sample-body"><i /><i /><i /></span>
@@ -124,6 +137,25 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
       {mediaStatus === 'loading' && <span className="sr-only">{copy.loading}</span>}
       {mediaStatus === 'error' && <><span>{state.failedBackgroundId && `${copy.names[state.failedBackgroundId]}: `}{copy.error}</span><button type="button" onClick={state.retryMedia}>{copy.retry}</button></>}
       {mediaStatus === 'blocked' && copy.blocked}
+    </div>
+  )
+
+  const playbackOptions = (
+    <div className="appearance-video-options">
+      <p>{reducedMotion ? copy.reducedMotion : selected.kind === 'video' ? copy.silent : copy.animatedSilent}</p>
+      <div>
+        {!reducedMotion && (christmasEffects || state.mediaStatus !== 'error') && (
+          <button type="button" className="appearance-secondary" onClick={() => {
+            if (selected.kind === 'video' && state.mediaStatus !== 'error' && (state.videoPaused || state.mediaStatus === 'blocked')) {
+              window.dispatchEvent(new Event(PLAY_BACKGROUND_EVENT))
+            } else state.setVideoPaused(!state.videoPaused)
+          }}>
+            {state.videoPaused || state.mediaStatus === 'blocked' ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+            {state.videoPaused || state.mediaStatus === 'blocked' ? copy.play : copy.pause}
+          </button>
+        )}
+        {selected.kind === 'video' && <a href={selected.source} target="_blank" rel="noopener noreferrer">{copy.source} ↗</a>}
+      </div>
     </div>
   )
 
@@ -185,6 +217,8 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               <div className="appearance-window-designs">
                 {standardThemes.map(renderTheme)}
               </div>
+              {mediaCategory === 'windowDesign' && mediaFeedback}
+              {(christmasEffects || playbackCategory === 'windowDesign') && playbackOptions}
             </fieldset>
           </div>
           <div {...panelProps('specialThemes')}>
@@ -194,7 +228,8 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               <div className="appearance-window-designs appearance-special-themes">
                 {SPECIAL_WINDOW_DESIGNS.map(renderTheme)}
               </div>
-              {mediaFeedback}
+              {mediaCategory === 'specialThemes' && mediaFeedback}
+              {playbackCategory === 'specialThemes' && playbackOptions}
             </fieldset>
           </div>
           <div {...panelProps('backgrounds')}>
@@ -223,25 +258,8 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
                   </AppearanceChoice>
                 ))}
               </div>
-              {mediaFeedback}
-              {isAnimatedBackground(selected) && (
-                <div className="appearance-video-options">
-                  <p>{reducedMotion ? copy.reducedMotion : selected.kind === 'video' ? copy.silent : copy.animatedSilent}</p>
-                  <div>
-                    {!reducedMotion && state.mediaStatus !== 'error' && (
-                      <button type="button" className="appearance-secondary" onClick={() => {
-                        if (state.videoPaused || state.mediaStatus === 'blocked') {
-                          window.dispatchEvent(new Event(PLAY_BACKGROUND_EVENT))
-                        } else state.setVideoPaused(true)
-                      }}>
-                        {state.videoPaused || state.mediaStatus === 'blocked' ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-                        {state.videoPaused || state.mediaStatus === 'blocked' ? copy.play : copy.pause}
-                      </button>
-                    )}
-                    {selected.kind === 'video' && <a href={selected.source} target="_blank" rel="noopener noreferrer">{copy.source} ↗</a>}
-                  </div>
-                </div>
-              )}
+              {showBackgroundFeedback && mediaFeedback}
+              {playbackCategory === 'backgrounds' && playbackOptions}
             </fieldset>
           </div>
           <div {...panelProps('font')}>

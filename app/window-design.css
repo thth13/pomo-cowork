@@ -67,7 +67,7 @@
     --timer-long-break-on-dark: #7047a7;
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"]) body :is(.pomodoro-home, .seo-shell) [data-timer-panel] {
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"]) body :is(.pomodoro-home, .seo-shell) [data-timer-panel] {
     --timer-focus-color: var(--window-material-accent);
     --timer-short-break-color: var(--timer-short-break-on-dark);
     --timer-long-break-color: var(--timer-long-break-on-dark);
@@ -164,7 +164,23 @@
     --timer-long-break-on-dark: #b4c7f5;
   }
 
-  :root:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) {
+  :root[data-window-design="christmas-night"], .appearance-window-preview[data-window-design="christmas-night"] {
+    --window-material-paper: #142721;
+    --window-material-screen: #1e382f;
+    --window-material-ink: #fff3df;
+    --window-material-muted: #c1cfc2;
+    --window-material-line: #567265;
+    --window-material-accent: #f5cb8b;
+    --window-material-scheme: dark;
+    --window-material-texture: linear-gradient(140deg, rgb(245 203 139 / 6%), transparent 65%);
+    --window-radius: 12px;
+    --window-shadow: 0 12px 28px -12px #070d0ac9;
+    --timer-focus-on-dark: var(--window-material-accent);
+    --timer-short-break-on-dark: #a9d9b6;
+    --timer-long-break-on-dark: #bdd5ed;
+  }
+
+  :root:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) {
     --window-scene-panel: var(--window-material-paper);
     --window-scene-task: var(--window-material-paper);
     --window-scene-task-hover: var(--window-material-screen);
@@ -176,9 +192,18 @@
     --window-material-text-shadow: none;
   }
 
+  :root[data-window-design="christmas-night"], .appearance-window-preview[data-window-design="christmas-night"] {
+    --window-scene-panel: rgb(14 29 24 / 55%);
+    --window-scene-task: rgb(14 29 24 / 62%);
+    --window-scene-task-hover: rgb(30 56 47 / 72%);
+    --window-scene-border: rgb(193 207 194 / 30%);
+    --window-backdrop: blur(14px) saturate(110%);
+    --window-material-text-shadow: 0 1px 6px rgb(0 0 0 / 55%);
+  }
+
   /* Material palettes stay local to app windows; page scenery and semantic
      action colors retain their existing owners. Previews reuse these tokens. */
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body :is(
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body :is(
     .workspace-window, .workspace-navigation-panel, .workspace-account-card,
     .community-dialog:not(.kofi-support-dialog), .appearance-dialog, .wrapped-dialog,
     .guest-signup-dialog, .notifications-panel, .rank-toast, .task-popover,
@@ -198,31 +223,44 @@
     --pixel-tomato-soft: var(--window-material-screen);
     color-scheme: var(--window-material-scheme);
     color: var(--window-material-ink);
-    background: var(--window-material-texture), var(--window-material-paper);
+    background: var(--window-material-texture), var(--window-scene-panel);
     border-color: var(--window-material-line);
     border-radius: var(--window-radius);
     box-shadow: var(--window-shadow);
     text-shadow: none;
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window-content > div {
+  html[data-window-design="christmas-night"] body :is(
+    .workspace-window, .workspace-navigation-panel, .workspace-account-card,
+    .community-dialog:not(.kofi-support-dialog), .appearance-dialog, .wrapped-dialog,
+    .guest-signup-dialog, .notifications-panel, .rank-toast, .task-popover,
+    .focus-project-actions-menu, .project-color-menu, .active-session-reactions-menu,
+    .feedback-panel, .feedback-prompt, [data-beep-surface], [data-floating-timer],
+    .focus-station, .working-sidebar, .seo-timer, .seo-social,
+    .workspace-dock, .workspace-navigation-control
+  ) {
+    -webkit-backdrop-filter: var(--window-backdrop);
+    backdrop-filter: var(--window-backdrop);
+  }
+
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window-content > div {
     color: var(--window-material-ink);
     background: transparent;
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100, .dark\:bg-slate-700, .dark\:bg-slate-800) {
-    background-color: var(--window-material-paper);
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100, .dark\:bg-slate-700, .dark\:bg-slate-800) {
+    background-color: var(--window-scene-task);
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.text-gray-700, .text-gray-800, .text-gray-900, .text-slate-700, .text-slate-800, .text-slate-900, .dark\:text-white) {
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.text-gray-700, .text-gray-800, .text-gray-900, .text-slate-700, .text-slate-800, .text-slate-900, .dark\:text-white) {
     color: var(--window-material-ink);
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.text-gray-400, .text-gray-500, .text-gray-600, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600) {
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body .workspace-window :is(.text-gray-400, .text-gray-500, .text-gray-600, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600) {
     color: var(--window-material-muted);
   }
 
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"]) body :is(.pomodoro-home, .seo-shell) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-mode-tab, .coworker-tile-profile, .coworker-tile-menu):hover {
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"]) body :is(.pomodoro-home, .seo-shell) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-mode-tab, .coworker-tile-profile, .coworker-tile-menu):hover {
     color: var(--window-material-ink);
   }
 
@@ -551,7 +589,7 @@
 }
 
 @media (forced-colors: none) {
-  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample {
+  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample {
     background: var(--window-material-texture), var(--window-material-paper);
     border-color: var(--window-material-line);
     border-radius: min(10px, var(--window-radius));
@@ -560,16 +598,16 @@
     backdrop-filter: none;
   }
 
-  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample-header {
+  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample-header {
     background: var(--window-material-screen);
     border-color: var(--window-material-line);
   }
 
-  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample i {
+  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample i {
     background: var(--window-material-muted);
   }
 
-  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample-body i:last-child {
+  .appearance-window-preview:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="dark-red"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) .appearance-window-sample-body i:last-child {
     background: var(--window-material-accent);
   }
 
@@ -659,6 +697,41 @@
 
   html[data-window-design="deep-survey"] body [data-timer-panel] .timer-actions .timer-primary-action:hover:not(:disabled) {
     background: color-mix(in srgb, var(--window-material-accent) 82%, white);
+  }
+
+  .appearance-window-preview[data-window-design="christmas-night"] {
+    background: #142721 url('/backgrounds/images/christmas-night-thumb.webp') center 58% / cover no-repeat;
+  }
+
+  .appearance-window-preview[data-window-design="christmas-night"] .appearance-window-sample {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    height: 100%;
+    background: var(--window-material-texture), var(--window-scene-panel);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  .appearance-window-preview[data-window-design="christmas-night"] .appearance-window-sample-body {
+    flex: 1;
+    align-content: center;
+    padding-block: 4px;
+  }
+
+  .appearance-window-preview[data-window-design="christmas-night"] .appearance-window-sample-header,
+  html[data-window-design="christmas-night"] body .workspace-window-heading {
+    background: rgb(30 56 47 / 32%);
+  }
+
+  html[data-window-design="christmas-night"] body [data-timer-panel] .timer-actions .timer-primary-action {
+    background: #9f3545;
+    color: #fff3df;
+  }
+
+  html[data-window-design="christmas-night"] body [data-timer-panel] .timer-actions .timer-primary-action:hover:not(:disabled) {
+    background: #b44051;
   }
 }
 

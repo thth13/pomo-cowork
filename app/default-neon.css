@@ -3,6 +3,7 @@
 @media (forced-colors: none) {
   :root, :root.dark {
     --aurora-background: var(--default-background-image);
+    --workspace-dark-wash: linear-gradient(180deg, rgb(0 0 0 / 37.5%), rgb(0 0 0 / 36.25%) 50%, rgb(0 0 0 / 34.375%));
   }
 
   :root:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]), :root.dark:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) {
@@ -38,6 +39,10 @@
     --window-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 16px 48px rgb(9 5 22 / 20%);
     --neon-shell: linear-gradient(135deg, rgb(var(--glass-surface-rgb, 43 27 63) / var(--glass-surface-opacity, 85%)), rgb(var(--glass-surface-deep-rgb, 27 20 43) / var(--glass-deep-opacity, 89%)));
     --neon-heading: linear-gradient(105deg, rgb(var(--glass-highlight-rgb, 222 177 255) / 7%), transparent);
+  }
+
+  :root[data-background="christmas-night"] {
+    --aurora-background: var(--workspace-dark-wash), url('/backgrounds/images/christmas-night.webp');
   }
 
   /* Only paint the ordinary background; photo/video scenery stays visible. */
@@ -116,12 +121,12 @@
 
   /* Graphite and the garden themes share the same photo and video wash. */
   html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]) :is(.pomodoro-home, .product-scenery) .workspace-background-wash,
-  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) .workspace-background-wash {
-    background: linear-gradient(180deg, rgb(0 0 0 / 37.5%), rgb(0 0 0 / 36.25%) 50%, rgb(0 0 0 / 34.375%));
+  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"], [data-window-design="christmas-night"]) .workspace-background-wash {
+    background: var(--workspace-dark-wash);
   }
 
   /* Open timers have no card edge; dark glass uses a feathered local scrim. */
-  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]), [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)),
+  html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"]), [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"], [data-window-design="christmas-night"]) body .pomodoro-home:has(.workspace-background) .focus-station:not(:has(.daily-flow-content)),
   html[data-window-design="white"] body .pomodoro-home .focus-station:has([data-timer-panel]):not(:has(.daily-flow-content)) {
     background: radial-gradient(ellipse closest-side at center, rgb(0 0 0 / 25%) 0%, rgb(0 0 0 / 18%) 45%, transparent 100%);
     border-color: transparent;
@@ -185,7 +190,7 @@
     color: var(--glass-ink, #fbf7ff);
   }
 
-  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"], [data-window-design="white"]) body .pomodoro-home [data-timer-panel] .pixel-timer-screen {
+  html:is([data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="graphite"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home [data-timer-panel] .pixel-timer-screen {
     background: transparent;
     border: 0;
     box-shadow: none;
@@ -586,12 +591,19 @@
   }
 
   /* Open presence rails keep their dividers, without a card over the background. */
-  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working {
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) .pomodoro-home #workspace-working {
     background: transparent;
     border-radius: 0;
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  html[data-window-design="christmas-night"] .pomodoro-home #workspace-working {
+    --glass-workspace-surface: linear-gradient(135deg, rgb(0 0 0 / 55%), rgb(0 0 0 / 62%));
+    --glass-edge-rgb: 205 209 215;
+    --glass-rim-rgb: 232 235 240;
+    --glass-action-ink: var(--window-material-accent);
   }
 
   /* Keep flat rows on each garden theme's matching grid background. */
@@ -658,7 +670,7 @@
     font-size: 10px;
   }
 
-  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working .coworker-tile {
+  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) .pomodoro-home #workspace-working .coworker-tile {
     flex-shrink: 0;
     background: var(--glass-workspace-surface);
     border: 1px solid rgb(var(--glass-edge-rgb) / 12%);
@@ -668,11 +680,11 @@
     backdrop-filter: blur(12px);
   }
 
-  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working .coworker-tile-self {
+  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) .pomodoro-home #workspace-working .coworker-tile-self {
     border-inline-start-color: var(--glass-action-ink);
   }
 
-  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working .coworker-tile:focus-within {
+  html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) .pomodoro-home #workspace-working .coworker-tile:focus-within {
     border-color: rgb(var(--glass-edge-rgb) / 48%);
   }
 
@@ -847,7 +859,7 @@
   }
 
   @media (hover: hover) {
-    html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"]) .pomodoro-home #workspace-working .coworker-tile:hover {
+    html:is([data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) .pomodoro-home #workspace-working .coworker-tile:hover {
       background-color: rgb(var(--glass-rim-rgb) / 5%);
       border-color: rgb(var(--glass-edge-rgb) / 24%);
     }

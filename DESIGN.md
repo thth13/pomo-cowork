@@ -990,8 +990,9 @@ a complete local foreground, muted, border and control palette, independent of
 scenery and the page theme. Dense content and semantic action colors stay shared.
 Their previews reuse the material tokens; no new assets or animation are required.
 The theme choices use three columns on desktop and two on narrow screens.
-Pocket Garden, Graphite and Glass appear first in Themes and are free. White follows
-Glass and is the first theme that requires active Pro access.
+Christmas Night, Pocket Garden, Graphite and Glass appear first in Themes and are
+free. Christmas Night includes its own wallpaper. White follows Glass and is the
+first theme that requires active Pro access.
 Locked cards show the shared Pro badge and open the existing paywall. Style changes
 apply immediately, independently of scenery, timer font and light/dark theme.
 The store checks access when choosing, restoring and syncing preferences. Without

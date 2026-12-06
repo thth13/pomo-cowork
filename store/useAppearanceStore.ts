@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialThemeBackground, parseAppearance, type BackgroundId, type TimerFont, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, getBundledBackgroundTheme, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerFont, type WindowDesign } from '@/lib/appearance'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -175,7 +175,7 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
       }
       const { pendingBackgroundId, failedBackgroundId } = get()
       const bundledBackground = pendingBackgroundId ?? failedBackgroundId
-      if (bundledBackground && isSpecialThemeBackground(bundledBackground)) cancelPendingBackground()
+      if (bundledBackground && getBundledBackgroundTheme(bundledBackground)) cancelPendingBackground()
       save({ windowDesign })
     },
     setVideoPaused: videoPaused => save({ videoPaused }),

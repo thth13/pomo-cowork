@@ -69,3 +69,21 @@ WebP wallpapers and 192px previews are served locally from `aesthetic/`.
 | `alpine-lake.webp`, `alpine-lake-thumb.webp` | Simon Schwyter | [Lake in Banff at sunrise](https://unsplash.com/photos/calm-lake-reflecting-pine-forest-and-mountains-at-sunrise-1PqIBbO2YuA) |
 | `desert-dusk.webp`, `desert-dusk-thumb.webp` | ruedi häberli | [Sand dunes in soft light](https://unsplash.com/photos/soft-sand-dunes-with-gentle-curves-under-soft-light-mAFOFX6iEus) |
 | `quiet-coast.webp`, `quiet-coast-thumb.webp` | John Towner | [Rocky coast in fog](https://unsplash.com/photos/rocky-coastline-shrouded-in-fog-with-blurred-waves-NfO6E5iQPAU) |
+
+## Christmas Night wallpaper
+
+- Photographer: Maxim Tolchinskiy
+- Source: [Decorated Christmas tree with lights and ornaments](https://unsplash.com/photos/decorated-christmas-tree-with-lights-and-ornaments-Zy9EgX4L9K4)
+- License: [Unsplash License](https://unsplash.com/license)
+- Local assets: `images/christmas-night.webp` and `images/christmas-night-thumb.webp`
+
+## Christmas wallpapers
+
+The photos use the [Unsplash License](https://unsplash.com/license). The 2560px-wide
+WebP wallpapers and 480px-wide previews are served locally from `images/`.
+
+| Files (full image and `-thumb` preview) | Photographer | Source |
+| --- | --- | --- |
+| `christmas-cabin.webp`, `christmas-cabin-thumb.webp` | Mike Cox | [A decorated Christmas tree in front of a fireplace](https://unsplash.com/photos/a-decorated-christmas-tree-in-front-of-a-fireplace-3UQybRpwpso) |
+| `christmas-market.webp`, `christmas-market-thumb.webp` | Sára Sedlmajerová | [Christmas market with stalls and lights at night](https://unsplash.com/photos/christmas-market-with-stalls-and-lights-at-night-WceeP-5EfwI) |
+| `christmas-ornaments.webp`, `christmas-ornaments-thumb.webp` | Valery Arev | [Christmas ornaments and lights](https://unsplash.com/photos/christmas-ornaments-and-lights-create-a-festive-scene-EX-umYdYRlw) |

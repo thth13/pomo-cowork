@@ -1,37 +1,34 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BACKGROUNDS, PLAY_BACKGROUND_EVENT } from '@/lib/appearance'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { useSceneryContrast } from '@/hooks/useSceneryContrast'
 import PixelCampfireEffects from '@/components/PixelCampfireEffects'
 import PixelAutumnEffects from '@/components/PixelAutumnEffects'
+import { ChristmasGarland, ChristmasSnow } from '@/components/ChristmasEffects'
 
 type Scene = Exclude<(typeof BACKGROUNDS)[number], { kind: 'default' }>
 
-function BackgroundMedia({ scene }: { scene: Scene }) {
+function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children }: {
+  scene: Scene
+  visible: boolean
+  reducedMotion: boolean
+  videoPaused: boolean
+  children?: ReactNode
+}) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   useSceneryContrast(imageRef, scene.id)
-  const videoPaused = useAppearanceStore(state => state.videoPaused)
   const setVideoPaused = useAppearanceStore(state => state.setVideoPaused)
   const setMediaStatus = useAppearanceStore(state => state.setMediaStatus)
-  const reducedMotion = useReducedMotionPreference()
-  const [visible, setVisible] = useState(false)
   const [failed, setFailed] = useState(false)
   const [posterFailed, setPosterFailed] = useState(false)
   const [imageReady, setImageReady] = useState(false)
   const animation = 'animation' in scene ? scene.animation : null
   const Effects = animation === 'campfire' ? PixelCampfireEffects : animation === 'autumn' ? PixelAutumnEffects : null
   const shouldPlay = scene.kind === 'video' && !videoPaused && !reducedMotion && visible && !failed
-
-  useEffect(() => {
-    const update = () => setVisible(document.visibilityState === 'visible')
-    update()
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
-  }, [])
 
   useEffect(() => {
     if (failed || (scene.kind === 'image' && posterFailed)) return
@@ -94,7 +91,7 @@ function BackgroundMedia({ scene }: { scene: Scene }) {
   }, [retryPlayback])
 
   return (
-    <div className="workspace-background" aria-hidden="true">
+    <div className="workspace-background" data-background-id={scene.id} aria-hidden="true">
       {!posterFailed && (
         // CDN assets use CORS to allow contrast sampling through canvas.
         // eslint-disable-next-line @next/next/no-img-element
@@ -104,7 +101,7 @@ function BackgroundMedia({ scene }: { scene: Scene }) {
           src={scene.kind === 'video' ? scene.preview : scene.src}
           alt=""
           className="workspace-background-media"
-          data-pixel-art={Boolean(animation) || undefined}
+          data-pixel-art={Boolean(Effects) || undefined}
           onLoad={() => {
             setImageReady(true)
             if (scene.kind === 'image') setMediaStatus(scene.id, 'ready')
@@ -141,6 +138,7 @@ function BackgroundMedia({ scene }: { scene: Scene }) {
         <Effects paused={videoPaused || !visible} />
       )}
       <div className="workspace-background-wash" />
+      {children}
     </div>
   )
 }
@@ -148,8 +146,33 @@ function BackgroundMedia({ scene }: { scene: Scene }) {
 export default function WorkspaceBackground() {
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const revision = useAppearanceStore(state => state.mediaRevision)
+  const christmasEffects = useAppearanceStore(state => state.windowDesign === 'christmas-night')
+  const videoPaused = useAppearanceStore(state => state.videoPaused)
+  const reducedMotion = useReducedMotionPreference()
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === 'visible')
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+
   const scene = BACKGROUNDS.find(background => background.id === backgroundId)
   if (!scene) return null
-  if (scene.kind === 'default') return <div className="workspace-background workspace-background-grid" data-background-id={scene.id} aria-hidden="true" />
-  return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} />
+  const decorations = christmasEffects && <>
+    {!reducedMotion && <ChristmasSnow paused={videoPaused || !visible} />}
+    <ChristmasGarland />
+  </>
+
+  if (scene.kind === 'default') {
+    return <div className="workspace-background workspace-background-grid" data-background-id={scene.id} aria-hidden="true">
+      {christmasEffects && <div className="workspace-background-wash" />}
+      {decorations}
+    </div>
+  }
+
+  return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} visible={visible} reducedMotion={reducedMotion} videoPaused={videoPaused}>
+    {decorations}
+  </BackgroundMedia>
 }
