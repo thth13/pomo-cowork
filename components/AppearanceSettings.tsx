@@ -5,29 +5,31 @@ import { ChristmasGarland } from '@/components/ChristmasEffects'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, Type, X } from 'lucide-react'
-import { BACKGROUNDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
+import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Type, X } from 'lucide-react'
+import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { PaywallModal } from '@/components/PaywallModal'
 
-const galleryBackgrounds = [
-  ...FREE_BACKGROUNDS.flatMap(id => BACKGROUNDS.filter(background => background.id === id)),
-  ...BACKGROUNDS.filter(background => isPremiumBackground(background.id)),
-].filter(background => background.id === 'christmas-night' || !getBundledBackgroundTheme(background.id))
-
 const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
-const appearanceCategories = ['backgrounds', 'windowDesign', 'specialThemes', 'font'] as const
+const backgroundCategories = ['backgrounds', 'christmasWallpapers'] as const
+const appearanceCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'font'] as const
 type AppearanceCategory = (typeof appearanceCategories)[number]
-const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, font: Type }
+const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, font: Type }
 
 function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
+  if (CHRISTMAS_BACKGROUND_IDS.some(christmasId => christmasId === id)) return 'christmasWallpapers'
   const design = getBundledBackgroundTheme(id)
   if (!design) return 'backgrounds'
   return isSpecialWindowDesign(design) ? 'specialThemes' : 'windowDesign'
 }
+
+const galleryBackgrounds = [
+  ...FREE_BACKGROUNDS.flatMap(id => BACKGROUNDS.filter(background => background.id === id)),
+  ...BACKGROUNDS.filter(background => isPremiumBackground(background.id)),
+]
 
 function AppearanceChoice({ premium, locked, name, value, checked, busy, label, className = '', onSelect, onUnlock, children }: {
   premium: boolean
@@ -73,7 +75,6 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
   const loadingBackgroundId = state.pendingBackgroundId ?? (state.mediaStatus === 'loading' ? state.backgroundId : null)
   const mediaBackgroundId = state.pendingBackgroundId ?? state.failedBackgroundId ?? selected.id
   const mediaCategory = getBackgroundCategory(mediaBackgroundId)
-  const showBackgroundFeedback = galleryBackgrounds.some(background => background.id === mediaBackgroundId)
   const christmasEffects = state.windowDesign === 'christmas-night'
   const playbackCategory = isAnimatedBackground(selected) ? getBackgroundCategory(selected.id) : null
   const openAppearance = () => {
@@ -217,7 +218,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               <div className="appearance-window-designs">
                 {standardThemes.map(renderTheme)}
               </div>
-              {mediaCategory === 'windowDesign' && mediaFeedback}
+              {(mediaCategory === 'windowDesign' || mediaBackgroundId === THEME_BACKGROUNDS['christmas-night']) && mediaFeedback}
               {(christmasEffects || playbackCategory === 'windowDesign') && playbackOptions}
             </fieldset>
           </div>
@@ -232,13 +233,13 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               {playbackCategory === 'specialThemes' && playbackOptions}
             </fieldset>
           </div>
-          <div {...panelProps('backgrounds')}>
+          {backgroundCategories.map(section => <div key={section} {...panelProps(section)}>
             <fieldset className="appearance-section">
-              <legend className="sr-only">{copy.backgrounds}</legend>
+              <legend className="sr-only">{copy[section]}</legend>
               <div className="appearance-scenes">
-                {galleryBackgrounds.map(background => (
+                {galleryBackgrounds.filter(background => getBackgroundCategory(background.id) === section).map(background => (
                   <AppearanceChoice key={background.id} premium={isPremiumBackground(background.id)} locked={isPremiumBackground(background.id) && !state.hasProAccess}
-                    name={radioName} value={background.id} checked={(state.pendingBackgroundId ?? state.backgroundId) === background.id} busy={loadingBackgroundId === background.id}
+                    name={`${radioName}-${section}`} value={background.id} checked={(state.pendingBackgroundId ?? state.backgroundId) === background.id} busy={loadingBackgroundId === background.id}
                     label={`${copy.names[background.id]}${isPremiumBackground(background.id) && !state.hasProAccess ? `. ${copy.unlockPremium}` : ''}`}
                     onSelect={() => state.setBackground(background.id)} onUnlock={openPaywall}>
                     <span className="appearance-scene-preview">
@@ -258,10 +259,10 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
                   </AppearanceChoice>
                 ))}
               </div>
-              {showBackgroundFeedback && mediaFeedback}
-              {playbackCategory === 'backgrounds' && playbackOptions}
+              {mediaCategory === section && mediaFeedback}
+              {playbackCategory === section && playbackOptions}
             </fieldset>
-          </div>
+          </div>)}
           <div {...panelProps('font')}>
             <fieldset className="appearance-section">
               <legend className="sr-only">{copy.font}</legend>

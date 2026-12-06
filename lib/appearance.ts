@@ -1,10 +1,22 @@
 const BLOB_BASE_URL = process.env.NEXT_PUBLIC_BLOB_BASE_URL
 
+export const CHRISTMAS_BACKGROUND_IDS = [
+  'christmas-cabin',
+  'christmas-market',
+  'christmas-ornaments',
+  'christmas-night',
+  'christmas-teddy-bears',
+  'christmas-city-crowd',
+  'christmas-bauble-fountain',
+  'christmas-rockefeller-rink',
+  'christmas-rockefeller-tree',
+  'christmas-macys',
+  'christmas-columbus-circle',
+  'christmas-tree-lot',
+] as const
+
 export const BACKGROUNDS = [
   { id: 'prism-waves', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/prism-waves.webp`, preview: `${BLOB_BASE_URL}/backgrounds/images/prism-waves-thumb.webp` },
-  { id: 'christmas-cabin', kind: 'image', src: '/backgrounds/images/christmas-cabin.webp', preview: '/backgrounds/images/christmas-cabin-thumb.webp' },
-  { id: 'christmas-market', kind: 'image', src: '/backgrounds/images/christmas-market.webp', preview: '/backgrounds/images/christmas-market-thumb.webp' },
-  { id: 'christmas-ornaments', kind: 'image', src: '/backgrounds/images/christmas-ornaments.webp', preview: '/backgrounds/images/christmas-ornaments-thumb.webp' },
   { id: 'montana-lake', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/default-misty-lake.webp`, preview: `${BLOB_BASE_URL}/backgrounds/images/default-misty-lake.webp` },
   { id: 'emerald-hills', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/emerald-hills.webp`, preview: `${BLOB_BASE_URL}/backgrounds/images/emerald-hills-thumb.webp` },
   { id: 'rose-twilight', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/rose-twilight.webp`, preview: `${BLOB_BASE_URL}/backgrounds/images/rose-twilight-thumb.webp` },
@@ -38,7 +50,12 @@ export const BACKGROUNDS = [
   { id: 'tomato-print', kind: 'image', src: '/backgrounds/images/tomato-print.jpg', preview: '/backgrounds/images/tomato-print-thumb.jpg' },
   { id: 'win95', kind: 'default' },
   { id: 'deep-survey', kind: 'default' },
-  { id: 'christmas-night', kind: 'image', src: '/backgrounds/images/christmas-night.webp', preview: '/backgrounds/images/christmas-night-thumb.webp' },
+  ...CHRISTMAS_BACKGROUND_IDS.map(id => ({
+    id,
+    kind: 'image' as const,
+    src: `/backgrounds/images/${id}.webp`,
+    preview: `/backgrounds/images/${id}-thumb.webp`,
+  })),
 ] as const
 
 export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotesk', 'cormorant', 'bebas', 'vt323'] as const
@@ -75,10 +92,7 @@ export function getBundledBackgroundTheme(id: BackgroundId): WindowDesign | unde
 
 export const FREE_BACKGROUNDS: readonly BackgroundId[] = [
   'grid',
-  'christmas-cabin',
-  'christmas-market',
-  'christmas-ornaments',
-  'christmas-night',
+  ...CHRISTMAS_BACKGROUND_IDS,
   'grid-night',
   'prism-waves',
   'montana-lake',
