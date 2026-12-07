@@ -1,0 +1,288 @@
+@media (forced-colors: none) {
+  :root[data-window-design="christmas-parcel"],
+  .appearance-window-preview[data-window-design="christmas-parcel"] {
+    --parcel-bow: url('/backgrounds/images/christmas-parcel-bow.webp');
+    --parcel-face: radial-gradient(ellipse at 50% 0%, #406652, #294c3d 58%, #1a392e);
+    --parcel-cream: #fff6e2;
+    --parcel-gold: #d9b779;
+    --parcel-rise: clamp(24px, 7cqi, 42px);
+    --parcel-arch: 50% 50% 0 0 / var(--parcel-rise) var(--parcel-rise) 0 0;
+    --parcel-case: 50% 50% 12px 12px / var(--parcel-rise) var(--parcel-rise) 12px 12px;
+  }
+
+  html[data-window-design="christmas-parcel"] .workspace-background[data-background-id="christmas-gift-wrap"] .workspace-background-wash {
+    background: radial-gradient(ellipse at 50% 36%, transparent 30%, #18091233);
+  }
+
+  html[data-window-design="christmas-parcel"] .workspace-page :is(.workspace-window[data-window-variant="default"], #workspace-working, .workspace-dock) {
+    border: 1px solid var(--parcel-gold);
+    border-radius: var(--window-radius);
+    box-shadow: inset 0 1px 0 #ffffff26, 0 4px 0 -2px #224133, 0 10px 18px -10px #160910aa;
+    background: var(--parcel-face);
+  }
+
+  /* Light green reading surfaces keep the tools' existing text and field colors. */
+  html[data-window-design="christmas-parcel"] .workspace-page .workspace-window[data-window-variant="default"] > .workspace-window-content {
+    --window-material-screen: #dae6d7;
+    --scene-hover: var(--window-material-screen);
+    --scene-selected: #d0e1cd;
+    --pixel-screen: var(--scene-hover);
+    color: var(--window-material-ink);
+    background: linear-gradient(160deg, #f0f4e7, #dce8d8);
+  }
+
+  html[data-window-design="christmas-parcel"] .workspace-page :is(
+    .workspace-window[data-window-variant="default"] > .workspace-window-heading,
+    #workspace-working > .working-sidebar-content, #workspace-working .working-sidebar-toggle,
+    .workspace-dock > button, .workspace-dock-heading
+  ) {
+    --window-material-ink: var(--parcel-cream);
+    --pixel-ink: var(--parcel-cream);
+    --pixel-muted: #d3dfcf;
+    --pixel-line: #78907e;
+    --pixel-paper: #294b3d;
+    --pixel-screen: #3c6050;
+    --pixel-shadow: #1a392e;
+    --pixel-growth: #bce2af;
+    --pixel-accent: var(--parcel-gold);
+    --pixel-tomato-ink: var(--parcel-gold);
+    --scene-primary: var(--pixel-ink);
+    --scene-secondary: var(--pixel-muted);
+    --scene-border: var(--pixel-line);
+    --scene-task: var(--pixel-paper);
+    --scene-hover: var(--pixel-screen);
+    --scene-selected: #365a49;
+    --scene-accent: var(--parcel-gold);
+    --scenery-ink: var(--pixel-ink);
+    color: var(--pixel-ink);
+  }
+
+  html[data-window-design="christmas-parcel"] .workspace-page .workspace-window[data-window-variant="default"] > .workspace-window-heading {
+    position: relative;
+    background: var(--parcel-face);
+    border-bottom: 1px solid var(--parcel-gold);
+  }
+
+  .workspace-window-heading:has(> .christmas-panel-garland) > :is(button, a) { margin-block-start: 9px; }
+  .christmas-panel-garland {
+    --garland-drop: 7px;
+    --garland-bulb: 4px;
+    inset: 1px 9px auto;
+  }
+
+  html[data-window-design="christmas-parcel"] #workspace-working .coworker-tile-self {
+    box-shadow: inset 2px 0 var(--parcel-gold);
+  }
+  html[data-window-design="christmas-parcel"] #workspace-working .working-chat-preview {
+    border-top-color: #a9b99a66;
+    color: var(--parcel-cream);
+  }
+  html[data-window-design="christmas-parcel"] .workspace-page .workspace-dock-heading {
+    position: relative;
+    padding-block-start: 6px;
+  }
+  .workspace-dock-heading > .christmas-panel-garland {
+    --garland-drop: 3px;
+    --garland-bulb: 3px;
+    inset: 0 2px auto;
+  }
+  .workspace-dock-heading .christmas-panel-garland .christmas-garland-bulb:nth-child(even) { display: none; }
+  html[data-window-design="christmas-parcel"] .workspace-page .workspace-dock-label { color: inherit; }
+  html[data-window-design="christmas-parcel"] .workspace-page .workspace-dock > button[aria-expanded="true"] {
+    background: var(--scene-selected);
+    box-shadow: inset 2px 0 var(--parcel-gold);
+  }
+
+  @media (min-width: 960px) {
+    #workspace-working[data-collapsed="true"] .christmas-panel-garland .christmas-garland-bulb:nth-child(even) { display: none; }
+  }
+  @media (max-width: 719px) {
+    html[data-window-design="christmas-parcel"] #workspace-working { padding-block-start: 12px; }
+    html[data-window-design="christmas-parcel"] #workspace-working .working-sidebar-toggle { top: 12px; }
+  }
+
+  html[data-window-design="christmas-parcel"] #workspace-timer:has(> .persistent-timer-slot) {
+    container: christmas-parcel / inline-size;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  @container christmas-parcel (min-width: 0px) {
+    .persistent-timer-slot { display: flow-root; padding-inline: 6px; }
+
+    #workspace-timer [data-timer-panel] {
+      --bow-width: clamp(78px, 16cqi, 102px);
+      --controls-width: min(82%, 22rem);
+      --timer-focus-color: #f1c780;
+      --timer-short-break-color: #bce2af;
+      --timer-long-break-color: #bddaea;
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      row-gap: clamp(9px, 2cqi, 14px);
+      width: min(100%, 34rem);
+      margin: calc(var(--bow-width) * .28 + 3px) auto 14px;
+      padding: 0 0 clamp(14px, 3.5cqi, 22px);
+      border: 1px solid var(--parcel-gold);
+      border-radius: var(--parcel-case);
+      background: linear-gradient(180deg, #fffbef, #f6ecd6);
+      box-shadow: inset 0 -3px 0 #cbb78e, 0 5px 0 -2px #224133, 0 10px 20px -10px #160910aa;
+    }
+
+    #workspace-timer [data-timer-panel]::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: var(--bow-width);
+      aspect-ratio: 448 / 200;
+      pointer-events: none;
+      transform: translate(-50%, -58%);
+      background: var(--parcel-bow) center / contain no-repeat;
+      filter: drop-shadow(0 2px 2px #16261d66);
+    }
+
+    #workspace-timer .pixel-timer-screen {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(3, auto) minmax(0, 1fr);
+      align-items: center;
+      width: 100%;
+      margin: 0;
+      padding: calc(var(--parcel-rise) + 4px) clamp(10px, 3cqi, 20px) 5px;
+      border: 0;
+      border-bottom: 2px solid var(--parcel-gold);
+      border-radius: var(--parcel-arch);
+      background: var(--parcel-face);
+      box-shadow: inset 0 3px 0 #ffffff14;
+    }
+
+    #workspace-timer .pixel-timer-status {
+      grid-area: 1 / 1 / 2 / -1;
+      padding: 0;
+      color: #f0dfbc;
+      text-shadow: none;
+    }
+
+    #workspace-timer .timer-mode-marker,
+    #workspace-timer .pixel-timer-track .filled { background: var(--timer-mode-color); }
+
+    #workspace-timer .pixel-timer-digits {
+      grid-area: 2 / 1 / 3 / -1;
+      min-width: 0;
+      padding: clamp(2px, 1.3cqi, 9px) 0;
+      color: var(--parcel-cream);
+      text-shadow: 0 2px 0 #183728;
+    }
+
+    #workspace-timer .pixel-timer-track {
+      grid-area: 3 / 1 / 4 / -1;
+      width: min(58%, 15rem);
+      height: 4px;
+      margin: 2px auto 7px;
+    }
+    #workspace-timer .pixel-timer-track span:not(.filled) { background: #6b8674; }
+
+    /* Optional controls occupy intrinsic columns between two equal outer tracks. */
+    #workspace-timer .pixel-timer-screen > :is(.timer-appearance-trigger, .pixel-timer-settings, .pixel-timer-popout) {
+      position: static;
+      grid-row: 4;
+      margin-inline: 1px;
+      color: #ecdab4;
+      border-radius: 50%;
+    }
+    #workspace-timer .timer-appearance-trigger { grid-column: 2; }
+    #workspace-timer .pixel-timer-settings { grid-column: 3; }
+    #workspace-timer .pixel-timer-popout { grid-column: 4; }
+    #workspace-timer .pixel-timer-screen > button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+      background: #466955;
+      color: #fff8ea;
+    }
+    #workspace-timer .pixel-timer-screen > button:focus-visible { outline: 2px solid var(--parcel-gold); }
+    #workspace-timer .pixel-mini-timer-message {
+      grid-area: 5 / 1 / 6 / -1;
+      justify-self: center;
+      width: min(100%, 24rem);
+      position: relative;
+      inset: auto;
+    }
+
+    #workspace-timer .current-task-picker,
+    #workspace-timer .timer-mode-tabs { width: var(--controls-width); max-width: none; margin: 0; }
+
+    #workspace-timer .current-task-surface {
+      min-height: 44px;
+      border: 1px solid #bba986;
+      border-radius: 7px;
+      background: #fffaef;
+      color: #283c34;
+    }
+    #workspace-timer .current-task-trigger:is(:hover:not(:disabled), [aria-expanded="true"]) { background: #f2e6cd; }
+
+    #workspace-timer .timer-actions { width: auto; max-width: 100%; margin: 0; padding: 0; }
+    #workspace-timer .timer-actions button { min-height: 44px; min-width: 100px; border-radius: 99px; }
+    #workspace-timer .timer-actions .timer-primary-action {
+      color: #fffaed;
+      background: #284d3d;
+      border: 1px solid #1e4031;
+      box-shadow: inset 0 1px 0 #ffffff24;
+    }
+    #workspace-timer .timer-actions .timer-primary-action:hover:not(:disabled) { background: #365e4b; }
+    #workspace-timer .timer-actions .timer-stop-action { color: #3d4c40; border: 1px solid #a99b80; }
+    #workspace-timer .timer-actions .timer-stop-action:hover:not(:disabled) { background: #eadfc9; color: #263d30; }
+
+    #workspace-timer .timer-mode-tabs { flex-wrap: wrap; gap: 2px; justify-content: center; }
+    #workspace-timer .timer-mode-tab { min-width: 0; padding-inline: 8px; color: #5d574b; border-radius: 6px; }
+    #workspace-timer .timer-mode-tab:hover:not(:disabled) { background: #eadfc9; color: #283c34; }
+    #workspace-timer .timer-mode-tab[aria-pressed="true"] { background: #e8dcc2; color: #293f32; }
+    #workspace-timer .timer-mode-tab[aria-pressed="true"]::after { background: #97703e; height: 2px; }
+  }
+
+  .appearance-window-preview[data-window-design="christmas-parcel"] {
+    --parcel-rise: 8px;
+    background: #38121d url('/backgrounds/images/christmas-gift-wrap-thumb.webp') center / cover;
+  }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample {
+    position: relative;
+    width: 84%;
+    max-width: 86px;
+    margin-top: 6px;
+    overflow: visible;
+    border: 1px solid var(--parcel-gold);
+    border-radius: var(--parcel-case);
+    background: var(--parcel-cream);
+    box-shadow: 0 2px 4px #16091088;
+  }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample-header {
+    justify-content: center;
+    padding: 8px 2px 3px;
+    border-radius: var(--parcel-arch);
+    border-bottom: 1px solid var(--parcel-gold);
+    color: var(--parcel-cream);
+    background: var(--parcel-face);
+    font: 700 10px/1.2 ui-monospace, monospace;
+  }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample-body {
+    justify-items: center;
+    padding: 4px;
+  }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample-body i { display: none; }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample-body i:last-child {
+    display: block;
+    width: 28%;
+    height: 4px;
+    background: #284d3d;
+  }
+  .appearance-window-preview[data-window-design="christmas-parcel"] .appearance-window-sample::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 25%;
+    aspect-ratio: 448 / 200;
+    transform: translate(-50%, -58%);
+    background: var(--parcel-bow) center / contain no-repeat;
+  }
+}

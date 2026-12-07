@@ -1,12 +1,12 @@
 'use client'
 
 import ProBadge from '@/components/ProBadge'
-import { ChristmasGarland } from '@/components/ChristmasEffects'
+import { ChristmasDecorations } from '@/components/ChristmasEffects'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Type, X } from 'lucide-react'
-import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isChristmasWindowDesign, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
@@ -75,7 +75,8 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
   const loadingBackgroundId = state.pendingBackgroundId ?? (state.mediaStatus === 'loading' ? state.backgroundId : null)
   const mediaBackgroundId = state.pendingBackgroundId ?? state.failedBackgroundId ?? selected.id
   const mediaCategory = getBackgroundCategory(mediaBackgroundId)
-  const christmasEffects = state.windowDesign === 'christmas-night'
+  const mediaTheme = getBundledBackgroundTheme(mediaBackgroundId)
+  const christmasEffects = isChristmasWindowDesign(state.windowDesign)
   const playbackCategory = isAnimatedBackground(selected) ? getBackgroundCategory(selected.id) : null
   const openAppearance = () => {
     setCategory(appearanceCategories[0])
@@ -120,9 +121,11 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
         label={`${name}. ${description}${locked ? `. ${copy.unlockPremium}` : ''}`}
         onSelect={() => state.setWindowDesign(design)} onUnlock={openPaywall}>
         <span className="appearance-window-preview" data-window-design={design} aria-hidden="true">
-          {design === 'christmas-night' && <ChristmasGarland />}
+          {isChristmasWindowDesign(design) && <ChristmasDecorations parcel={design === 'christmas-parcel'} />}
           <span className="appearance-window-sample">
-            <span className="appearance-window-sample-header"><i /><i /><i /></span>
+            <span className="appearance-window-sample-header">
+              {design === 'christmas-parcel' ? '25:00' : <><i /><i /><i /></>}
+            </span>
             <span className="appearance-window-sample-body"><i /><i /><i /></span>
           </span>
           {busy && <span className="appearance-scene-loading"><Loader2 size={24} /></span>}
@@ -218,7 +221,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               <div className="appearance-window-designs">
                 {standardThemes.map(renderTheme)}
               </div>
-              {(mediaCategory === 'windowDesign' || mediaBackgroundId === THEME_BACKGROUNDS['christmas-night']) && mediaFeedback}
+              {(mediaCategory === 'windowDesign' || (mediaTheme && isChristmasWindowDesign(mediaTheme))) && mediaFeedback}
               {(christmasEffects || playbackCategory === 'windowDesign') && playbackOptions}
             </fieldset>
           </div>

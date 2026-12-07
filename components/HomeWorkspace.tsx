@@ -35,6 +35,7 @@ import { EyeOff, SlidersHorizontal, Timer, MessageCircle, History, ListTodo, Med
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
 import WorkspaceWindow from '@/components/WorkspaceWindow'
+import { ChristmasPanelGarland } from '@/components/ChristmasEffects'
 import { getRank } from '@/lib/ranks'
 import { HOME_TITLE, ES_HOME_TITLE } from '@/lib/homeSeo'
 import { hasActiveProAccess } from '@/lib/proAccess'
@@ -522,6 +523,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             </section>
             {!offline && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={t.activeSessions.title}>
               <RoomSwitch />
+              <ChristmasPanelGarland />
 
               <div className="working-sidebar-header">
                 <button
@@ -557,6 +559,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
           {toolPanel.visible && <div className="workspace-dock-anchor">
             <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
               <div className="workspace-dock-heading">
+                <ChristmasPanelGarland />
                 <button type="button" aria-label={copy.customizeTools} title={copy.customizeTools} aria-haspopup="dialog"
                   onClick={event => {
                     event.currentTarget.focus({ preventScroll: true })

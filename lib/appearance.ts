@@ -5,6 +5,7 @@ export const CHRISTMAS_BACKGROUND_IDS = [
   'christmas-market',
   'christmas-ornaments',
   'christmas-night',
+  'christmas-gift-wrap',
   'christmas-teddy-bears',
   'christmas-city-crowd',
   'christmas-bauble-fountain',
@@ -62,7 +63,7 @@ export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotes
 export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
 const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95', 'deep-survey'] as const
 export const SPECIAL_WINDOW_DESIGNS = ['pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
-export const FREE_WINDOW_DESIGNS = ['christmas-night', 'pocket-garden', 'graphite', 'glass', 'pocket-garden-night'] as const
+export const FREE_WINDOW_DESIGNS = ['christmas-night', 'christmas-parcel', 'pocket-garden', 'graphite', 'glass', 'pocket-garden-night'] as const
 export const PREMIUM_WINDOW_DESIGNS = [...PREMIUM_SPECIAL_THEMES, 'white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
 export const WINDOW_DESIGNS = [...FREE_WINDOW_DESIGNS, ...PREMIUM_WINDOW_DESIGNS] as const
 export const PLAY_BACKGROUND_EVENT = 'pomo:play-background'
@@ -79,6 +80,11 @@ export const THEME_BACKGROUNDS: Partial<Record<WindowDesign, BackgroundId>> = {
   win95: 'win95',
   'deep-survey': 'deep-survey',
   'christmas-night': 'christmas-night',
+  'christmas-parcel': 'christmas-gift-wrap',
+}
+
+export function isChristmasWindowDesign(design: WindowDesign): boolean {
+  return design === 'christmas-night' || design === 'christmas-parcel'
 }
 
 export function isSpecialWindowDesign(design: WindowDesign): boolean {

@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BACKGROUNDS, PLAY_BACKGROUND_EVENT } from '@/lib/appearance'
+import { BACKGROUNDS, isChristmasWindowDesign, PLAY_BACKGROUND_EVENT } from '@/lib/appearance'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { useSceneryContrast } from '@/hooks/useSceneryContrast'
 import PixelCampfireEffects from '@/components/PixelCampfireEffects'
 import PixelAutumnEffects from '@/components/PixelAutumnEffects'
-import { ChristmasGarland, ChristmasSnow } from '@/components/ChristmasEffects'
+import { ChristmasDecorations, ChristmasSnow } from '@/components/ChristmasEffects'
 
 type Scene = Exclude<(typeof BACKGROUNDS)[number], { kind: 'default' }>
 
@@ -146,7 +146,8 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
 export default function WorkspaceBackground() {
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const revision = useAppearanceStore(state => state.mediaRevision)
-  const christmasEffects = useAppearanceStore(state => state.windowDesign === 'christmas-night')
+  const windowDesign = useAppearanceStore(state => state.windowDesign)
+  const christmasEffects = isChristmasWindowDesign(windowDesign)
   const videoPaused = useAppearanceStore(state => state.videoPaused)
   const reducedMotion = useReducedMotionPreference()
   const [visible, setVisible] = useState(false)
@@ -162,7 +163,7 @@ export default function WorkspaceBackground() {
   if (!scene) return null
   const decorations = christmasEffects && <>
     {!reducedMotion && <ChristmasSnow paused={videoPaused || !visible} />}
-    <ChristmasGarland />
+    <ChristmasDecorations parcel={windowDesign === 'christmas-parcel'} />
   </>
 
   if (scene.kind === 'default') {

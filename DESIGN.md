@@ -990,8 +990,13 @@ a complete local foreground, muted, border and control palette, independent of
 scenery and the page theme. Dense content and semantic action colors stay shared.
 Their previews reuse the material tokens; no new assets or animation are required.
 The theme choices use three columns on desktop and two on narrow screens.
-Christmas Night, Pocket Garden, Graphite and Glass appear first in Themes and are
-free. Christmas Night includes its own wallpaper. White follows Glass and is the
+Christmas Night, Christmas Parcel, Pocket Garden, Graphite and Glass appear first
+in Themes and are free. Both Christmas themes include a wallpaper. Christmas Parcel
+pairs burgundy wrapping paper and large cranberry dots with a garland and snowdrifts.
+The main timer has an arched evergreen face and a cream base. The gold bow, countdown
+and controls share one center line. The tool windows have evergreen title bars and
+sage reading surfaces. Their headers, the Currently Working rail and the Tools dock
+carry small garlands. White follows Glass and is the
 first theme that requires active Pro access.
 Locked cards show the shared Pro badge and open the existing paywall. Style changes
 apply immediately, independently of scenery, timer font and light/dark theme.

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { GripHorizontal, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
+import { ChristmasPanelGarland } from '@/components/ChristmasEffects'
 import { gardenCopy } from '@/lib/i18n/garden'
 import { placeWorkspaceWindow } from '@/lib/workspaceWindowPlacement'
 
@@ -229,6 +230,7 @@ export default function WorkspaceWindow({ id, title, open, layer, onActivate, on
       }}
     >
       <div className="workspace-window-heading" data-no-translate>
+        {open && variant === 'default' && <ChristmasPanelGarland />}
         <button
           ref={handleRef}
           type="button"

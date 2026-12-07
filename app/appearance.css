@@ -123,12 +123,91 @@
 
 .appearance-window-preview .christmas-garland-bulb { box-shadow: 0 1px 5px currentColor; }
 
+.workspace-background .christmas-garland[data-parcel] {
+  --garland-drop: clamp(28px, 5vw, 64px);
+  --garland-bulb: clamp(7px, .85vw, 13px);
+}
+
+.christmas-garland[data-parcel] .christmas-garland-strand {
+  border-bottom: max(2px, calc(var(--garland-bulb) * .32)) solid #365846;
+  box-shadow: 0 1px 0 #c6a264;
+}
+
+.christmas-garland[data-parcel] .christmas-garland-bulb {
+  color: #ffcf72;
+  border-radius: 35% 35% 52% 52% / 30% 30% 72% 72%;
+  background:
+    linear-gradient(#847041 0 18%, transparent 18%),
+    radial-gradient(ellipse at 38% 40%, #fff9db 4%, currentColor 62%, #b87848);
+  box-shadow: 0 2px var(--garland-bulb) currentColor;
+}
+
+.christmas-garland[data-parcel] .christmas-garland-bulb:nth-child(3n + 2) { color: #fa7773; }
+.christmas-garland[data-parcel] .christmas-garland-bulb:nth-child(3n + 3) { color: #b8dfa0; }
+
+.christmas-garland[data-parcel] .christmas-garland-bulb::before,
+.christmas-garland[data-parcel] .christmas-garland-bulb::after {
+  content: '';
+  position: absolute;
+  bottom: 90%;
+  right: 45%;
+  width: calc(var(--garland-bulb) * 1.5);
+  height: calc(var(--garland-bulb) * .6);
+  background: linear-gradient(15deg, #335740 47%, #77946e 50%, #50765a 56%);
+  border-radius: 0 90%;
+  transform: rotate(10deg);
+}
+
+.christmas-garland[data-parcel] .christmas-garland-bulb::after {
+  right: auto;
+  left: 45%;
+  transform: scaleX(-1) rotate(20deg);
+}
+
+.christmas-snowdrifts {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(68px, 14vh, 156px);
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 110% at 106% 125%, #dce9ed 97%, #f4fafb 99%, transparent 100%),
+    radial-gradient(ellipse 65% 88% at 14% 106%, #dae7eb 96%, #f1f7f9 99%, transparent 100%);
+}
+
+.christmas-snowdrifts::before,
+.christmas-snowdrifts::after {
+  content: '';
+  position: absolute;
+  left: -14%;
+  bottom: -66%;
+  width: 89%;
+  height: 115%;
+  border-radius: 48% 68% 0 0 / 59% 82% 0 0;
+  background: linear-gradient(176deg, #fffefd 22%, #edf4f6 56%, #d9e7eb);
+  transform: rotate(3deg);
+}
+
+.christmas-snowdrifts::after {
+  left: 44%;
+  bottom: -58%;
+  width: 70%;
+  background: linear-gradient(175deg, #fff 20%, #f7fafb 52%, #e0edf0);
+  transform: rotate(-5deg);
+}
+
+.appearance-window-preview .christmas-snowdrifts { height: 19%; }
+
+@media (max-width: 600px) {
+  .workspace-background .christmas-garland[data-parcel] .christmas-garland-strand:last-child { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .christmas-snow { display: none; }
 }
 
 @media (forced-colors: active) {
-  .christmas-garland { display: none; }
+  .christmas-garland, .christmas-snowdrifts { display: none; }
 }
 
 .seo-shell:has(.workspace-background) > :is(.seo-header, .seo-content, .seo-footer):where(:not([data-local-timer])) {

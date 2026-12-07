@@ -45,6 +45,10 @@
     --aurora-background: var(--workspace-dark-wash), url('/backgrounds/images/christmas-night.webp');
   }
 
+  :root[data-background="christmas-gift-wrap"] {
+    --aurora-background: url('/backgrounds/images/christmas-gift-wrap.webp');
+  }
+
   /* Only paint the ordinary background; photo/video scenery stays visible. */
   html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"], [data-background="deep-survey"]) body:not(:has(.workspace-background, .product-scenery)) :is(.garden-page, .journal-shell:has(.my-projects)),
   html:not([data-background="grid"], [data-background="grid-night"], [data-background="studio"], [data-background="brutalism"], [data-background="win95"], [data-background="deep-survey"]) body:not(:has(.workspace-background, .product-scenery)) {
