@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { recordFocusAchievements } from '@/lib/journal/stats'
 import { flushTogglExports } from '@/lib/toggl'
 import { prisma } from '@/lib/db'
+import { notifyChatRemoval } from '@/lib/chatRemoval'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { SessionStatus, SessionType } from '@/types'
@@ -17,25 +18,6 @@ export const dynamic = 'force-dynamic'
 
 const SESSION_TYPES = new Set(Object.values(SessionType))
 const SESSION_STATUSES = new Set(Object.values(SessionStatus))
-
-const getSocketServerUrl = () =>
-  process.env.NEXT_PUBLIC_SOCKET_URL ||
-  'http://localhost:4000'
-
-const notifyChatRemoval = async (messageIds: string[]) => {
-  if (!messageIds.length) return
-
-  try {
-    const endpoint = new URL('/chat/remove', getSocketServerUrl())
-    await fetch(endpoint.toString(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids: messageIds })
-    })
-  } catch (error) {
-    console.error('Failed to notify chat removal', error)
-  }
-}
 
 // PUT /api/sessions/[id] - Update session (supports anonymous users)
 export async function PUT(

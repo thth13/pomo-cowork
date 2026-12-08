@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { getAuthorizedAdmin } from '@/lib/adminRequest'
+import { adminChatMessagesWhere } from '@/lib/adminChat'
 import { kyivDate, shiftCalendarDate } from '@/lib/conversionPeriod'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
 
@@ -110,17 +111,7 @@ export async function POST(request: NextRequest) {
       })), total, page)
     }
     if (body.kind === 'chat') {
-      const where: Prisma.ChatMessageWhereInput = {
-        type: 'message',
-        OR: [
-          { roomId: null },
-          { room: { OR: [
-            { privacy: 'PUBLIC' },
-            { ownerId: admin.id },
-            { members: { some: { userId: admin.id } } },
-          ] } },
-        ],
-      }
+      const where = adminChatMessagesWhere(admin.id)
       const { rows, total, page } = await prisma.$transaction(async tx => {
         const total = await tx.chatMessage.count({ where })
         const { page, skip, take } = paging(total)

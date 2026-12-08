@@ -32,6 +32,18 @@ function ReplyQuote({ message }: { message: ChatReply }) {
 }
 
 type DisplayMessage = ChatMessage & { unsaved?: boolean }
+type HistoryCursor = Pick<ChatMessage, 'id' | 'timestamp'>
+
+function oldestCursor(items: ChatMessage[]): HistoryCursor | null {
+  const oldest = items[0]
+  return oldest ? { id: oldest.id, timestamp: oldest.timestamp } : null
+}
+
+function withoutDeletedMessages(messages: DisplayMessage[], deletedIds: ReadonlySet<string>) {
+  return messages.filter(message => !deletedIds.has(message.id)).map(message =>
+    message.replyTo && deletedIds.has(message.replyTo.id) ? { ...message, replyTo: null } : message
+  )
+}
 
 interface TypingState {
   username: string
@@ -76,6 +88,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   } = useSocket()
 
   const [messages, setMessages] = useState<DisplayMessage[]>([])
+  const deletedMessageIds = useRef(new Set<string>())
   const [{ text: input, replyTo }, setDraft] = useState<{ text: string; replyTo: ChatReply | null }>({ text: '', replyTo: null })
   const [replyError, setReplyError] = useState(false)
   const sendingRef = useRef(false)
@@ -141,7 +154,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [matchedHeight, setMatchedHeight] = useState<number | undefined>(undefined)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const [oldestMessageId, setOldestMessageId] = useState<string | null>(null)
+  const [historyCursor, setHistoryCursor] = useState<HistoryCursor | null>(null)
   const currentRoomIdRef = useRef<string | null>(currentRoomId ?? null)
 
   useEffect(() => {
@@ -226,14 +239,18 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
           return
         }
       }
-      setMessages(prev => prev.some(item => item.id === message.id)
+      const [visibleMessage] = withoutDeletedMessages([message], deletedMessageIds.current)
+      if (!visibleMessage) return
+      setMessages(prev => prev.some(item => item.id === visibleMessage.id)
         ? prev
-        : [...prev.slice(-99), message].sort((a, b) => a.timestamp - b.timestamp))
+        : [...prev.slice(-99), visibleMessage].sort((a, b) => a.timestamp - b.timestamp))
       scrollToBottomSmooth()
     }
 
     const handleRemove = (messageId: string) => {
-      setMessages((prev) => prev.filter((msg) => msg.id !== messageId))
+      deletedMessageIds.current.add(messageId)
+      setMessages(prev => withoutDeletedMessages(prev, deletedMessageIds.current))
+      setDraft(current => current.replyTo?.id === messageId ? { ...current, replyTo: null } : current)
     }
 
     const handleTyping = (payload: { username: string; isTyping: boolean; roomId?: string | null }) => {
@@ -271,17 +288,17 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     setTyping(null)
     setMessages([])
     setHasMore(true)
-    setOldestMessageId(null)
+    setHistoryCursor(null)
 
     const roomQuery = currentRoomId ? `&roomId=${encodeURIComponent(currentRoomId)}` : ''
     fetch(`/api/chat/messages?take=20&mode=${mode}${roomQuery}`, { signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} })
       .then((r) => r.ok ? r.json() : null)
-      .then((data: { items: ChatMessage[]; hasMore: boolean; nextCursor: string | null } | null) => {
+      .then((data: { items: ChatMessage[]; hasMore: boolean } | null) => {
         if (controller.signal.aborted) return
         if (data?.items) {
-          setMessages(data.items)
+          setMessages(withoutDeletedMessages(data.items, deletedMessageIds.current))
           setHasMore(data.hasMore)
-          setOldestMessageId(data.nextCursor)
+          setHistoryCursor(oldestCursor(data.items))
           setLoading(false)
           scrollToBottom()
         } else {
@@ -311,16 +328,17 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   }
 
   const loadMoreMessages = useCallback(async () => {
-    if (!hasMore || loadingMore || !oldestMessageId) return
+    if (!hasMore || loadingMore || !historyCursor) return
 
     setLoadingMore(true)
     
     try {
       const roomQuery = currentRoomId ? `&roomId=${encodeURIComponent(currentRoomId)}` : ''
-      const response = await fetch(`/api/chat/messages?take=20&mode=${mode}&cursor=${oldestMessageId}${roomQuery}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      const cursorQuery = `&cursor=${encodeURIComponent(historyCursor.id)}&cursorTimestamp=${historyCursor.timestamp}`
+      const response = await fetch(`/api/chat/messages?take=20&mode=${mode}${cursorQuery}${roomQuery}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       if (!response.ok) throw new Error('Failed to load messages')
       
-      const data: { items: ChatMessage[]; hasMore: boolean; nextCursor: string | null } = await response.json()
+      const data: { items: ChatMessage[]; hasMore: boolean } = await response.json()
       
       if (currentRoomIdRef.current !== currentRoomId) return
 
@@ -332,9 +350,10 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
       const oldScrollTop = scrollContainer.scrollTop
       
       // Добавляем старые сообщения в начало
-      setMessages(prev => [...data.items, ...prev])
+      const olderMessages = withoutDeletedMessages(data.items, deletedMessageIds.current)
+      setMessages(prev => [...olderMessages, ...prev])
       setHasMore(data.hasMore)
-      setOldestMessageId(data.nextCursor)
+      setHistoryCursor(oldestCursor(data.items))
       
       // Восстанавливаем позицию скролла после добавления новых сообщений
       requestAnimationFrame(() => {
@@ -348,7 +367,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     } finally {
       setLoadingMore(false)
     }
-  }, [hasMore, loadingMore, oldestMessageId, currentRoomId, token, mode])
+  }, [hasMore, loadingMore, historyCursor, currentRoomId, token, mode])
 
   // Обработчик скролла для определения когда загружать старые сообщения
   useEffect(() => {
@@ -364,7 +383,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
     scrollContainer.addEventListener('scroll', handleScroll)
     return () => scrollContainer.removeEventListener('scroll', handleScroll)
-  }, [hasMore, loadingMore, loadMoreMessages, oldestMessageId])
+  }, [hasMore, loadingMore, loadMoreMessages])
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -398,7 +417,8 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
     const restoreDraft = (parentUnavailable = false) => {
       setMessages(prev => prev.filter(m => m.id !== optimisticMessage.id))
       if (currentRoomIdRef.current !== (currentRoomId ?? null) || useAuthStore.getState().user?.id !== user?.id) return
-      setDraft(current => current.text || current.replyTo ? current : { text, replyTo: parentUnavailable ? null : replyTo })
+      const restoredReply = parentUnavailable || (replyTo && deletedMessageIds.current.has(replyTo.id)) ? null : replyTo
+      setDraft(current => current.text || current.replyTo ? current : { text, replyTo: restoredReply })
       if (parentUnavailable) setReplyError(true)
     }
     try {
@@ -423,11 +443,11 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
         const savedMessage = await response.json() as ChatMessage
         window.dispatchEvent(new CustomEvent('pomo:chat-saved', { detail: savedMessage }))
         // Replace optimistic message with real one
-        setMessages(prev => prev.map(m =>
+        setMessages(prev => withoutDeletedMessages(prev.map(m =>
           m.id === optimisticMessage.id
             ? { ...savedMessage, avatarUrl: savedMessage.avatarUrl ?? user?.avatarUrl }
             : m
-        ))
+        ), deletedMessageIds.current))
         // Send via socket for other users
         sendChatMessage({
           savedMessageId: savedMessage.id,

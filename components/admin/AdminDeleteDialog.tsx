@@ -7,7 +7,7 @@ const buttonClass = 'community-button cursor-pointer focus-visible:outline focus
 
 export default function AdminDeleteDialog({ endpoint, subject, title, description, children, token, onClose, onDeleted }: {
   endpoint: string
-  subject: 'visit' | 'anonymous user'
+  subject: 'visit' | 'anonymous user' | 'chat message'
   title: string
   description: string
   children: ReactNode
@@ -44,6 +44,7 @@ export default function AdminDeleteDialog({ endpoint, subject, title, descriptio
       if (!response.ok) {
         setError(response.status === 401 ? `Sign in again to delete this ${subject}.`
           : response.status === 403 ? `Only administrators can delete this ${subject}.`
+          : response.status === 404 && subject === 'chat message' ? 'This chat message is no longer available. Close this dialog and refresh the list.'
           : response.status === 409 ? 'This account is now registered and cannot be deleted here.'
           : `Could not delete this ${subject}. Please retry.`)
         return

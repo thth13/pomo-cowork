@@ -14,6 +14,11 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const messageId = searchParams.get('messageId')
   const cursor = searchParams.get('cursor')
+  const cursorTimestamp = searchParams.get('cursorTimestamp')
+  const cursorDate = cursor && cursorTimestamp ? new Date(Number(cursorTimestamp)) : null
+  if (cursorDate && Number.isNaN(cursorDate.getTime())) {
+    return NextResponse.json({ error: 'Invalid cursor timestamp' }, { status: 400 })
+  }
   const take = Number(searchParams.get('take') || PAGE_SIZE)
   const roomIdParam = searchParams.get('roomId')
   const mode = searchParams.get('mode')
@@ -54,13 +59,18 @@ export async function GET(request: Request) {
       ...(messageId ? { id: messageId } : {}),
       roomId: normalizedRoomId,
       ...(mode === 'messages' ? { type: 'message' } : mode === 'activities' ? { type: 'system', actionType: { in: ['work_start', 'time_tracking_start'] } } : {}),
+      // A timestamp and ID remain a usable cursor after the message is removed.
+      ...(cursor && cursorDate ? { OR: [
+        { createdAt: { lt: cursorDate } },
+        { createdAt: cursorDate, id: { lt: cursor } },
+      ] } : {}),
     },
     take: take + 1, // Берем на 1 больше чтобы узнать есть ли еще сообщения
-    ...(cursor ? { 
+    ...(cursor && !cursorDate ? {
       skip: 1, 
       cursor: { id: cursor } 
     } : {}),
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: {
       id: true,
       userId: true,

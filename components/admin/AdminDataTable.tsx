@@ -63,6 +63,8 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const token = useAuthStore(state => state.token)
   const [selectedVisit, setSelectedVisit] = useState<VisitorRow | null>(null)
   const [selectedUser, setSelectedUser] = useState<UserRow | null>(null)
+  const [selectedMessage, setSelectedMessage] = useState<ChatRow | null>(null)
+  const [messageDeleted, setMessageDeleted] = useState(false)
   const [userDeleted, setUserDeleted] = useState(false)
   const [deleted, setDeleted] = useState(false)
   const refreshButton = useRef<HTMLButtonElement>(null)
@@ -76,7 +78,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   }, [data])
   const headingTotal = kind === 'notes' ? data?.totalNotes : data?.total
   const headers = {
-    chat: ['Author', 'Chat', 'Message', 'Sent · Kyiv'],
+    chat: ['Author', 'Chat', 'Message', 'Sent · Kyiv', 'Manage'],
     notes: ['User', 'Saved notes'],
     visitors: ['IP address', 'Country', 'Browser / OS', 'Device', 'Landing page', 'Referrer', 'Visited · Kyiv', 'Details', 'Manage'],
     wall: ['Profile wall', 'Message', 'Created · Kyiv'],
@@ -87,6 +89,8 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   useEffect(() => {
     setSelectedVisit(null)
     setSelectedUser(null)
+    setSelectedMessage(null)
+    setMessageDeleted(false)
     setUserDeleted(false)
     setDeleted(false)
     focusAfterDelete.current = false
@@ -123,6 +127,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
     {error && <p role="alert" className="admin-data-error">{error}</p>}
     {kind === 'visitors' && <div role="status" className="admin-visit-feedback">{deleted ? 'Visit deleted.' : ''}</div>}
     {kind === 'directory' && <div role="status" className="admin-visit-feedback">{userDeleted ? 'Anonymous user deleted.' : ''}</div>}
+    {kind === 'chat' && <div role="status" className="admin-visit-feedback">{messageDeleted ? 'Chat message deleted.' : ''}</div>}
     <div className="admin-data-frame" aria-busy={loading}>
       {loading ? <p className="admin-data-state" role="status">Loading {titles[kind].toLowerCase()}…</p> : data ? <>
         <div className="admin-table-scroll" tabIndex={0} role="region" aria-label={`${titles[kind]} table`}>
@@ -141,6 +146,9 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
                 <td>{row.room?.name ?? 'General chat'}</td>
                 <td className="admin-message-cell">{row.text}</td>
                 <td>{date(row.createdAt)}</td>
+                <td><button type="button" className="community-button admin-visit-delete"
+                  aria-label={`Delete chat message by ${row.username}`}
+                  onClick={() => { setMessageDeleted(false); setSelectedMessage(row) }}>Delete</button></td>
               </tr>
               if ('message' in row) return <tr key={row.id}><td><div className="admin-wall-participants"><Link href={userProfileHref(row.author)}>{row.author.username}</Link><span aria-hidden="true">→</span><span className="sr-only">to</span><Link href={userProfileHref(row.profileUser)}>{row.profileUser.username}</Link></div></td><td className="admin-message-cell">{row.message}</td><td>{date(row.createdAt)}</td></tr>
               if ('title' in row) return <tr key={row.id}><td className="admin-message-cell">{row.title}</td><td>{person(row.user)}</td><td><span className={`admin-status ${row.archived ? 'admin-status-archived' : 'admin-status-active'}`}>{row.archived ? 'Archived' : 'Active'}</span></td><td>{row.startDate}</td><td>{row._count.completions}</td><td>{date(row.createdAt)}</td></tr>
@@ -167,6 +175,19 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
         </div>
       </div>
     </section>}
+    {selectedMessage && <AdminDeleteDialog key={`${token}:${selectedMessage.id}`} token={token}
+      endpoint={`/api/admin/chat/messages?id=${encodeURIComponent(selectedMessage.id)}`}
+      subject="chat message" title="Delete chat message?"
+      description="This message will be permanently removed from the chat."
+      onClose={() => setSelectedMessage(null)} onDeleted={() => {
+        setSelectedMessage(null)
+        setMessageDeleted(true)
+        focusAfterDelete.current = true
+        refresh()
+      }}>
+      <p className="break-words text-sm text-[var(--admin-secondary)]">{selectedMessage.username} · {selectedMessage.room?.name ?? 'General chat'}</p>
+      <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm" dir="auto">{selectedMessage.text}</p>
+    </AdminDeleteDialog>}
     {selectedUser && <AdminDeleteDialog key={`${token}:${selectedUser.id}`} token={token}
       endpoint={`/api/admin/users?id=${encodeURIComponent(selectedUser.id)}`} subject="anonymous user" title="Delete anonymous user?"
       description="This anonymous account and its related data, including sessions, tasks, habits and any owned rooms, will be permanently deleted. This cannot be undone."
