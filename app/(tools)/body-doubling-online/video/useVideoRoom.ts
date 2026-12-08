@@ -58,7 +58,12 @@ export default function useVideoRoom() {
       } catch { /* The active tab can also keep its seat in memory. */ }
     }
     const endpoint = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000'
-    const client = io(endpoint.replace(/\/$/, '') + '/body-doubling', { path: '/socket', autoConnect: false })
+    const client = io(endpoint.replace(/\/$/, '') + '/body-doubling', {
+      path: '/socket',
+      transports: ['websocket', 'polling'],
+      tryAllTransports: true,
+      autoConnect: false,
+    })
     socket.current = client
     let servers: RTCIceServer[] = []
 
