@@ -1,3 +1,4 @@
+import './body-doubling.css'
 import SeoLandingPage, { getSeoMetadata } from '@/components/seo/SeoLandingPage'
 
 export const metadata = getSeoMetadata('body-doubling-online')

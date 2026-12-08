@@ -119,6 +119,14 @@ pomodo/
 - `PUT /api/settings` - Обновить настройки
 - `GET /api/stats` - Получить статистику
 
+### Видеокомнаты для body doubling
+
+Страница `/body-doubling-online/video` подключается к пространству имён `/body-doubling` через существующий `NEXT_PUBLIC_SOCKET_URL` и путь `/socket`. Обновляйте сайт и Socket.IO-сервер вместе. Камера и микрофон требуют HTTPS или localhost. Комнаты и таймеры живут в памяти одного экземпляра Socket.IO. После перезапуска сервера прежние приглашения истекают.
+
+WebRTC использует STUN для прямого соединения. Для участников за строгим NAT или корпоративным файрволом настройте TURN на Socket.IO-сервере. Переменная `VIDEO_TURN_URLS` принимает список адресов через запятую (например, `turn:relay.example.org:3478,turns:relay.example.org:443?transport=tcp`), а `VIDEO_TURN_SECRET` — общий секрет TURN REST на ретрансляторе. Сервер выдаёт участникам временные учётные данные. Через `VIDEO_STUN_URL` можно задать свой STUN вместо стандартного. Секрет хранится только на сервере.
+
+События `body_doubling.room_created`, `body_doubling.partner_joined` и `body_doubling.first_paired_round_completed` в логах сокет-сервера позволяют сравнить количество созданных комнат, пар и комнат с завершённым блоком. Имена и ссылки в эти события не входят.
+
 ## 🌐 WebSocket Events
 
 - `session-start` - Начало сессии

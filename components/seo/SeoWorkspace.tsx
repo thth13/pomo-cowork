@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AudioLines } from 'lucide-react'
 import HomeLink from '@/components/HomeLink'
@@ -23,9 +23,10 @@ import type { SeoPage } from '@/lib/seoPages'
 type Props = Pick<SeoPage, 'title' | 'defaults' | 'timerNote' | 'minimalGuide' | 'compactWorkspace' | 'workspaceTasks' | 'social' | 'socialHeading' | 'socialCopy' | 'appearance' | 'experience'> & {
   fullscreenTimerPage?: boolean
   aestheticHeading?: string
+  socialAction?: ReactNode
 }
 
-export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide = false, compactWorkspace = false, workspaceTasks = false, social, socialHeading, socialCopy, appearance, experience, fullscreenTimerPage = false, aestheticHeading }: Props) {
+export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide = false, compactWorkspace = false, workspaceTasks = false, social, socialHeading, socialCopy, socialAction, appearance, experience, fullscreenTimerPage = false, aestheticHeading }: Props) {
   const [mounted, setMounted] = useState(false)
   const isLoading = useAuthStore((state) => state.isLoading)
   const isConnected = useConnectionStore((state) => state.isConnected)
@@ -45,8 +46,8 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
   ) : <PomodoroTimer idleTitle={title} initialSettings={defaults}
     showTaskPicker={!minimalGuide} showRoomSwitch={!minimalGuide}
     keepMainTimerVisible={fullscreenTimerPage || Boolean(aestheticHeading)}
-    timerFont={aestheticHeading ? 'cormorant' : fullscreenTimerPage ? 'sans' : undefined}
-    presentation={aestheticHeading ? 'aesthetic' : minimalTimer ? 'minimal' : undefined}
+    timerFont={aestheticHeading ? 'cormorant' : fullscreenTimerPage ? 'space-grotesk' : undefined}
+    presentation={aestheticHeading ? 'aesthetic' : fullscreenTimerPage ? 'fullscreen' : minimalTimer ? 'minimal' : undefined}
     focusPresets={experience === 'deep-work' || experience === 'coding'} showProject={experience === 'coding'}
     resetLabel={language === 'es' ? 'Reiniciar' : 'Reset'} />
 
@@ -55,6 +56,25 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
     registerServiceWorker()
   }, [])
 
+  const socialPanel = !quiet && (
+    <aside className="seo-social" aria-labelledby="social-heading">
+      {!compactWorkspace && <p className="seo-eyebrow">{language === 'es' ? 'Un poco de compañía' : 'A little company'}</p>}
+      <h2 id="social-heading">{socialHeading}</h2>
+      {!compactWorkspace && <p>{socialCopy}</p>}
+      <div className="seo-presence" lang={language}>
+        {!mounted || isLoading ? (
+          <p className="seo-presence-status" role="status">{language === 'es' ? 'Cargando sesiones en vivo…' : 'Loading live sessions…'}</p>
+        ) : !isConnected ? (
+          <p className="seo-presence-status" role="status">{language === 'es' ? 'Las sesiones en vivo no están disponibles. Reconectando…' : 'Live sessions are unavailable. Reconnecting…'}</p>
+        ) : <ActiveSessions variant="page" />}
+      </div>
+      <div className="seo-social-links">
+        <Link className="seo-text-link" href="/rooms">{language === 'es' ? 'Explorar salas de estudio' : 'Explore study rooms'} <span aria-hidden="true">↗</span></Link>
+        {!compactWorkspace && <HomeLink className="seo-text-link">{language === 'es' ? 'Abrir el espacio compartido' : 'Open the shared workspace'} <span aria-hidden="true">↗</span></HomeLink>}
+      </div>
+    </aside>
+  )
+
   return (
     <div className={`seo-workspace${social ? ' seo-workspace-social' : ''}${workspaceTasks ? ' seo-workspace-with-tasks' : ''}${appearance === 'aesthetic' && !aestheticHeading ? ' seo-workspace-aesthetic' : ''}${quiet ? ' seo-workspace-intent' : ''}${experience ? ` seo-experience-${experience}` : ''}`}>
       <section className="seo-timer" id="focus-timer" aria-labelledby="timer-heading" tabIndex={-1}>
@@ -62,7 +82,7 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
         <div className="seo-timer-live" lang={language}>
           {aestheticHeading ? <AestheticTimerStage heading={aestheticHeading} sounds={<SeoSounds compact />}>
             {content}
-          </AestheticTimerStage> : quiet ? <FocusStage>
+          </AestheticTimerStage> : quiet ? <FocusStage presentation={fullscreenTimerPage ? 'fullscreen' : undefined}>
             {content}
             {experience === 'minimal' && !compactWorkspace && <p className="seo-online-count">
               {!mounted ? '—' : isConnected ? `${totalOnlineCount} ${language === 'es' ? 'en línea' : 'online'}` : (language === 'es' ? 'Reconectando…' : 'Reconnecting…')}
@@ -70,7 +90,7 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
             {sounds && <SeoSounds />}
           </FocusStage> : content}
         </div>
-        {!aestheticHeading && <p className="seo-timer-note">{timerNote}{!standalone && !compactWorkspace && (language === 'es' ? ' Una sesión ya iniciada conserva sus tiempos.' : ' An existing session keeps its timing.')}</p>}
+        {!aestheticHeading && (timerNote || (!standalone && !compactWorkspace)) && <p className="seo-timer-note">{timerNote}{!standalone && !compactWorkspace && (language === 'es' ? ' Una sesión ya iniciada conserva sus tiempos.' : ' An existing session keeps its timing.')}</p>}
         {!aestheticHeading && !standalone && !compactWorkspace && <Link className="seo-text-link" href="/settings">{language === 'es' ? 'Ajustes de sonido y notificaciones' : 'Sound and notification settings'}</Link>}
         {experience === 'coding' && <p className="seo-timer-note">Sign in to select a project. Completed project sessions appear in your <Link className="seo-text-link" href="/projects">project journal</Link>.</p>}
         {workspaceTasks && <section className="seo-workspace-tasks" aria-labelledby="study-tasks-heading" lang={language}>
@@ -81,22 +101,12 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
         </section>}
         <noscript><p>{language === 'es' ? 'Activa JavaScript para utilizar el temporizador interactivo.' : 'Enable JavaScript to run the interactive timer and see live sessions.'}</p></noscript>
       </section>
-      {!quiet && <aside className="seo-social" aria-labelledby="social-heading">
-        {!compactWorkspace && <p className="seo-eyebrow">{language === 'es' ? 'Un poco de compañía' : 'A little company'}</p>}
-        <h2 id="social-heading">{socialHeading}</h2>
-        {!compactWorkspace && <p>{socialCopy}</p>}
-        <div className="seo-presence" lang={language}>
-          {!mounted || isLoading ? (
-            <p className="seo-presence-status" role="status">{language === 'es' ? 'Cargando sesiones en vivo…' : 'Loading live sessions…'}</p>
-          ) : !isConnected ? (
-            <p className="seo-presence-status" role="status">{language === 'es' ? 'Las sesiones en vivo no están disponibles. Reconectando…' : 'Live sessions are unavailable. Reconnecting…'}</p>
-          ) : <ActiveSessions variant="page" />}
+      {socialPanel && (socialAction ? (
+        <div className="seo-social-column">
+          {socialPanel}
+          {socialAction}
         </div>
-        <div className="seo-social-links">
-          <Link className="seo-text-link" href="/rooms">{language === 'es' ? 'Explorar salas de estudio' : 'Explore study rooms'} <span aria-hidden="true">↗</span></Link>
-          {!compactWorkspace && <HomeLink className="seo-text-link">{language === 'es' ? 'Abrir el espacio compartido' : 'Open the shared workspace'} <span aria-hidden="true">↗</span></HomeLink>}
-        </div>
-      </aside>}
+      ) : socialPanel)}
     </div>
   )
 }

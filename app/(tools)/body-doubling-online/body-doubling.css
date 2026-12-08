@@ -1,0 +1,14 @@
+.seo-body-doubling .seo-hero {
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-block: clamp(20px, 4vw, 36px);
+}
+.seo-body-doubling .seo-hero h1 { font-size: clamp(27px, 4vw, 40px); }
+.seo-body-doubling .seo-guide { display: block; max-width: 720px; margin-inline: auto; padding-block: 32px; }
+.seo-body-doubling .seo-section { max-width: 720px; margin-inline: auto; padding-block: 24px; }
+.seo-body-doubling .seo-guide h2, .seo-body-doubling .seo-section > h2 { font-size: clamp(20px, 3vw, 25px); }
+.seo-doubling-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }

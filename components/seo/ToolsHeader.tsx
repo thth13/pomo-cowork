@@ -17,7 +17,7 @@ export default function ToolsHeader({ children, language }: { children: ReactNod
     : 'Pomo Cowork'
 
   return <>
-    {!aesthetic && <WorkspaceBackground />}
+    {!aesthetic && segment !== 'fullscreen-timer' && <WorkspaceBackground />}
     {!hideHeader && <header className={`seo-header${aesthetic ? ' aesthetic-site-header' : ''}`}>
       {language === 'es' ? <Link className="seo-brand" href="/es">{wordmark}</Link> : <HomeLink className="seo-brand">{wordmark}</HomeLink>}
       {children}

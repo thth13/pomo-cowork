@@ -1,3 +1,4 @@
+import { Video } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
@@ -10,6 +11,7 @@ import localStyles from './LocalStudyTimer.module.css'
 import { spanishSeoPages } from '@/lib/seoSpanishPages'
 import { seoPages } from '@/lib/seoPages'
 import { localizedSeoPaths, seoToolLabels, type SeoSlug } from '@/lib/seoRoutes'
+import { BODY_DOUBLING_VIDEO_PATH } from '@/lib/bodyDoublingPath'
 import { SITE_URL as siteUrl } from '@/lib/site'
 
 export function getSeoMetadata(slug: SeoSlug, language: 'en' | 'es' = 'en'): Metadata {
@@ -44,6 +46,8 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
   if ('practice' in page) return <PracticeLandingPage slug={slug} page={page} />
   const languagePaths = localizedSeoPaths[slug]
   const url = `${siteUrl}${languagePaths?.[language] ?? `/${slug}`}`
+  const bodyDoubling = slug === 'body-doubling-online'
+  const groupStudy = slug === 'group-study-timer'
   const fullscreenTimerPage = slug === 'fullscreen-timer'
   const aestheticTimerPage = slug === 'aesthetic-timer'
   const timerFirst = fullscreenTimerPage || aestheticTimerPage
@@ -55,12 +59,18 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
       title={page.title}
       defaults={page.defaults}
       timerNote={page.timerNote}
-      minimalGuide={page.minimalGuide}
+      minimalGuide={page.minimalGuide && !bodyDoubling}
       compactWorkspace={page.compactWorkspace}
       workspaceTasks={page.workspaceTasks}
       social={page.social}
       socialHeading={page.socialHeading}
       socialCopy={page.socialCopy}
+      socialAction={groupStudy ? (
+        <a className="seo-button seo-video-start" href={BODY_DOUBLING_VIDEO_PATH}>
+          <Video size={19} aria-hidden="true" />
+          {language === 'es' ? 'Crear una sala con sesión de vídeo' : 'Create room with video session'}
+        </a>
+      ) : undefined}
       appearance={page.appearance}
       experience={page.experience}
       fullscreenTimerPage={fullscreenTimerPage}
@@ -68,7 +78,7 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
     />
   )
   return (
-    <main id="seo-content" data-local-timer={page.localTimer} className={`seo-content${fullscreenTimerPage ? ' seo-content-fullscreen-timer' : ''}${aestheticTimerPage ? ' seo-content-aesthetic-timer' : ''}${page.minimalGuide ? ' seo-content-minimal-guide' : ''}${page.appearance === 'aesthetic' ? ' seo-content-aesthetic' : ''}${page.localTimer ? ` ${localStyles.page} ${localStyles[page.localTimer]}` : ''}`}>
+    <main id="seo-content" data-local-timer={page.localTimer} className={`seo-content${bodyDoubling ? ' seo-body-doubling' : ''}${fullscreenTimerPage ? ' seo-content-fullscreen-timer' : ''}${aestheticTimerPage ? ' seo-content-aesthetic-timer' : ''}${page.minimalGuide && !bodyDoubling ? ' seo-content-minimal-guide' : ''}${page.appearance === 'aesthetic' ? ' seo-content-aesthetic' : ''}${page.localTimer ? ` ${localStyles.page} ${localStyles[page.localTimer]}` : ''}`}>
       <JsonLd data={{
         '@context': 'https://schema.org',
         '@graph': [
@@ -102,7 +112,11 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
         </nav>}
         {!page.compactWorkspace && !timerFirst && <p className="seo-eyebrow">Pomo Cowork · {language === 'es' ? page.social ? 'Tiempo en compañía' : 'Una tarea a la vez' : page.social ? 'Time together' : 'Make time for one thing'}</p>}
         {!aestheticTimerPage && <h1>{page.heading}</h1>}
-        <p className="seo-intro">{page.intro}</p>
+        {page.intro && <p className="seo-intro">{page.intro}</p>}
+        {bodyDoubling && <div className="seo-doubling-actions">
+          <a className="seo-button seo-video-start" href={BODY_DOUBLING_VIDEO_PATH}><Video size={19} aria-hidden="true" />Start a video session with friends</a>
+          <Link className="seo-text-link" href="/rooms?create=1">Create your own room</Link>
+        </div>}
         {!page.compactWorkspace && !timerFirst && <div className="seo-hero-actions">
           <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">↓</span></a>
           {page.social && !page.compactWorkspace && <Link className="seo-text-link" href="/rooms">{language === 'es' ? 'Encuentra una sala para tu grupo' : 'Find a room for your group'}</Link>}

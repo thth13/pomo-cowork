@@ -6,7 +6,7 @@ import { useI18n } from '@/components/I18nProvider'
 
 interface FocusStageProps {
   children: ReactNode
-  presentation?: 'aesthetic'
+  presentation?: 'aesthetic' | 'fullscreen'
   backdrop?: ReactNode
   toolbarControls?: ReactNode
 }
@@ -84,7 +84,7 @@ export default function FocusStage({ children, presentation, backdrop, toolbarCo
     {toolbarControls}
     <button ref={trigger} type="button" className="seo-button" aria-pressed={expanded} onClick={toggle}
       aria-label={aesthetic ? fullscreenLabel : undefined} title={aesthetic ? fullscreenLabel : undefined}>
-      {aesthetic ? <><FullscreenIcon size={17} strokeWidth={1.65} aria-hidden="true" /><span>{fullscreenLabel}</span></> : fullscreenLabel}
+      {presentation ? <><FullscreenIcon size={17} strokeWidth={1.65} aria-hidden="true" /><span>{fullscreenLabel}</span></> : fullscreenLabel}
     </button>
   </div>
 

@@ -55,7 +55,7 @@ export interface PomodoroTimerProps {
   onSessionComplete?: () => void
   initialSettings?: TimerSettingsForm
   resetLabel?: string
-  presentation?: 'minimal' | 'aesthetic'
+  presentation?: 'minimal' | 'aesthetic' | 'fullscreen'
   timerFont?: TimerFont
   keepMainTimerVisible?: boolean
   focusPresets?: boolean
@@ -211,7 +211,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   const pictureInPicture = useDocumentPictureInPicture()
   const minimalTimerEnabled = useFocusPreferencesStore(state => state.minimalTimer)
   const hideMainTimer = minimalTimerEnabled && !keepMainTimerVisible
-  const aestheticTimer = presentation === 'aesthetic'
+  const modesFirst = presentation === 'aesthetic' || presentation === 'fullscreen'
   const pathname = usePathname()
   const isHomePage = pathname === '/' || pathname === '/es'
   const hideRoomSwitch = useFocusPreferencesStore(state => state.hideRoomSwitch)
@@ -1528,21 +1528,21 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
         {...timerActions}
         sessionType={activeSessionType}
         onSessionTypeChange={handleSessionTypeChange}
-        modesFirst={aestheticTimer}
-        afterActions={aestheticTimer ? settingsButton : undefined}
+        modesFirst={modesFirst}
+        afterActions={modesFirst ? settingsButton : undefined}
       >
         <div className="pixel-timer-screen" ref={setPictureInPictureAnchor}
           style={{ '--timer-progress': `${Math.max(0, Math.min(100, progress))}%` } as CSSProperties}>
-          {(!aestheticTimer || isTimeTrackingSession) && <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>}
+          {(!modesFirst || isTimeTrackingSession) && <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>}
           {!presentation && <AppearanceSettings />}
-          {!aestheticTimer && settingsButton}
+          {!modesFirst && settingsButton}
           <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={getSessionTypeLabel(activeSessionType)}>
             <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
               <span className="timer-number-card">{displayedMinutes}</span>:<span className="timer-number-card">{displayedSeconds}</span>
             </span>
           </div>
           {!isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
-            {!aestheticTimer && Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
+            {!modesFirst && Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
           </div>}
         </div>
 

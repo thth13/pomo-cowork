@@ -60,14 +60,23 @@ export default function RoomsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
-  const openPaywallOrRegister = () => {
-    if (!isAuthenticated || user?.isAnonymous) {
+  const openCreateRoom = useCallback(() => {
+    if (isProMember) {
+      setError(null)
+      setIsCreateModalOpen(true)
+    } else if (!isAuthenticated || user?.isAnonymous) {
       setIsAuthModalOpen(true)
-      return
+    } else {
+      setIsPaywallOpen(true)
     }
+  }, [isProMember, isAuthenticated, user?.isAnonymous])
 
-    setIsPaywallOpen(true)
-  }
+  const handledCreateLink = useRef(false)
+  useEffect(() => {
+    if (authLoading || handledCreateLink.current || new URLSearchParams(window.location.search).get('create') !== '1') return
+    handledCreateLink.current = true
+    openCreateRoom()
+  }, [authLoading, openCreateRoom])
 
   const loadRooms = useCallback(async (signal?: AbortSignal) => {
     setLoading(true)
@@ -215,11 +224,7 @@ export default function RoomsPage() {
       <main className="community-layout personal-page-frame">
         <PersonalNavigation />
         <div className="community-actions rooms-actions">
-          <button type="button" className="community-button community-button-primary" onClick={() => {
-            if (!isProMember) { openPaywallOrRegister(); return }
-            setError(null)
-            setIsCreateModalOpen(true)
-          }}>
+          <button type="button" className="community-button community-button-primary" onClick={openCreateRoom}>
             {isProMember ? <Plus size={16} aria-hidden="true" /> : <Lock size={15} aria-hidden="true" />}
             {copy.createRoom}{!isProMember && <span className="community-badge">PRO</span>}
           </button>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { hasStartedTimerBefore } from '@/lib/timerOnboarding'
+// import { BODY_DOUBLING_VIDEO_PATH } from '@/lib/bodyDoublingPath'
 import ToolPanelPositionPicker from '@/components/ToolPanelPositionPicker'
 import CommunityDialog from '@/components/CommunityDialog'
 import { useToolPanelVisibility, useToolVisibility, type ToolPanelPosition } from '@/hooks/useToolVisibility'
@@ -32,6 +33,7 @@ import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
 import { EyeOff, SlidersHorizontal, Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+// import { Video } from 'lucide-react'
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
 import WorkspaceWindow from '@/components/WorkspaceWindow'
@@ -542,6 +544,10 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
               </div>
               <div ref={workingContentRef} id="workspace-working-content" className="working-sidebar-content">
                 <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />
+                {/* {!workingCollapsed && <a href={BODY_DOUBLING_VIDEO_PATH} className="working-video-link" data-no-translate>
+                  <Video size={16} strokeWidth={1.5} aria-hidden="true" />
+                  {copy.openVideoRoom}
+                </a>} */}
                 {!workingCollapsed && <LatestChatPreview onOpen={() => {
                   setOpenPanels(current => current.includes('chat') ? current : [...current, 'chat'])
                   bringToFront('chat')

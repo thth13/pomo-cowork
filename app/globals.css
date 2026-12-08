@@ -5819,9 +5819,33 @@ html[data-mini-timer] body {
   }
 }
 
-.working-sidebar-content:has(> .working-chat-preview) {
+.working-sidebar-content:has(> .working-chat-preview, > .working-video-link) {
   display: flex;
   flex-direction: column;
+}
+
+.working-video-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--scene-secondary, var(--pixel-muted));
+  font-size: 0.8125rem;
+}
+
+.working-video-link:hover,
+.working-video-link:focus-visible {
+  color: var(--scene-primary, var(--pixel-ink));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.working-video-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .working-sidebar:has(.working-chat-preview) {

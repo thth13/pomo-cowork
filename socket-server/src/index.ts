@@ -1,4 +1,5 @@
 import dotenv from 'dotenv'
+import { registerBodyDoubling } from './bodyDoubling'
 import express from 'express'
 import type { Server } from 'http'
 import http from 'http'
@@ -63,6 +64,8 @@ const io = new IOServer(server, {
     credentials: true
   }
 })
+
+registerBodyDoubling(io)
 
 const sessions = new Map<string, PomodoroSession>()
 // Activity survives disconnects without keeping the timer in the online list.
