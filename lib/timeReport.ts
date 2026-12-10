@@ -43,7 +43,7 @@ interface ProjectGroup extends TimeGroup { color: string | null; tasks: Map<stri
 export function summarizeReport(entries: TimeReportEntry[], range: ReportRange, selectedProject: string) {
   const days = differenceInCalendarDays(range.to, range.from) + 1
   const interval = { start: range.from, end: range.to }
-  const unit = days <= 31 ? 'day' : days <= 120 ? 'week' : days <= 730 ? 'month' : 'year'
+  const unit: 'day' | 'week' | 'month' | 'year' = days <= 31 ? 'day' : days <= 120 ? 'week' : days <= 730 ? 'month' : 'year'
   const dates = unit === 'day' ? eachDayOfInterval(interval) : unit === 'week' ? eachWeekOfInterval(interval, monday)
     : unit === 'month' ? eachMonthOfInterval(interval) : eachYearOfInterval(interval)
   const bars = dates.map(date => ({ date, minutes: 0 }))
