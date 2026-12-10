@@ -6,8 +6,9 @@
 
 .week {
   padding: 16px 18px 12px;
-  border-bottom: 1px solid var(--rule);
 }
+.panel .week { border-bottom: 1px solid var(--rule); }
+.week .notice { padding: 0; }
 
 .heading {
   display: flex;
@@ -57,6 +58,26 @@
 .chart li:is(:hover, :focus-visible) .bar { box-shadow: inset 0 0 0 24px rgb(255 255 255 / 18%); }
 .chart li:is(:hover, :focus-visible) .tooltip { display: block; }
 .chart li:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: 1px; }
+
+.fullStatistics {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pixel-growth) 24%, var(--pixel-paper));
+  color: var(--pixel-ink);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.fullStatistics:hover { background: color-mix(in srgb, var(--pixel-growth) 32%, var(--pixel-paper)); }
+.fullStatistics:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: 2px; }
+.fullStatistics svg { color: var(--pixel-growth); }
+.fullStatistics span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .history {
   container-type: inline-size;
@@ -113,6 +134,7 @@
 .notice button { margin-top: 8px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (forced-colors: active) {
+  .fullStatistics { border: 1px solid LinkText; }
   .bar { background: CanvasText; forced-color-adjust: none; }
   .tooltip { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }

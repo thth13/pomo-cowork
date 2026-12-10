@@ -614,11 +614,9 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
           Retain visited bodies so closing a window preserves drafts. */}
       {panels.map(({ id, title }) => workspaceLoading && id !== 'about' ? null : (
         <WorkspaceWindow key={id} id={`workspace-${id}`} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)}
-          headerAction={id === 'tasks' || id === 'stats' ? (
-            <Link href={id === 'tasks' ? '/projects' : '/statistics'} prefetch={false} className="workspace-window-header-link">
-              <span>{id === 'tasks'
-                ? (language === 'es' ? 'Gestionar proyectos' : 'Manage projects')
-                : (language === 'es' ? 'Ver estadísticas' : 'Full statistics')}</span>
+          headerAction={id === 'tasks' ? (
+            <Link href="/projects" prefetch={false} className="workspace-window-header-link">
+              <span>{language === 'es' ? 'Gestionar proyectos' : 'Manage projects'}</span>
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
           ) : undefined}>

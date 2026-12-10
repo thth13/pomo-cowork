@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import useSWR from 'swr'
 import { addDays, subDays } from 'date-fns'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, TrendingUp } from 'lucide-react'
 import DailyStoryButton from './DailyStoryButton'
 import { useStatisticsCopy } from '@/components/statistics/shared'
 import { useI18n } from '@/components/I18nProvider'
@@ -23,8 +24,8 @@ interface HistorySession {
 }
 
 const labels = {
-  en: { period: 'Last 7 days', recent: 'Recent days', yesterday: 'Yesterday', focus: 'Focus', empty: 'No sessions in the last 7 days.', guest: 'Create an account to see your focus history.' },
-  es: { period: 'Últimos 7 días', recent: 'Días recientes', yesterday: 'Ayer', focus: 'Enfoque', empty: 'No hay sesiones en los últimos 7 días.', guest: 'Crea una cuenta para ver tu historial de enfoque.' },
+  en: { period: 'Last 7 days', recent: 'Recent days', yesterday: 'Yesterday', focus: 'Focus', empty: 'No sessions in the last 7 days.', guest: 'Create an account to see your focus history.', fullStatistics: 'View full statistics' },
+  es: { period: 'Últimos 7 días', recent: 'Días recientes', yesterday: 'Ayer', focus: 'Enfoque', empty: 'No hay sesiones en los últimos 7 días.', guest: 'Crea una cuenta para ver tu historial de enfoque.', fullStatistics: 'Ver todas las estadísticas' },
 }
 
 const isFocus = (type: string) => type === 'WORK' || type === 'TIME_TRACKING'
@@ -81,16 +82,28 @@ export default function WorkspaceStats() {
     }
   }, [today, data])
 
-  if (!token) return <div className={styles.notice} data-no-translate>
-    <p>{text.guest}</p>
-    <button onClick={() => window.dispatchEvent(new Event('pomo:open-registration'))}>{gardenCopy[language].guestSignup.action}</button>
+  const fullStatisticsLink = <Link href="/statistics" prefetch={false} className={styles.fullStatistics} data-no-translate>
+    <TrendingUp size={16} aria-hidden="true" />
+    <span>{text.fullStatistics}</span>
+    <ChevronRight size={14} aria-hidden="true" />
+  </Link>
+
+  if (!token) return <div className={styles.week} data-no-translate>
+    <div className={styles.notice}>
+      <p>{text.guest}</p>
+      <button onClick={() => window.dispatchEvent(new Event('pomo:open-registration'))}>{gardenCopy[language].guestSignup.action}</button>
+    </div>
+    {fullStatisticsLink}
   </div>
 
   const failure = error ? <div className={styles.notice} role="status">
     <p>{data ? copy.refreshingError : copy.error}</p>
     <button onClick={() => void mutate()}>{copy.retry}</button>
   </div> : null
-  if (!data) return failure ?? <p className={styles.notice} role="status">{copy.loading}</p>
+  if (!data) return <div className={styles.week}>
+    {failure ?? <p className={styles.notice} role="status">{copy.loading}</p>}
+    {fullStatisticsLink}
+  </div>
 
   const total = week.reduce((sum, day) => sum + day.minutes, 0)
   const peak = Math.max(1, ...week.map(day => day.minutes))
@@ -121,6 +134,7 @@ export default function WorkspaceStats() {
           <span aria-hidden="true">{date(day.key, { weekday: 'short' })}</span>
         </li>)}
       </ul>
+      {fullStatisticsLink}
     </section>
     <section className={styles.history} aria-label={text.recent}>
       <h2>{text.recent}</h2>
