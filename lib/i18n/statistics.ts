@@ -1,5 +1,9 @@
 export const statisticsCopy = {
   en: {
+    windowTitle: 'Focus by time of day', recentPeriod: 'Last 28 days', peakWindow: 'Peak window', selectedWindow: 'Selected window',
+    windowShare: '{duration} ({share}% of focus time) in sessions started in this window.',
+    noWindow: 'No recent sessions', noWindowBody: 'Your next focus session will appear here once it ends.',
+    latestSession: 'Latest work session', workSessions: 'Work sessions', monthlyWrapped: 'Monthly Wrapped',
     title: 'Your focus, in perspective.', eyebrow: 'My statistics', subtitle: 'Small sessions. A bigger picture.',
     navigation: 'Statistics', newView: 'New dashboard ↗', classic: 'Classic statistics', timer: 'Back to timer',
     thisWeek: 'This week', lastWeek: 'Last week', weeklyFocus: 'Focused this week', versus: 'vs last week',
@@ -29,11 +33,13 @@ export const statisticsCopy = {
     proTitle: 'Get the full picture of your focus.', proBody: 'Explore your Focus Map, personal records, daily rhythm, and more with Pro.', proAction: 'Explore Pro',
     unlockTitle: 'Unlock with Pro', unlockAction: 'Get Pro', previewLabel: 'Sample statistics', previewTasks: ['Deep work', 'Learning', 'Planning', 'Creative work'],
     updated: 'Updated', timezone: 'Your time zone', totalFocus: 'Total focused', completed: 'Completed sessions',
-    sessionOverview: 'Your work sessions', sessionOverviewCaption: 'A summary of your recorded focus sessions.', totalWorkSessions: 'Total work sessions',
-    sessionOverviewNote: 'Includes Pomodoro and time tracking. Manually stopped sessions count toward total sessions and focused time. Breaks and pauses are excluded from focused time.',
     ranks: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum', emerald: 'Emerald', diamond: 'Diamond', master: 'Master', grandmaster: 'Grandmaster', champion: 'Champion' },
   },
   es: {
+    windowTitle: 'Enfoque por hora del día', recentPeriod: 'Últimos 28 días', peakWindow: 'Franja con más enfoque', selectedWindow: 'Franja seleccionada',
+    windowShare: '{duration} ({share}% del tiempo de enfoque) en sesiones iniciadas en esta franja.',
+    noWindow: 'Sin sesiones recientes', noWindowBody: 'Tu próxima sesión de enfoque aparecerá aquí cuando termine.',
+    latestSession: 'Última sesión de trabajo', workSessions: 'Sesiones de trabajo', monthlyWrapped: 'Resumen mensual',
     title: 'Tu enfoque, en perspectiva.', eyebrow: 'Mis estadísticas', subtitle: 'Pequeñas sesiones. Una visión más amplia.',
     navigation: 'Estadísticas', newView: 'Nuevo panel ↗', classic: 'Estadísticas clásicas', timer: 'Volver al temporizador',
     thisWeek: 'Esta semana', lastWeek: 'Semana pasada', weeklyFocus: 'Enfoque esta semana', versus: 'vs. semana pasada',
@@ -63,8 +69,6 @@ export const statisticsCopy = {
     proTitle: 'Descubre la historia completa de tu enfoque.', proBody: 'Explora tu mapa de enfoque, récords personales, ritmo diario y mucho más con Pro.', proAction: 'Descubrir Pro',
     unlockTitle: 'Desbloquea con Pro', unlockAction: 'Obtener Pro', previewLabel: 'Estadísticas de ejemplo', previewTasks: ['Trabajo profundo', 'Aprendizaje', 'Planificación', 'Trabajo creativo'],
     updated: 'Actualizado', timezone: 'Tu zona horaria', totalFocus: 'Enfoque total', completed: 'Sesiones completadas',
-    sessionOverview: 'Tus sesiones de trabajo', sessionOverviewCaption: 'Un resumen de tus sesiones de enfoque registradas.', totalWorkSessions: 'Sesiones de trabajo totales',
-    sessionOverviewNote: 'Incluye Pomodoro y cronómetro. Las sesiones detenidas manualmente cuentan en el total de sesiones y el tiempo de enfoque. Los descansos y las pausas se excluyen del tiempo de enfoque.',
     ranks: { bronze: 'Bronce', silver: 'Plata', gold: 'Oro', platinum: 'Platino', emerald: 'Esmeralda', diamond: 'Diamante', master: 'Maestro', grandmaster: 'Gran maestro', champion: 'Campeón' },
   },
 } as const

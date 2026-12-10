@@ -9,7 +9,8 @@ import { PaywallModal } from '@/components/PaywallModal'
 import { useStatistics } from '@/hooks/useStatistics'
 import { ranksCopy } from '@/lib/i18n/ranks'
 import FocusHero from './FocusHero'
-import SessionOverview from './SessionOverview'
+import TimeReport from './TimeReport'
+import type { TimeReportEntry } from '@/lib/timeReport'
 import FocusHeatmap from './FocusHeatmap'
 import FocusDNA, { FocusScore } from './FocusDNA'
 import FocusMountain from './FocusMountain'
@@ -30,8 +31,14 @@ function StatisticsPreviewCard({ children, locked }: { children: ReactNode; lock
   </div>
 }
 
-function StatisticsSections({ data, details, locked = false }: { data: StatisticsData; details: StatisticsDetails; locked?: boolean }) {
+function StatisticsSections({ data, details, reportPreview }: {
+  data: StatisticsData
+  details: StatisticsDetails
+  reportPreview?: TimeReportEntry[]
+}) {
+  const locked = Boolean(reportPreview)
   return <div className="insight-sections">
+    <StatisticsPreviewCard locked={locked}><TimeReport preview={reportPreview} /></StatisticsPreviewCard>
     <StatisticsPreviewCard locked={locked}><FocusHeatmap data={data} details={details} /></StatisticsPreviewCard>
     <div className="insight-rhythm-row">
       <StatisticsPreviewCard locked={locked}><FocusScore data={data} /></StatisticsPreviewCard>
@@ -66,9 +73,8 @@ export default function StatisticsDashboard() {
       : data ? <>
         {error && <div className="insight-refresh-error" role="status">{copy.refreshingError}<button type="button" className="insight-text-link" onClick={retry}>{copy.retry}</button></div>}
         <FocusHero data={data} />
-        <SessionOverview data={data} />
         {details ? <StatisticsSections data={data} details={details} /> : preview?.details ? <div className="insight-locked-preview">
-          <StatisticsSections data={preview} details={preview.details} locked />
+          <StatisticsSections data={preview} details={preview.details} reportPreview={preview.reportEntries} />
           <div className="insight-preview-overlay">
             <section className="insight-pro insight-pro-overlay" aria-labelledby="statistics-pro-title">
               <LockKeyhole size={28} strokeWidth={1.5} aria-hidden="true" />
@@ -79,7 +85,7 @@ export default function StatisticsDashboard() {
         </div> : null}
         <footer className="insight-footer"><div><span>{copy.totalFocus}: <strong>{duration(data.summary.totalMinutes)}</strong></span><span>{copy.completed}: <strong>{number(data.summary.completedSessions)}</strong></span></div><div><span>{copy.timezone}: {data.timezone} · {copy.updated} {new Date(data.generatedAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span><button type="button" className="insight-refresh" onClick={retry} disabled={refreshing} aria-label={copy.refresh} title={copy.refresh}><RefreshCw size={15} className={refreshing ? 'insight-spinning' : ''} aria-hidden="true" /></button></div></footer>
       </> : null}
-    <div className="insight-resource-links"><Link href="/ranks" className="insight-text-link">{ranksCopy[language].link}<ArrowUpRight size={15} aria-hidden="true" /></Link><Link href="/stats" className="insight-text-link">{copy.classic}<ArrowUpRight size={15} aria-hidden="true" /></Link></div>
+    <div className="insight-resource-links"><Link href="/ranks" className="insight-text-link">{ranksCopy[language].link}<ArrowUpRight size={15} aria-hidden="true" /></Link><Link href="/journal/monthly" className="insight-text-link">{copy.monthlyWrapped}<ArrowUpRight size={15} aria-hidden="true" /></Link><Link href="/stats" className="insight-text-link">{copy.classic}<ArrowUpRight size={15} aria-hidden="true" /></Link></div>
     <AuthModal isOpen={showAuth} onClose={() => setShowAuth(false)} />
     {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
   </main>

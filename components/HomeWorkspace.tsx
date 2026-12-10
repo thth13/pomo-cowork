@@ -32,7 +32,7 @@ import { dailyGoalCopy } from '@/lib/i18n/dailyGoal'
 import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
-import { EyeOff, SlidersHorizontal, Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+import { EyeOff, SlidersHorizontal, BarChart3, Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
 // import { Video } from 'lucide-react'
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
@@ -50,7 +50,9 @@ import SiteLoader from '@/components/SiteLoader'
 
 const WorkspaceNotes = dynamic(() => import('@/components/WorkspaceNotes'), { ssr: false })
 
-type PanelId = 'chat' | 'history' | 'tasks' | 'progress' | 'about' | 'habits' | 'sounds' | 'music' | 'goal' | 'calendar' | 'notes'
+const WorkspaceStats = dynamic(() => import('@/components/WorkspaceStats'), { ssr: false })
+
+type PanelId = 'stats' | 'chat' | 'history' | 'tasks' | 'progress' | 'about' | 'habits' | 'sounds' | 'music' | 'goal' | 'calendar' | 'notes'
 const WORKING_COLLAPSED_STORAGE_KEY = 'pomo:working:collapsed:v1'
 const OPEN_PANELS_STORAGE_KEY = 'pomo:windows:open:v2'
 const WORKSPACE_TOUR_STORAGE_KEY = 'pomo:workspace:onboarding:v1'
@@ -126,7 +128,7 @@ function WorkspaceHint({ variant, icon: Icon, title, description, onTitleClick, 
 }
 
 const isPanelId = (value: unknown): value is PanelId =>
-  value === 'chat' || value === 'history' || value === 'tasks' || value === 'progress' || value === 'habits' || value === 'sounds' || value === 'music' || value === 'goal' || value === 'calendar' || value === 'notes'
+  value === 'stats' || value === 'chat' || value === 'history' || value === 'tasks' || value === 'progress' || value === 'habits' || value === 'sounds' || value === 'music' || value === 'goal' || value === 'calendar' || value === 'notes'
 
 export default function HomeWorkspace({ overview, children }: { overview: ReactNode; children?: ReactNode }) {
   const isHome = children == null
@@ -191,6 +193,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
     { id: 'calendar', title: calendarCopy[language].title, icon: CalendarDays },
     { id: 'habits', title: habitsCopy[language].title, icon: CalendarCheck },
     { id: 'goal', title: dailyGoalCopy[language].title, icon: Target },
+    { id: 'stats', title: copy.toolLabels.stats, icon: BarChart3 },
     { id: 'progress', title: t.todayContribution.yourProgress, icon: Medal },
     { id: 'sounds', title: ambientSoundsCopy[language].title, icon: Headphones },
     { id: 'music', title: language === 'es' ? 'Música' : 'Music', icon: Music2 },
@@ -610,8 +613,17 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
           Mount data panels on their first opening.
           Retain visited bodies so closing a window preserves drafts. */}
       {panels.map(({ id, title }) => workspaceLoading && id !== 'about' ? null : (
-        <WorkspaceWindow key={id} id={`workspace-${id}`} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)} headerAction={id === 'tasks' ? <Link href="/projects" prefetch={false} className="workspace-window-header-link"><span>{language === 'es' ? 'Gestionar proyectos' : 'Manage projects'}</span><ChevronRight size={14} aria-hidden="true" /></Link> : undefined}>
-          {(id === 'about' || openPanels.includes(id) || panelOrder.includes(id)) && (id === 'notes' ? <WorkspaceNotes key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} /> : id === 'calendar' ? <WorkspaceCalendar key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} isVisible={openPanels.includes(id)} /> : id === 'goal' ? <DailyGoal isVisible={openPanels.includes(id)} /> : id === 'music' ? (openPanels.includes(id) ? <FocusMusicPlayer /> : null) : id === 'sounds' ? <FocusSounds mixer={ambientMixer} /> : id === 'about' ? overview : id === 'habits' ? <Habits compact isVisible={openPanels.includes(id)} /> : id === 'tasks' ? <TaskList ref={taskListRef} isVisible={openPanels.includes(id)} /> : id === 'chat' ? <Chat isVisible={openPanels.includes('chat')} /> : id === 'progress' ? <TodayContribution isVisible={openPanels.includes(id)} /> : <WorkHistory isVisible={openPanels.includes(id)} />)}
+        <WorkspaceWindow key={id} id={`workspace-${id}`} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)}
+          headerAction={id === 'tasks' || id === 'stats' ? (
+            <Link href={id === 'tasks' ? '/projects' : '/statistics'} prefetch={false} className="workspace-window-header-link">
+              <span>{id === 'tasks'
+                ? (language === 'es' ? 'Gestionar proyectos' : 'Manage projects')
+                : (language === 'es' ? 'Ver estadísticas' : 'Full statistics')}</span>
+              <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          ) : undefined}>
+          {id === 'stats' && openPanels.includes(id) && <WorkspaceStats />}
+          {id !== 'stats' && (id === 'about' || openPanels.includes(id) || panelOrder.includes(id)) && (id === 'notes' ? <WorkspaceNotes key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} /> : id === 'calendar' ? <WorkspaceCalendar key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} isVisible={openPanels.includes(id)} /> : id === 'goal' ? <DailyGoal isVisible={openPanels.includes(id)} /> : id === 'music' ? (openPanels.includes(id) ? <FocusMusicPlayer /> : null) : id === 'sounds' ? <FocusSounds mixer={ambientMixer} /> : id === 'about' ? overview : id === 'habits' ? <Habits compact isVisible={openPanels.includes(id)} /> : id === 'tasks' ? <TaskList ref={taskListRef} isVisible={openPanels.includes(id)} /> : id === 'chat' ? <Chat isVisible={openPanels.includes('chat')} /> : id === 'progress' ? <TodayContribution isVisible={openPanels.includes(id)} /> : <WorkHistory isVisible={openPanels.includes(id)} />)}
         </WorkspaceWindow>
       ))}
     </div>

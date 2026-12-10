@@ -4,12 +4,13 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 
-export default function CommunityDialog({ open, title, description, busy = false, variant = 'default', dismissOnBackdrop = false, onClose, children }: {
+export default function CommunityDialog({ open, title, description, busy = false, variant = 'default', className = '', dismissOnBackdrop = false, onClose, children }: {
   open: boolean
   title: string
   description?: string
   busy?: boolean
   variant?: 'task-tree' | 'default' | 'timer-settings' | 'tool-visibility' | 'monthly-wrapped' | 'achievement' | 'kofi-support' | 'project-action' | 'upgrade-pro' | 'premium-grant' | 'daily-goal' | 'room-invite' | 'room-settings' | 'room-leave' | 'auth' | 'product-update'
+  className?: string
   dismissOnBackdrop?: boolean
   onClose: () => void
   children: ReactNode
@@ -33,12 +34,13 @@ export default function CommunityDialog({ open, title, description, busy = false
       if (trigger?.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [open, variant])
-  return <dialog ref={ref} className={`community-dialog${variant === 'tool-visibility' ? ' tool-visibility-dialog' : variant === 'product-update' ? ' paywall-dialog product-update-dialog' : variant === 'task-tree' ? ' task-tree-dialog' : variant === 'timer-settings' ? ' timer-settings-dialog' : variant === 'monthly-wrapped' ? ' wrapped-dialog' : variant === 'achievement' ? ' achievement-dialog' : variant === 'kofi-support' ? ' kofi-support-dialog' : variant === 'project-action' ? ' project-action-dialog' : variant === 'upgrade-pro' ? ' paywall-dialog' : variant === 'room-leave' ? ' paywall-dialog room-leave-dialog' : variant === 'room-settings' ? ' paywall-dialog room-settings-dialog' : variant === 'room-invite' ? ' paywall-dialog room-invite-dialog' : variant === 'daily-goal' ? ' paywall-dialog daily-goal-dialog' : variant === 'premium-grant' ? ' paywall-dialog premium-grant-dialog' : variant === 'auth' ? ' auth-dialog' : ''}`} aria-labelledby={headingId} aria-describedby={description ? descriptionId : undefined} lang={language} data-no-translate
+  return <dialog ref={ref} className={`community-dialog ${className}${variant === 'tool-visibility' ? ' tool-visibility-dialog' : variant === 'product-update' ? ' paywall-dialog product-update-dialog' : variant === 'task-tree' ? ' task-tree-dialog' : variant === 'timer-settings' ? ' timer-settings-dialog' : variant === 'monthly-wrapped' ? ' wrapped-dialog' : variant === 'achievement' ? ' achievement-dialog' : variant === 'kofi-support' ? ' kofi-support-dialog' : variant === 'project-action' ? ' project-action-dialog' : variant === 'upgrade-pro' ? ' paywall-dialog' : variant === 'room-leave' ? ' paywall-dialog room-leave-dialog' : variant === 'room-settings' ? ' paywall-dialog room-settings-dialog' : variant === 'room-invite' ? ' paywall-dialog room-invite-dialog' : variant === 'daily-goal' ? ' paywall-dialog daily-goal-dialog' : variant === 'premium-grant' ? ' paywall-dialog premium-grant-dialog' : variant === 'auth' ? ' auth-dialog' : ''}`} aria-labelledby={headingId} aria-describedby={description ? descriptionId : undefined} lang={language} data-no-translate
     onMouseDown={event => { backdropPress.current = event.target === event.currentTarget }}
     onClick={event => {
       if (dismissOnBackdrop && !busy && backdropPress.current && event.target === event.currentTarget) onClose()
       backdropPress.current = false
     }}
+    onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation() }}
     onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
     <header className="community-dialog-heading">
       <div>{variant === 'auth' && <p className="auth-brand">Pomo Cowork</p>}<h2 id={headingId}>{title}</h2>{description && variant !== 'project-action' && variant !== 'room-leave' && <p id={descriptionId}>{description}</p>}</div>

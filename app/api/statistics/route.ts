@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       prisma.user.findUnique({ where: { id: payload.userId }, select: { experience: true, isPro: true, proExpiresAt: true } }),
       prisma.pomodoroSession.findMany({
         where: { userId: payload.userId, status: { in: ['COMPLETED', 'CANCELLED'] }, type: { in: ['WORK', 'TIME_TRACKING', 'SHORT_BREAK', 'LONG_BREAK'] } },
-        select: { id: true, type: true, status: true, task: true, projectName: true, workProjectId: true, duration: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
+        select: { id: true, type: true, status: true, task: true, projectName: true, workProjectId: true, duration: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
         orderBy: { startedAt: 'asc' },
       }),
     ])

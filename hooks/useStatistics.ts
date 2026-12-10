@@ -1,7 +1,7 @@
 'use client'
 
-import useSWR from 'swr'
-import { useEffect } from 'react'
+import useSWR, { useSWRConfig } from 'swr'
+import { useCallback, useEffect } from 'react'
 import { useAuthStore } from '@/store/useAuthStore'
 import type { StatisticsData } from '@/lib/statistics'
 
@@ -11,6 +11,7 @@ export class StatisticsError extends Error {
 
 export function useStatistics() {
   const { token, user, isLoading: authLoading } = useAuthStore()
+  const { mutate: mutateCache } = useSWRConfig()
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   const key = !authLoading && token ? ['/api/statistics', token, timezone, user?.id] as const : null
   const { data, error, isLoading, isValidating, mutate } = useSWR<StatisticsData, StatisticsError>(key, async ([url, auth, zone]: readonly [string, string, string, string | undefined]) => {
@@ -22,10 +23,13 @@ export function useStatistics() {
       return await response.json()
     } finally { clearTimeout(timeout) }
   }, { keepPreviousData: false, revalidateOnFocus: true, refreshInterval: 60_000, shouldRetryOnError: false })
+  const refresh = useCallback(() => {
+    void mutate()
+    if (token) void mutateCache(key => Array.isArray(key) && key[0] === '/api/statistics/report' && key[1] === token)
+  }, [mutate, mutateCache, token])
   useEffect(() => {
-    const refresh = () => { void mutate() }
     window.addEventListener('session-completed', refresh)
     return () => window.removeEventListener('session-completed', refresh)
-  }, [mutate])
-  return { data: key ? data : undefined, error: key ? error : undefined, loading: authLoading || Boolean(key && isLoading), refreshing: isValidating, signedIn: Boolean(token), retry: () => { void mutate() } }
+  }, [refresh])
+  return { data: key ? data : undefined, error: key ? error : undefined, loading: authLoading || Boolean(key && isLoading), refreshing: isValidating, signedIn: Boolean(token), retry: refresh }
 }

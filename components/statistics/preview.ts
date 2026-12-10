@@ -1,7 +1,8 @@
+import type { TimeReportEntry } from '@/lib/timeReport'
 import { shiftDate, summarizeWeek, type FocusDay, type StatisticsData } from '@/lib/statistics'
 
 // Demonstration data only; never substitutes for the user's real summary.
-export function createStatisticsPreview(data: StatisticsData, tasks: readonly string[]): StatisticsData {
+export function createStatisticsPreview(data: StatisticsData, tasks: readonly string[]): StatisticsData & { reportEntries: TimeReportEntry[] } {
   const days: FocusDay[] = Array.from({ length: 365 }, (_, index) => {
     const date = shiftDate(data.today, index - 364)
     const sessions = index % 11 === 0 || index % 7 === 5 ? 0 : 2 + index % 6
@@ -21,6 +22,15 @@ export function createStatisticsPreview(data: StatisticsData, tasks: readonly st
   const shares = [45, 30, 15, 10]
   return {
     ...data,
+    reportEntries: week.flatMap((day, index) => {
+      if (!day.minutes) return []
+      const at = day.date + 'T12:00:00'
+      const first = Math.floor(day.minutes / 2)
+      return [first, day.minutes - first].map((minutes, project) => ({
+        at, minutes, projectKey: String(project), projectName: tasks[project],
+        taskKey: String(index % 2), taskName: tasks[2 + index % 2], color: project ? 'orange' : 'green',
+      }))
+    }),
     summary: {
       ...data.summary, totalMinutes, totalSessions, completedSessions: totalSessions,
       thisWeek: summarizeWeek(week), lastWeek: summarizeWeek(previousWeek),

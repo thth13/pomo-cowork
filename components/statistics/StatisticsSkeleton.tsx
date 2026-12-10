@@ -20,22 +20,23 @@ export default function StatisticsSkeleton() {
     <div className="insight-skeleton" aria-hidden="true">
       <div className="insight-hero">
         <div className="insight-hero-main">
-          <div className="insight-eyebrow"><Placeholder width={180} height={17} /><div className="insight-hero-date"><Placeholder width={140} height={17} /></div></div>
-          <div className="insight-hero-number"><Placeholder width="75%" height="1em" /></div>
-          <Placeholder width={220} height={18} />
-          <div className="insight-hero-note"><Placeholder width="85%" height={19} /></div>
-          <div className="insight-footnote"><Placeholder width={170} height={19} /></div>
+          <div className="insight-brief-heading"><Placeholder width={160} height={22} /><Placeholder width={76} /></div>
+          <div className="insight-window-readout insight-skeleton-heading"><Placeholder width={92} /><Placeholder width="66%" height={58} /><Placeholder width="84%" /></div>
+          <div className="insight-window-chart">{Array.from({ length: 8 }, (_, i) => <Placeholder key={i} height={54} />)}</div>
         </div>
-        <div className="insight-hero-progress">
-          <div className="insight-streak"><Placeholder width={26} height={26} /><Placeholder width={120} /></div>
-          <div className="insight-rank-heading"><div className="insight-skeleton-heading"><Placeholder width={75} /><Placeholder width={150} height={31} /></div></div>
-          <div className="insight-rank-values"><Placeholder width={110} height={18} /></div>
-          <Placeholder height={8} className="insight-progress" />
-          <Placeholder width={140} height={18} />
+        <div className="insight-day-brief">
+          <div className="insight-brief-heading"><Placeholder width={80} height={22} /><Placeholder width={90} /></div>
+          <div className="insight-day-metrics"><Placeholder width="68%" height={55} /></div>
+          <div className="insight-latest-session insight-skeleton-heading"><Placeholder width={110} /><Placeholder width="75%" height={22} /><Placeholder width={150} /></div>
         </div>
       </div>
 
       <div className="insight-sections">
+        <div className="insight-panel">
+          <Heading controls />
+          <Placeholder height={166} />
+          <div className="report-breakdown">{[0, 1, 2].map(row => <div key={row} className="report-row"><Placeholder width="55%" /><Placeholder /><Placeholder /></div>)}</div>
+        </div>
         <div className="insight-panel insight-map">
           <Heading controls />
           <div className="insight-map-scroll">

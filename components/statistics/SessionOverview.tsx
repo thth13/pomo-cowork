@@ -1,25 +1,28 @@
 'use client'
 
+import { ArrowUpRight, CalendarDays, History } from 'lucide-react'
 import HomeLink from '@/components/HomeLink'
-import { ArrowUpRight, Clock3, Hourglass, Layers3 } from 'lucide-react'
 import type { StatisticsData } from '@/lib/statistics'
-import { SectionHeading, useStatisticsCopy } from './shared'
+import { useStatisticsCopy } from './shared'
 
 export default function SessionOverview({ data }: { data: StatisticsData }) {
-  const { copy, duration, number } = useStatisticsCopy()
-  const { totalMinutes, totalSessions } = data.summary
-  const metrics = [
-    { label: copy.totalFocus, value: duration(totalMinutes), icon: Clock3 },
-    { label: copy.totalWorkSessions, value: number(totalSessions), icon: Layers3 },
-    { label: copy.averageSession, value: totalSessions ? duration(totalMinutes / totalSessions) : '—', icon: Hourglass },
-  ]
-
-  return <section className="insight-panel insight-session-overview" aria-label={copy.sessionOverview}>
-    <SectionHeading title={copy.sessionOverview} aside={<span className="insight-label">{copy.allTime}</span>} />
-    <dl className="insight-session-metrics">
-      {metrics.map(({ label, value, icon: Icon }) => <div key={label}><dt><Icon size={15} strokeWidth={1.5} aria-hidden="true" /><span>{label}</span></dt><dd>{value}</dd></div>)}
+  const { copy, duration, number, date, locale } = useStatisticsCopy()
+  const { today, latestSession } = data.summary
+  return <section className="insight-day-brief" aria-labelledby="focus-today-heading">
+    <header className="insight-brief-heading">
+      <h2 id="focus-today-heading"><CalendarDays size={17} aria-hidden="true" />{copy.today}</h2>
+      <span>{date(today.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+    </header>
+    <dl className="insight-day-metrics">
+      <div><dt>{copy.focusTime}</dt><dd>{duration(today.minutes)}</dd></div>
+      <div><dt>{copy.workSessions}</dt><dd>{number(today.sessions)}</dd></div>
     </dl>
-    {totalSessions ? <p className="insight-footnote">{copy.sessionOverviewNote}</p>
-      : <div className="insight-session-empty"><p>{copy.emptyBody}</p><HomeLink className="insight-text-link">{copy.start}<ArrowUpRight size={15} aria-hidden="true" /></HomeLink></div>}
+    {latestSession ? <div className="insight-latest-session">
+      <h3><History size={14} aria-hidden="true" />{copy.latestSession}</h3>
+      <strong>{latestSession.task || copy.untitled}</strong>
+      <p><time dateTime={new Date(latestSession.at).toISOString()}>{new Date(latestSession.at).toLocaleString(locale, {
+        timeZone: data.timezone, dateStyle: 'medium', timeStyle: 'short',
+      })}</time> · {duration(latestSession.minutes)}</p>
+    </div> : <HomeLink className="insight-text-link">{copy.start}<ArrowUpRight size={15} aria-hidden="true" /></HomeLink>}
   </section>
 }

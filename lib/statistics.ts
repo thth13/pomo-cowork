@@ -3,6 +3,7 @@ import { getRankProgress } from '@/lib/ranks'
 
 export interface StatisticsSession extends SessionForStats {
   id: string
+  originalStartedAt?: Date | string | null
   type: string
   status: string
   task: string
@@ -11,6 +12,7 @@ export interface StatisticsSession extends SessionForStats {
 }
 
 export interface FocusDay { date: string; minutes: number; sessions: number; completed: number }
+export const FOCUS_WINDOW_HOURS = 3
 export interface FocusWeek { minutes: number; sessions: number; completed: number; activeDays: number; average: number; score: number }
 export interface FocusProject { name: string | null; minutes: number; sessions: number; share: number; other?: boolean }
 export interface FocusRecord { kind: 'session' | 'day' | 'streak' | 'week'; value: number; date: string | null; isNew: boolean }
@@ -37,6 +39,9 @@ export interface StatisticsData {
     totalSessions: number
     completedSessions: number
     currentStreak: number
+    today: FocusDay
+    recentWindowMinutes: number[]
+    latestSession: { at: number; task: string; minutes: number } | null
     thisWeek: FocusWeek
     lastWeek: FocusWeek
     rank: ReturnType<typeof getRankProgress>
@@ -80,6 +85,9 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
   }
   const today = dateKey(now)
   const monday = weekStart(today)
+  const recentStart = shiftDate(today, -27)
+  const recentWindowMinutes = Array<number>(24 / FOCUS_WINDOW_HOURS).fill(0)
+  let latestSession: StatisticsData['summary']['latestSession'] = null
   const daily = new Map<string, FocusDay>()
   const projects = new Map<string, FocusProject>()
   const hours = Array<number>(24).fill(0)
@@ -113,6 +121,16 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     totalSessions++
     completedSessions += Number(completed)
     const hour = Math.floor(minuteOfDay(start) / 60)
+    if (key >= recentStart) {
+      const originalStart = session.originalStartedAt ? new Date(session.originalStartedAt) : start
+      if (originalStart <= now && dateKey(originalStart) >= recentStart) {
+        const startHour = Math.floor(minuteOfDay(originalStart) / 60)
+        recentWindowMinutes[Math.floor(startHour / FOCUS_WINDOW_HOURS)] += minutes
+      }
+    }
+    if (!latestSession || date.getTime() > latestSession.at) {
+      latestSession = { at: date.getTime(), task: session.task.trim() || session.projectName?.trim() || '', minutes }
+    }
     hours[hour] += minutes
     periods[hour < 6 ? 3 : hour < 12 ? 0 : hour < 18 ? 1 : 2] += minutes
     weekdays[weekday(key)] += minutes
@@ -167,7 +185,10 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
 
   return {
     source: 'sessions', generatedAt: now.toISOString(), timezone, today, weekStart: monday, access: 'pro',
-    summary: { totalMinutes, totalSessions, completedSessions, currentStreak, thisWeek: summarizeWeek(week), lastWeek: summarizeWeek(previousWeek), rank: getRankProgress(experience) },
+    summary: {
+      totalMinutes, totalSessions, completedSessions, currentStreak, today: daily.get(today) ?? emptyDay(today),
+      recentWindowMinutes, latestSession, thisWeek: summarizeWeek(week), lastWeek: summarizeWeek(previousWeek), rank: getRankProgress(experience),
+    },
     details: {
       days: Array.from({ length: 365 }, (_, i) => { const date = shiftDate(today, i - 364); return daily.get(date) ?? emptyDay(date) }),
       week, previousWeek,

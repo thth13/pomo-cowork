@@ -941,7 +941,7 @@ content in every loading, empty, error and populated state.
 `/statistics` is an additional personal route; `/stats` and its existing API stay intact.
 Navbar links to both. The new page uses the compact menu and natural document scrolling,
 with the same cream/sage surfaces, tomato accents, 3px geometry and shared theme tokens.
-Inter tabular numerals carry the large weekly total; pixel type is limited to eyebrows.
+Inter tabular numerals carry the time-of-day readout. Pixel type marks the selected window.
 The signature visualization is a soft, data-derived weekly mountain, supported by a
 contribution map and a quiet task galaxy. Circles encode task time; they are chart marks,
 not a new card or control shape. No fonts, chart packages or theme tokens are added.
@@ -955,12 +955,11 @@ blurred, slightly darkened and inert, with one sticky Pro upgrade card over the 
 preview. Each panel retains its own clipped blur. The real
 summary and footer keep their actual totals; sample data stays client-side and never
 replaces API data. Basic accounts with no sessions also receive this preview.
-Above that preview, basic accounts see `SessionOverview`: an unblurred paper panel
-with all-time focused time, work-session count and average duration.
-Three equally weighted metrics share one compact row with fine vertical dividers,
-muted icon labels and tabular Inter values, keeping emphasis on the weekly hero.
-On mobile metrics become compact rows with right-aligned values. Empty accounts see zero totals,
-an unavailable average and a timer link.
+The opening panel groups recent work sessions by their local start time across the
+last 28 calendar days. The eight selectable three-hour windows show effective focus
+minutes and share, with the busiest window selected initially. Beside it,
+`SessionOverview` shows today's focus minutes and session count, followed by the
+latest recorded work session with its date and duration. The panels stack on mobile.
 
 ## Personal timer appearance
 
