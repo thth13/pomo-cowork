@@ -1,5 +1,9 @@
 import { getEffectiveMinutes, getSessionAttributionDate, getSessionEnd, type SessionForStats } from '@/lib/sessionStats'
 import { getRankProgress } from '@/lib/ranks'
+import { shiftDate, weekday, weekStart } from '@/lib/calendar'
+import { buildFocusOverview, focusScore, peakFocusHour, type CustomOverviewData, type FocusBucket, type FocusOverviewData, type OverviewRange } from '@/lib/focusOverview'
+
+export { shiftDate } from '@/lib/calendar'
 
 export interface StatisticsSession extends SessionForStats {
   id: string
@@ -49,14 +53,12 @@ export interface StatisticsData {
   details: StatisticsDetails | null
 }
 
-// Calendar arithmetic uses UTC on date-only keys; the user's IANA zone owns attribution.
-export const shiftDate = (key: string, days: number) => {
-  const date = new Date(`${key}T12:00:00Z`)
-  date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
+type BasicStatisticsData = Omit<StatisticsData, 'access' | 'summary' | 'details'> & {
+  access: 'basic'
+  summary: Omit<StatisticsData['summary'], 'thisWeek' | 'lastWeek'>
+  details: null
 }
-const weekday = (key: string) => (new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7
-const weekStart = (key: string) => shiftDate(key, -weekday(key))
+export type DashboardStatisticsData = (StatisticsData | BasicStatisticsData) & { overview: FocusOverviewData }
 const emptyDay = (date: string): FocusDay => ({ date, minutes: 0, sessions: 0, completed: 0 })
 
 export function summarizeWeek(days: FocusDay[]): FocusWeek {
@@ -68,11 +70,14 @@ export function summarizeWeek(days: FocusDay[]): FocusWeek {
     minutes, sessions, completed, activeDays,
     average: sessions ? Math.round(minutes / sessions) : 0,
     // A transparent habit indicator, not a clinical/productivity assessment.
-    score: sessions ? Math.round(60 * activeDays / 7 + 40 * completed / sessions) : 0,
+    score: focusScore(activeDays, 7, completed, sessions),
   }
 }
 
-export function buildStatistics(sessions: StatisticsSession[], experience: number, timezone: string, now = new Date()): StatisticsData {
+export function buildStatistics(sessions: StatisticsSession[], experience: number, timezone: string, now?: Date): StatisticsData
+export function buildStatistics(sessions: StatisticsSession[], experience: number, timezone: string, now: Date, access: 'pro' | 'basic'): DashboardStatisticsData
+export function buildStatistics(sessions: StatisticsSession[], experience: number, timezone: string, now: Date, access: 'pro', range: OverviewRange): CustomOverviewData
+export function buildStatistics(sessions: StatisticsSession[], experience: number, timezone: string, now = new Date(), access?: 'pro' | 'basic', range?: OverviewRange): StatisticsData | DashboardStatisticsData | CustomOverviewData {
   const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' })
   const timeFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const dateKey = (date: Date) => {
@@ -83,12 +88,16 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     const [hour, minute] = timeFormatter.format(date).split(':').map(Number)
     return hour * 60 + minute
   }
-  const today = dateKey(now)
+  const today = range?.to ?? dateKey(now)
   const monday = weekStart(today)
   const recentStart = shiftDate(today, -27)
   const recentWindowMinutes = Array<number>(24 / FOCUS_WINDOW_HOURS).fill(0)
   let latestSession: StatisticsData['summary']['latestSession'] = null
   const daily = new Map<string, FocusDay>()
+  const hoursByDay = new Map<string, number[]>()
+  const todayHours: FocusBucket[] = Array.from({ length: 24 }, () => ({ minutes: 0, completed: 0, sessions: 0, bestMinutes: 0 }))
+  const completionsByHour = Array<number>(24).fill(0)
+  let longestToday: FocusOverviewData['longestToday'] = null
   const projects = new Map<string, FocusProject>()
   const hours = Array<number>(24).fill(0)
   const weekdays = Array<number>(7).fill(0)
@@ -112,6 +121,7 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     if (session.type !== 'WORK' && session.type !== 'TIME_TRACKING') continue
     const completed = session.status === 'COMPLETED' || session.type === 'TIME_TRACKING'
     const key = dateKey(date)
+    if (key > today) continue
     const day = daily.get(key) ?? emptyDay(key)
     day.minutes += minutes
     day.sessions++
@@ -121,16 +131,30 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     totalSessions++
     completedSessions += Number(completed)
     const hour = Math.floor(minuteOfDay(start) / 60)
-    if (key >= recentStart) {
-      const originalStart = session.originalStartedAt ? new Date(session.originalStartedAt) : start
-      if (originalStart <= now && dateKey(originalStart) >= recentStart) {
-        const startHour = Math.floor(minuteOfDay(originalStart) / 60)
-        recentWindowMinutes[Math.floor(startHour / FOCUS_WINDOW_HOURS)] += minutes
-      }
+    const originalStart = session.originalStartedAt ? new Date(session.originalStartedAt) : start
+    const startHour = originalStart.getTime() === start.getTime() ? hour : Math.floor(minuteOfDay(originalStart) / 60)
+    if (access === 'pro' || (access && key === today)) {
+      const dayHours = hoursByDay.get(key) ?? Array<number>(24).fill(0)
+      dayHours[startHour] += minutes
+      hoursByDay.set(key, dayHours)
+    }
+    if (access && key === today) {
+      const bucket = todayHours[startHour]
+      bucket.minutes += minutes
+      bucket.sessions++
+      bucket.completed += Number(completed)
+      // Count completions in the same local hour and day as the session's attribution date.
+      if (completed) completionsByHour[Math.floor(minuteOfDay(date) / 60)]++
+      bucket.bestMinutes = Math.max(bucket.bestMinutes, minutes)
+      if (!longestToday || minutes > longestToday.minutes) longestToday = { minutes, start: originalStart.toISOString() }
+    }
+    if (key >= recentStart && originalStart <= now && dateKey(originalStart) >= recentStart) {
+      recentWindowMinutes[Math.floor(startHour / FOCUS_WINDOW_HOURS)] += minutes
     }
     if (!latestSession || date.getTime() > latestSession.at) {
       latestSession = { at: date.getTime(), task: session.task.trim() || session.projectName?.trim() || '', minutes }
     }
+    if (access === 'basic' || range) continue
     hours[hour] += minutes
     periods[hour < 6 ? 3 : hour < 12 ? 0 : hour < 18 ? 1 : 2] += minutes
     weekdays[weekday(key)] += minutes
@@ -165,6 +189,15 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
   let currentStreak = 0
   let cursor = daily.has(today) ? today : shiftDate(today, -1)
   while (daily.has(cursor)) { currentStreak++; cursor = shiftDate(cursor, -1) }
+  const base = { source: 'sessions' as const, generatedAt: now.toISOString(), timezone, today, weekStart: monday }
+  const summary = { totalMinutes, totalSessions, completedSessions, currentStreak, today: daily.get(today) ?? emptyDay(today),
+    recentWindowMinutes, latestSession, rank: getRankProgress(experience) }
+  const overview = access && buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart: range?.from, firstDay: activeDates[0] ?? today,
+    pro: access === 'pro', bestStreak: longestStreak, longestToday })
+  if (range && overview?.periods.custom) {
+    return { stats: overview.periods.custom, currentStreak, bestStreak: longestStreak, streakDays: overview.streakDays, longestToday }
+  }
+  if (access === 'basic' && overview) return { ...base, access, summary, details: null, overview }
   const weeklyTotals = new Map<string, number>()
   let bestDay: FocusDay | null = null, previousBestDay = 0
   for (const day of Array.from(daily.values())) {
@@ -181,19 +214,17 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
   const sortedProjects = Array.from(projects.values()).sort((a, b) => b.minutes - a.minutes)
   const visibleProjects = sortedProjects.slice(0, 5)
   if (sortedProjects.length > 5) visibleProjects.push({ name: null, other: true, minutes: sortedProjects.slice(5).reduce((sum, p) => sum + p.minutes, 0), sessions: sortedProjects.slice(5).reduce((sum, p) => sum + p.sessions, 0), share: 0 })
-  const twoHourTotals = hours.map((minutes, hour) => minutes + hours[(hour + 1) % 24])
 
   return {
-    source: 'sessions', generatedAt: now.toISOString(), timezone, today, weekStart: monday, access: 'pro',
+    ...base, access: 'pro', ...(overview && { overview }),
     summary: {
-      totalMinutes, totalSessions, completedSessions, currentStreak, today: daily.get(today) ?? emptyDay(today),
-      recentWindowMinutes, latestSession, thisWeek: summarizeWeek(week), lastWeek: summarizeWeek(previousWeek), rank: getRankProgress(experience),
+      ...summary, thisWeek: summarizeWeek(week), lastWeek: summarizeWeek(previousWeek),
     },
     details: {
       days: Array.from({ length: 365 }, (_, i) => { const date = shiftDate(today, i - 364); return daily.get(date) ?? emptyDay(date) }),
       week, previousWeek,
       month: { minutes: monthDays.reduce((sum, day) => sum + day.minutes, 0), sessions: monthDays.reduce((sum, day) => sum + day.sessions, 0) },
-      dna: { periods, peakHour: totalMinutes ? twoHourTotals.indexOf(Math.max(...twoHourTotals)) : null, averageSession: totalSessions ? Math.round(totalMinutes / totalSessions) : 0, averageBreak: breaks ? Math.round(breakMinutes / breaks) : null, bestWeekday: totalMinutes ? weekdays.indexOf(Math.max(...weekdays)) : null },
+      dna: { periods, peakHour: peakFocusHour(hours), averageSession: totalSessions ? Math.round(totalMinutes / totalSessions) : 0, averageBreak: breaks ? Math.round(breakMinutes / breaks) : null, bestWeekday: totalMinutes ? weekdays.indexOf(Math.max(...weekdays)) : null },
       records: [
         { kind: 'session', value: longestSession, date: longestSessionDate, isNew: longestSession > previousLongestSession && previousLongestSession > 0 },
         { kind: 'day', value: bestDay?.minutes ?? 0, date: bestDay?.date ?? null, isNew: (bestDay?.minutes ?? 0) > previousBestDay && previousBestDay > 0 },

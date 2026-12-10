@@ -1,5 +1,7 @@
 import { getEffectiveMinutes, getSessionEnd, type SessionForStats } from '@/lib/sessionStats'
-import { shiftDate } from '@/lib/statistics'
+import { shiftDate, shiftMonth, zonedDate } from '@/lib/calendar'
+
+export { shiftMonth, zonedDate } from '@/lib/calendar'
 
 export interface WrappedSession extends SessionForStats {
   project: { id: string; name: string } | null
@@ -23,15 +25,6 @@ export interface MonthlyWrapped {
   communitySize: number
   longestSessionMinutes: number
   averageSessionMinutes: number
-}
-export function zonedDate(date: Date, timezone: string) {
-  const parts = new Intl.DateTimeFormat('en', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
-  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)!.value).join('-')
-}
-export function shiftMonth(monthStart: string, offset: number) {
-  const date = new Date(`${monthStart}T12:00:00Z`)
-  date.setUTCMonth(date.getUTCMonth() + offset, 1)
-  return date.toISOString().slice(0, 10)
 }
 export function previousMonthStart(timezone: string, now = new Date()) {
   return shiftMonth(`${zonedDate(now, timezone).slice(0, 7)}-01`, -1)

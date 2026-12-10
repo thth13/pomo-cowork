@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { shiftDate, weekStart, zonedDate } from '@/lib/calendar'
 import { prisma } from '@/lib/db'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
 import type { TimeReportEntry } from '@/lib/timeReport'
 
 export const dynamic = 'force-dynamic'
+
+function isCurrentReportWeek(from: Date, until: Date, timezone: string) {
+  const monday = weekStart(zonedDate(new Date(), timezone))
+  // Match the first instant of each local Monday, even across DST changes.
+  const startsDay = (instant: Date, day: string) =>
+    zonedDate(instant, timezone) === day && zonedDate(new Date(instant.getTime() - 1), timezone) !== day
+  return startsDay(from, monday) && startsDay(until, shiftDate(monday, 7))
+}
 
 export async function GET(request: NextRequest) {
   const token = getTokenFromHeader(request.headers.get('authorization'))
@@ -18,7 +27,16 @@ export async function GET(request: NextRequest) {
 
   try {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { isPro: true, proExpiresAt: true } })
-    if (!hasActiveProAccess(user)) return NextResponse.json({ error: 'Pro access required' }, { status: 403 })
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!hasActiveProAccess(user)) {
+      const timezone = request.nextUrl.searchParams.get('timezone') ?? 'UTC'
+      try {
+        if (!isCurrentReportWeek(from, until, timezone)) return NextResponse.json({ error: 'Pro access required' }, { status: 403 })
+      } catch (error) {
+        if (error instanceof RangeError) return NextResponse.json({ error: 'Invalid timezone' }, { status: 400 })
+        throw error
+      }
+    }
     const range = { gte: from, lt: until }
     const sessions = await prisma.pomodoroSession.findMany({
       where: {

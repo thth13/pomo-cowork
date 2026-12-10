@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import { useI18n } from '@/components/I18nProvider'
+import overviewStyles from './FocusOverview.module.css'
 
 function Placeholder({ width = '100%', height = 13, className = '' }: { width?: CSSProperties['width']; height?: CSSProperties['height']; className?: string }) {
   return <span className={`personal-skeleton-line ${className}`} style={{ width, height, maxWidth: '100%' }} />
@@ -18,24 +19,33 @@ export default function StatisticsSkeleton() {
   const { t } = useI18n()
   return <div role="status" aria-label={t.common.loading}>
     <div className="insight-skeleton" aria-hidden="true">
-      <div className="insight-hero">
-        <div className="insight-hero-main">
-          <div className="insight-brief-heading"><Placeholder width={160} height={22} /><Placeholder width={76} /></div>
-          <div className="insight-window-readout insight-skeleton-heading"><Placeholder width={92} /><Placeholder width="66%" height={58} /><Placeholder width="84%" /></div>
-          <div className="insight-window-chart">{Array.from({ length: 8 }, (_, i) => <Placeholder key={i} height={54} />)}</div>
+      <div className={`insight-panel ${overviewStyles.overview}`}>
+        <Heading />
+        <div className={overviewStyles.periods}>
+          {Array.from({ length: 6 }, (_, i) => <Placeholder key={i} width={58} height={36} />)}
         </div>
-        <div className="insight-day-brief">
-          <div className="insight-brief-heading"><Placeholder width={80} height={22} /><Placeholder width={90} /></div>
-          <div className="insight-day-metrics"><Placeholder width="68%" height={55} /></div>
-          <div className="insight-latest-session insight-skeleton-heading"><Placeholder width={110} /><Placeholder width="75%" height={22} /><Placeholder width={150} /></div>
+        <div className={overviewStyles.grid}>
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className={overviewStyles.metric}>
+            <Placeholder width="50%" /><Placeholder width="64%" height={29} /><Placeholder height={24} /><Placeholder width="70%" />
+          </div>)}
+        </div>
+        <div className={overviewStyles.deeper}><Placeholder width={145} height={20} /></div>
+        <div className={`${overviewStyles.grid} ${overviewStyles.secondary}`}>
+          {Array.from({ length: 3 }, (_, i) => <div key={i} className={overviewStyles.metric}>
+            <Placeholder width="52%" /><Placeholder width="65%" height={24} /><Placeholder height={18} /><Placeholder width="75%" />
+          </div>)}
         </div>
       </div>
-
       <div className="insight-sections">
         <div className="insight-panel">
           <Heading controls />
           <Placeholder height={166} />
           <div className="report-breakdown">{[0, 1, 2].map(row => <div key={row} className="report-row"><Placeholder width="55%" /><Placeholder /><Placeholder /></div>)}</div>
+        </div>
+        <div className="insight-hero">
+          <div className="insight-brief-heading"><Placeholder width={160} height={22} /><Placeholder width={76} /></div>
+          <div className="insight-window-readout insight-skeleton-heading"><Placeholder width={92} /><Placeholder width="66%" height={58} /><Placeholder width="84%" /></div>
+          <div className="insight-window-chart">{Array.from({ length: 8 }, (_, i) => <Placeholder key={i} height={54} />)}</div>
         </div>
         <div className="insight-panel insight-map">
           <Heading controls />

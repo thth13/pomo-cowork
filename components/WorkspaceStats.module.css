@@ -138,3 +138,17 @@
   .bar { background: CanvasText; forced-color-adjust: none; }
   .tooltip { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }
+
+.placeholder {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pixel-muted) 28%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder { animation: pulse 1.5s ease-in-out infinite alternate; }
+}
+@keyframes pulse { to { opacity: .5; } }
+
+.historySkeleton { pointer-events: none; }

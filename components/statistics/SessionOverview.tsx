@@ -2,10 +2,10 @@
 
 import { ArrowUpRight, CalendarDays, History } from 'lucide-react'
 import HomeLink from '@/components/HomeLink'
-import type { StatisticsData } from '@/lib/statistics'
+import type { DashboardStatisticsData } from '@/lib/statistics'
 import { useStatisticsCopy } from './shared'
 
-export default function SessionOverview({ data }: { data: StatisticsData }) {
+export default function SessionOverview({ data }: { data: DashboardStatisticsData }) {
   const { copy, duration, number, date, locale } = useStatisticsCopy()
   const { today, latestSession } = data.summary
   return <section className="insight-day-brief" aria-labelledby="focus-today-heading">

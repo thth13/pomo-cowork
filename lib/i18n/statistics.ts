@@ -1,5 +1,18 @@
 export const statisticsCopy = {
   en: {
+    overview: {
+      title: 'Your focus overview', period: 'Overview period', periods: { today: 'Today', week: 'Week', month: 'Month', threeMonths: '3 months', year: 'Year', all: 'All time', custom: 'Custom range' },
+      presetLabels: { today: 'Today', week: 'Last 7 days', month: 'Last 30 days', threeMonths: 'Last 90 days', year: 'Last 12 months', all: 'All time' },
+      versus: { today: 'vs yesterday', week: 'vs previous 7 days', month: 'vs previous 30 days', threeMonths: 'vs previous 90 days', year: 'vs previous period', all: 'daily average vs previous interval', custom: 'vs previous period' },
+      focus: 'Focus time', streak: 'Current streak', best: 'Personal best', day: 'day', sessions: 'Sessions', completed: 'Completed focus sessions',
+      session: 'session', activityUnit: { hour: 'Each square is an hour.', day: 'Each square is a day.', week: 'Each square is a week.', month: 'Each square is a month.' },
+      goal: 'Daily goal', noGoal: 'No daily goal set', unavailable: 'Goal unavailable', of: 'of', active: 'Days with focus',
+      started: 'Started at', noSessions: 'No focus sessions yet', noBaseline: 'No previous focus to compare', allTime: 'Since your first focus session',
+      score: 'Consistency and completion', deeper: 'Deeper insights', averageDay: 'Daily average', averageDayNote: 'Focus per calendar day',
+      averageSessionNote: 'Focus per session', peak: 'Peak hours', peakNote: 'Your strongest two-hour window', growth: 'Focus growth',
+      reached: 'Reached', pending: 'Not yet reached', points: 'points',
+      upgrade: 'Unlock your full focus history', upgradeNote: 'See longer periods, your focus score and deeper insights.',
+    },
     windowTitle: 'Focus by time of day', recentPeriod: 'Last 28 days', peakWindow: 'Peak window', selectedWindow: 'Selected window',
     windowShare: '{duration} ({share}% of focus time) in sessions started in this window.',
     noWindow: 'No recent sessions', noWindowBody: 'Your next focus session will appear here once it ends.',
@@ -36,6 +49,19 @@ export const statisticsCopy = {
     ranks: { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum', emerald: 'Emerald', diamond: 'Diamond', master: 'Master', grandmaster: 'Grandmaster', champion: 'Champion' },
   },
   es: {
+    overview: {
+      title: 'Tu resumen de enfoque', period: 'Período del resumen', periods: { today: 'Hoy', week: 'Semana', month: 'Mes', threeMonths: '3 meses', year: 'Año', all: 'Todo el historial', custom: 'Rango personalizado' },
+      presetLabels: { today: 'Hoy', week: 'Últimos 7 días', month: 'Últimos 30 días', threeMonths: 'Últimos 90 días', year: 'Últimos 12 meses', all: 'Todo el historial' },
+      versus: { today: 'frente a ayer', week: 'frente a los 7 días anteriores', month: 'frente a los 30 días anteriores', threeMonths: 'frente a los 90 días anteriores', year: 'frente al período anterior', all: 'media diaria frente al intervalo anterior', custom: 'frente al período anterior' },
+      focus: 'Tiempo de enfoque', streak: 'Racha actual', best: 'Mejor racha', day: 'día', sessions: 'Sesiones', completed: 'Sesiones de enfoque completadas',
+      session: 'sesión', activityUnit: { hour: 'Cada cuadrado es una hora.', day: 'Cada cuadrado es un día.', week: 'Cada cuadrado es una semana.', month: 'Cada cuadrado es un mes.' },
+      goal: 'Objetivo diario', noGoal: 'Sin objetivo diario', unavailable: 'Objetivo no disponible', of: 'de', active: 'Días con enfoque',
+      started: 'Inicio a las', noSessions: 'Aún no hay sesiones', noBaseline: 'Sin actividad anterior para comparar', allTime: 'Desde tu primera sesión',
+      score: 'Constancia y sesiones completadas', deeper: 'Análisis detallado', averageDay: 'Media diaria', averageDayNote: 'Enfoque por día natural',
+      averageSessionNote: 'Enfoque por sesión', peak: 'Horas punta', peakNote: 'Tus dos horas de mayor enfoque', growth: 'Evolución del enfoque',
+      reached: 'Alcanzado', pending: 'Pendiente', points: 'puntos',
+      upgrade: 'Desbloquea todo tu historial', upgradeNote: 'Consulta más períodos, tu puntuación de enfoque y el análisis detallado.',
+    },
     windowTitle: 'Enfoque por hora del día', recentPeriod: 'Últimos 28 días', peakWindow: 'Franja con más enfoque', selectedWindow: 'Franja seleccionada',
     windowShare: '{duration} ({share}% del tiempo de enfoque) en sesiones iniciadas en esta franja.',
     noWindow: 'Sin sesiones recientes', noWindowBody: 'Tu próxima sesión de enfoque aparecerá aquí cuando termine.',

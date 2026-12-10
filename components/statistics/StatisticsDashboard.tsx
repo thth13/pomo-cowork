@@ -9,8 +9,8 @@ import { PaywallModal } from '@/components/PaywallModal'
 import { useStatistics } from '@/hooks/useStatistics'
 import { ranksCopy } from '@/lib/i18n/ranks'
 import FocusHero from './FocusHero'
+import FocusOverview from './FocusOverview'
 import TimeReport from './TimeReport'
-import type { TimeReportEntry } from '@/lib/timeReport'
 import FocusHeatmap from './FocusHeatmap'
 import FocusDNA, { FocusScore } from './FocusDNA'
 import FocusMountain from './FocusMountain'
@@ -31,14 +31,12 @@ function StatisticsPreviewCard({ children, locked }: { children: ReactNode; lock
   </div>
 }
 
-function StatisticsSections({ data, details, reportPreview }: {
+function StatisticsSections({ data, details, locked = false }: {
   data: StatisticsData
   details: StatisticsDetails
-  reportPreview?: TimeReportEntry[]
+  locked?: boolean
 }) {
-  const locked = Boolean(reportPreview)
   return <div className="insight-sections">
-    <StatisticsPreviewCard locked={locked}><TimeReport preview={reportPreview} /></StatisticsPreviewCard>
     <StatisticsPreviewCard locked={locked}><FocusHeatmap data={data} details={details} /></StatisticsPreviewCard>
     <div className="insight-rhythm-row">
       <StatisticsPreviewCard locked={locked}><FocusScore data={data} /></StatisticsPreviewCard>
@@ -69,12 +67,17 @@ export default function StatisticsDashboard() {
     {loading ? <StatisticsSkeleton />
       : !signedIn || expired ? <div className="insight-state"><Sprout size={42} strokeWidth={1.3} aria-hidden="true" /><h2>{expired ? copy.expired : copy.signInTitle}</h2><p>{copy.signInBody}</p><button type="button" className="insight-button insight-button-primary" onClick={() => setShowAuth(true)}>{copy.signIn}<ArrowUpRight size={16} aria-hidden="true" /></button></div>
       : error && !data ? <div className="insight-state" role="alert"><h2>{copy.error}</h2><p>{copy.errorBody}</p><button type="button" className="insight-button" onClick={retry}>{copy.retry}<RefreshCw size={16} aria-hidden="true" /></button></div>
-      : data && details && !data.summary.totalSessions ? <div className="insight-state insight-empty"><Sprout size={52} strokeWidth={1.2} aria-hidden="true" /><h2>{copy.empty}</h2><p>{copy.emptyBody}</p><HomeLink className="insight-button insight-button-primary">{copy.start}<ArrowUpRight size={16} aria-hidden="true" /></HomeLink></div>
       : data ? <>
         {error && <div className="insight-refresh-error" role="status">{copy.refreshingError}<button type="button" className="insight-text-link" onClick={retry}>{copy.retry}</button></div>}
-        <FocusHero data={data} />
-        {details ? <StatisticsSections data={data} details={details} /> : preview?.details ? <div className="insight-locked-preview">
-          <StatisticsSections data={preview} details={preview.details} reportPreview={preview.reportEntries} />
+        <FocusOverview data={data} onUpgrade={() => setShowPaywall(true)} />
+        <div className="insight-sections">
+          <TimeReport key={data.access === 'basic' ? data.weekStart : data.access} weekStart={data.weekStart} timezone={data.timezone}
+            onUpgrade={data.access === 'basic' ? () => setShowPaywall(true) : undefined} />
+          {(!details || data.summary.totalSessions > 0) && <FocusHero data={data} />}
+        </div>
+        {details && !data.summary.totalSessions ? <div className="insight-state insight-empty"><Sprout size={52} strokeWidth={1.2} aria-hidden="true" /><h2>{copy.empty}</h2><p>{copy.emptyBody}</p><HomeLink className="insight-button insight-button-primary">{copy.start}<ArrowUpRight size={16} aria-hidden="true" /></HomeLink></div>
+          : data.access === 'pro' && details ? <StatisticsSections data={data} details={details} /> : preview?.details ? <div className="insight-locked-preview">
+          <StatisticsSections data={preview} details={preview.details} locked />
           <div className="insight-preview-overlay">
             <section className="insight-pro insight-pro-overlay" aria-labelledby="statistics-pro-title">
               <LockKeyhole size={28} strokeWidth={1.5} aria-hidden="true" />

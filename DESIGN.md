@@ -955,11 +955,12 @@ blurred, slightly darkened and inert, with one sticky Pro upgrade card over the 
 preview. Each panel retains its own clipped blur. The real
 summary and footer keep their actual totals; sample data stays client-side and never
 replaces API data. Basic accounts with no sessions also receive this preview.
-The opening panel groups recent work sessions by their local start time across the
-last 28 calendar days. The eight selectable three-hour windows show effective focus
-minutes and share, with the busiest window selected initially. Beside it,
-`SessionOverview` shows today's focus minutes and session count, followed by the
-latest recorded work session with its date and duration. The panels stack on mobile.
+All accounts see their focus time report for the current local week and can filter
+it by project. On Basic, the date controls open the Pro paywall, as do the longer
+periods in the focus overview. Below the report, a full-width panel groups recent
+work sessions by their local start time across the last 28 calendar days. Its eight
+selectable three-hour windows show focus minutes and share, with the busiest
+window selected initially.
 
 ## Personal timer appearance
 

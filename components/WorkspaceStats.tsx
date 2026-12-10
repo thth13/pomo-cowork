@@ -30,6 +30,29 @@ const labels = {
 
 const isFocus = (type: string) => type === 'WORK' || type === 'TIME_TRACKING'
 
+function Placeholder({ width, height = '1em' }: { width: string; height?: string }) {
+  return <span aria-hidden="true" className={styles.placeholder} style={{ width, height }} />
+}
+
+function HistorySkeleton() {
+  return <div aria-hidden="true" className={styles.historySkeleton}>
+    {[true, false].map(expanded => <div key={String(expanded)} className={styles.day}>
+      <div className={styles.dayButton}>
+        <ChevronRight size={14} style={{ transform: expanded ? 'rotate(90deg)' : undefined }} />
+        <Placeholder width="5em" />
+        <Placeholder width="3em" />
+      </div>
+      {expanded && <ul className={styles.sessions}>
+        {['70%', '55%'].map(width => <li key={width}>
+          <span className={styles.startTime}><Placeholder width="4em" /></span>
+          <span className={styles.sessionInfo}><Placeholder width={width} /><Placeholder width="35%" height=".7em" /></span>
+          <span className={styles.sessionDuration}><Placeholder width="3em" /></span>
+        </li>)}
+      </ul>}
+    </div>)}
+  </div>
+}
+
 export default function WorkspaceStats() {
   const { copy, locale, language, duration, date } = useStatisticsCopy()
   const { t } = useI18n()
@@ -100,8 +123,8 @@ export default function WorkspaceStats() {
     <p>{data ? copy.refreshingError : copy.error}</p>
     <button onClick={() => void mutate()}>{copy.retry}</button>
   </div> : null
-  if (!data) return <div className={styles.week}>
-    {failure ?? <p className={styles.notice} role="status">{copy.loading}</p>}
+  if (!data && failure) return <div className={styles.week}>
+    {failure}
     {fullStatisticsLink}
   </div>
 
@@ -114,22 +137,23 @@ export default function WorkspaceStats() {
 
   return <div className={styles.panel} data-no-translate>
     {failure}
+    {!data && <span className="sr-only" role="status">{copy.loading}</span>}
     <section className={styles.week} aria-label={text.period}>
       <div className={styles.heading}><h2>{copy.focusTime}</h2><span>{text.period}</span></div>
       <div className={styles.totals}>
-        <p className={styles.total}>{duration(total)}</p>
+        <p className={styles.total}>{data ? duration(total) : <Placeholder width="3.2em" height=".85em" />}</p>
         <div className={styles.today}>
-          <span>{copy.today} <strong>{duration(todayMinutes)}</strong></span>
-          <DailyStoryButton dateKey={today} sessions={todayFocusSessions} />
+          <span>{copy.today} <strong>{data ? duration(todayMinutes) : <Placeholder width="3em" />}</strong></span>
+          {data ? <DailyStoryButton dateKey={today} sessions={todayFocusSessions} /> : <Placeholder width="1.3em" height="1.3em" />}
         </div>
       </div>
       <ul className={styles.chart}>
-        {week.map(day => <li key={day.key} data-today={day.key === today} tabIndex={0}>
+        {week.map((day, index) => <li key={day.key} data-today={day.key === today} tabIndex={data ? 0 : undefined} aria-hidden={data ? undefined : true}>
           <span className="sr-only">{date(day.key, { weekday: 'long', month: 'short', day: 'numeric' })} · {duration(day.minutes)}</span>
           <span className={styles.track} aria-hidden="true">
-            <span className={styles.bar} style={{ height: day.minutes ? `max(3px, ${100 * day.minutes / peak}%)` : '1px' }} data-empty={!day.minutes}>
+            {!data ? <Placeholder width="100%" height={['42%', '65%', '48%', '80%', '58%', '92%', '52%'][index]} /> : <span className={styles.bar} style={{ height: day.minutes ? `max(3px, ${100 * day.minutes / peak}%)` : '1px' }} data-empty={!day.minutes}>
               <span className={styles.tooltip}>{date(day.key)} · {duration(day.minutes)}</span>
-            </span>
+            </span>}
           </span>
           <span aria-hidden="true">{date(day.key, { weekday: 'short' })}</span>
         </li>)}
@@ -138,7 +162,8 @@ export default function WorkspaceStats() {
     </section>
     <section className={styles.history} aria-label={text.recent}>
       <h2>{text.recent}</h2>
-      {!recent.length && <p className={styles.empty}>{text.empty}</p>}
+      {!data && <HistorySkeleton />}
+      {data && !recent.length && <p className={styles.empty}>{text.empty}</p>}
       {recent.map(day => {
         const open = day.key === openDay
         const dayLabel = relativeDayLabels[day.key] ?? date(day.key, { weekday: 'short', month: 'short', day: 'numeric' })

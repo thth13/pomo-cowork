@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { isSameDay, subMonths, subWeeks } from 'date-fns'
+import { addDays, differenceInCalendarDays, isSameDay, subMonths, subWeeks } from 'date-fns'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayPicker, type DateRange } from 'react-day-picker'
 import { es } from 'react-day-picker/locale'
@@ -10,7 +10,15 @@ import { useI18n } from '@/components/I18nProvider'
 import { leaderboardCopy } from '@/lib/i18n/leaderboard'
 import 'react-day-picker/style.css'
 
-export default function ReportDateFilter({ range, onChange }: { range: ReportRange; onChange: (range: ReportRange) => void }) {
+interface DatePreset { label: string; range: ReportRange; onSelect?: () => void }
+
+export default function ReportDateFilter({ range, onChange, onUpgrade, presets: suppliedPresets, latestDate }: {
+  range: ReportRange
+  onChange: (range: ReportRange) => void
+  onUpgrade?: () => void
+  presets?: DatePreset[]
+  latestDate?: Date
+}) {
   const { language, t } = useI18n()
   const spanish = language === 'es'
   const id = useId()
@@ -20,7 +28,7 @@ export default function ReportDateFilter({ range, onChange }: { range: ReportRan
   const [compact, setCompact] = useState(false)
   const [draft, setDraft] = useState<DateRange>()
   const today = new Date()
-  const presets = [
+  const presets: DatePreset[] = suppliedPresets ?? [
     { label: t.leaderboard.today, range: calendarRange('day', today) },
     { label: spanish ? 'Esta semana' : 'This week', range: calendarRange('week', today) },
     { label: t.stats.thisMonth, range: calendarRange('month', today) },
@@ -30,10 +38,21 @@ export default function ReportDateFilter({ range, onChange }: { range: ReportRan
     { label: spanish ? 'Mes pasado' : 'Last month', range: calendarRange('month', subMonths(today, 1)) },
   ]
   const format = new Intl.DateTimeFormat(spanish ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
-  const choose = (next: ReportRange) => {
-    onChange(next)
+  const choose = (next: ReportRange, selectPreset?: () => void) => {
+    if (selectPreset) selectPreset()
+    else onChange(next)
     setOpen(false)
     trigger.current?.focus()
+  }
+  const move = (direction: -1 | 1) => {
+    const next = shiftRange(range, direction)
+    if (latestDate && next.to > latestDate) {
+      choose({ from: addDays(latestDate, -differenceInCalendarDays(next.to, next.from)), to: latestDate, unit: 'custom' })
+    } else choose(next)
+  }
+  const toggleCalendar = () => {
+    if (!open) setDraft({ from: range.from, to: range.to })
+    setOpen(!open)
   }
   useEffect(() => {
     if (!open) return
@@ -57,22 +76,22 @@ export default function ReportDateFilter({ range, onChange }: { range: ReportRan
     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
   }}>
     <div className="report-date-nav">
-      <button type="button" aria-label={leaderboardCopy[language].previousPeriod} onClick={() => choose(shiftRange(range, -1))}><ChevronLeft size={16} /></button>
-      <button type="button" className="report-date-trigger" ref={trigger} aria-controls={id} aria-expanded={open} onClick={() => {
-        if (!open) setDraft({ from: range.from, to: range.to })
-        setOpen(!open)
-      }}>
+      <button type="button" aria-label={leaderboardCopy[language].previousPeriod} onClick={onUpgrade ?? (() => move(-1))}><ChevronLeft size={16} /></button>
+      <button type="button" className="report-date-trigger" ref={trigger} onClick={onUpgrade ?? toggleCalendar}
+        aria-controls={open ? id : undefined} aria-expanded={onUpgrade ? undefined : open} aria-haspopup={onUpgrade ? 'dialog' : undefined}>
         <CalendarDays size={16} /><span>{format.formatRange(range.from, range.to)}</span><ChevronDown size={14} />
       </button>
-      <button type="button" aria-label={leaderboardCopy[language].nextPeriod} onClick={() => choose(shiftRange(range, 1))}><ChevronRight size={16} /></button>
+      <button type="button" aria-label={leaderboardCopy[language].nextPeriod} disabled={!onUpgrade && !!latestDate && range.to >= latestDate}
+        onClick={onUpgrade ?? (() => move(1))}><ChevronRight size={16} /></button>
     </div>
     {open && <div className="report-calendar" id={id} role="group" aria-label={t.leaderboard.customRange}>
       <div className="report-presets">
         {presets.map(preset => <button type="button" key={preset.label}
           aria-pressed={isSameDay(preset.range.from, range.from) && isSameDay(preset.range.to, range.to)}
-          onClick={() => choose(preset.range)}>{preset.label}</button>)}
+          onClick={() => choose(preset.range, preset.onSelect)}>{preset.label}</button>)}
       </div>
       <DayPicker mode="range" required resetOnSelect navLayout="around" selected={draft} defaultMonth={range.from}
+        disabled={latestDate ? { after: latestDate } : undefined} endMonth={latestDate}
         numberOfMonths={compact ? 1 : 2} weekStartsOn={1} locale={spanish ? es : undefined}
         onSelect={next => {
           setDraft(next)

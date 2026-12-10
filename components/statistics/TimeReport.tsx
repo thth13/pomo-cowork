@@ -19,20 +19,25 @@ const labels = {
     day: 'Horas por día', week: 'Horas por semana', month: 'Horas por mes', year: 'Horas por año', empty: 'No hay tiempo de enfoque registrado en este período.' },
 }
 
-export default function TimeReport({ preview }: { preview?: TimeReportEntry[] }) {
+export default function TimeReport({ weekStart, timezone, onUpgrade }: {
+  weekStart: string
+  timezone: string
+  onUpgrade?: () => void
+}) {
   const token = useAuthStore(state => state.token)
   const { language, locale, duration, copy } = useStatisticsCopy()
   const text = labels[language]
-  const [range, setRange] = useState<ReportRange>(() => calendarRange('week', new Date()))
+  const [selectedRange, setRange] = useState<ReportRange>()
+  const currentWeek = useMemo(() => calendarRange('week', new Date(weekStart + 'T12:00:00')), [weekStart])
+  const range = selectedRange ?? currentWeek
   const [project, setProject] = useState('')
-  const key = token && !preview ? ['/api/statistics/report', token, range.from.toISOString(), addDays(range.to, 1).toISOString()] as const : null
-  const { data, error, mutate } = useSWR<TimeReportEntry[]>(key, async ([url, auth, from, until]: readonly string[]) => {
-    const params = new URLSearchParams({ from, until })
+  const key = token ? ['/api/statistics/report', token, range.from.toISOString(), addDays(range.to, 1).toISOString(), timezone] as const : null
+  const { data: entries, error, mutate } = useSWR<TimeReportEntry[]>(key, async ([url, auth, from, until, zone]: readonly string[]) => {
+    const params = new URLSearchParams({ from, until, timezone: zone })
     const response = await fetch(url + '?' + params, { headers: { Authorization: 'Bearer ' + auth } })
     if (!response.ok) throw new Error('Unable to load time report')
     return response.json()
   }, { shouldRetryOnError: false, refreshInterval: 60_000 })
-  const entries = preview ?? data
   const report = useMemo(() => summarizeReport(entries ?? [], range, project), [entries, range, project])
   const hours = (minutes: number) => (minutes / 60).toLocaleString(locale, { maximumFractionDigits: 2 }) + ' h'
   const percent = (minutes: number) => (minutes / report.total).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 })
@@ -46,7 +51,7 @@ export default function TimeReport({ preview }: { preview?: TimeReportEntry[] })
     <header className="report-header">
       <h2>{text.title}</h2>
       <div className="report-filters">
-        <ReportDateFilter range={range} onChange={next => { setRange(next); setProject('') }} />
+        <ReportDateFilter range={range} onUpgrade={onUpgrade} onChange={next => { setRange(next); setProject('') }} />
         <label className="report-project-filter">
           <Folder size={15} aria-hidden="true" /><span className="sr-only">{text.project}</span>
           <select value={project} onChange={event => setProject(event.target.value)}>
