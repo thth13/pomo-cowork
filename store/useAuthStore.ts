@@ -7,6 +7,7 @@ export type RegistrationResult = { success: true } | { success: false; error: st
 
 interface AuthState {
   user: User | null
+  guestAccess: { id: string; isPro: boolean; proExpiresAt: string | null } | null
   convertedAnonymousId: string | null
   token: string | null
   isAuthenticated: boolean
@@ -20,6 +21,7 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
+  guestAccess: null,
   convertedAnonymousId: null,
   token: null,
   isAuthenticated: false,
@@ -45,7 +47,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           localStorage.removeItem('anonymous_user_id')
         }
         
-        set({ user, token, isAuthenticated: true, convertedAnonymousId: null })
+        set({ guestAccess: null, user, token, isAuthenticated: true, convertedAnonymousId: null })
         return true
       }
       return false
@@ -81,7 +83,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           localStorage.removeItem('referral_code')
         }
         
-        set({ user, token, isAuthenticated: true, convertedAnonymousId: convertedAnonymousId ?? null })
+        set({ guestAccess: null, user, token, isAuthenticated: true, convertedAnonymousId: convertedAnonymousId ?? null })
         return { success: true }
       }
       const data = await response.json().catch(() => ({ error: 'Server error' }))
@@ -94,7 +96,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem('token')
-    set({ convertedAnonymousId: null, user: null, token: null, isAuthenticated: false })
+    set({ guestAccess: null, convertedAnonymousId: null, user: null, token: null, isAuthenticated: false })
   },
 
   checkAuth: async () => {
@@ -116,11 +118,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (response.ok) {
         const user = await response.json()
-        set({ user, token, isAuthenticated: true, isLoading: false })
+        set({ guestAccess: null, user, token, isAuthenticated: true, isLoading: false })
       } else if (response.status === 401) {
         // Только при 401 (невалидный токен) разлогиниваем
         localStorage.removeItem('token')
-        set({ convertedAnonymousId: null, user: null, token: null, isAuthenticated: false, isLoading: false })
+        set({ guestAccess: null, convertedAnonymousId: null, user: null, token: null, isAuthenticated: false, isLoading: false })
       } else {
         // При других ошибках (403, 500, etc) просто помечаем загрузку завершённой
         // но НЕ разлогиниваем - токен может быть валидным
@@ -169,3 +171,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     })
   },
 }))
+
+export function premiumProfile(state: AuthState) {
+  return state.user ?? state.guestAccess
+}

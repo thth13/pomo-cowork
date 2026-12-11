@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import useSWR from 'swr'
 import { buildAnonymousProfile } from '@/lib/anonymousProfile'
+import { announcements } from '@/lib/announcements'
 import { userProfileHref } from '@/lib/userProfile'
 import {
   isWorkspaceTool, workspaceToolNames,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/workspaceActivity'
 import { useAuthStore } from '@/store/useAuthStore'
 import AdminSettingsChanges from './AdminSettingsChanges'
+import { useAdminData } from './useAdminData'
 
 const kyivTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'medium' })
 const formatTime = (value: string) => kyivTime.format(new Date(value))
@@ -43,6 +45,43 @@ function Pagination({ data, onPage }: { data: ActivityPagination; onPage: (page:
       <button type="button" disabled={data.page * data.pageSize >= data.total} onClick={() => onPage(data.page + 1)}>Next</button>
     </div>
   </nav>
+}
+
+type AnnouncementClicksData = ActivityPagination & {
+  rows: {
+    announcementId: string
+    createdAt: string | null
+    premiumUntil: string | null
+    user: NonNullable<ActivityPerson['user']>
+  }[]
+}
+
+function AnnouncementClicks({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+  const { data, loading, error, refresh } = useAdminData<AnnouncementClicksData>(`/api/admin/announcement-clicks?page=${page}`)
+  return <section aria-label="Announcement clicks">
+    <div className="admin-data-toolbar">
+      <div><h2>Announcement clicks</h2><p>Newest first. All times are shown in Kyiv time.</p></div>
+      <button type="button" disabled={loading} onClick={refresh}>Refresh</button>
+    </div>
+    {error && <p role="alert" className="admin-data-error">{error}</p>}
+    <div className="admin-data-frame" aria-busy={loading}>
+      {loading && <p role="status" className="admin-data-state">Loading announcement clicks…</p>}
+      {data && <>
+        <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Announcement click history">
+          <table>
+            <thead><tr>{['User', 'Announcement', 'Premium granted', 'Time · Kyiv'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{data.rows.length ? data.rows.map(row => <tr key={`${row.user.id}:${row.announcementId}`}>
+              <td><Person user={row.user} visitorId={null} /></td>
+              <td>{announcements[row.announcementId]?.copy.en.title ?? row.announcementId}</td>
+              <td>{row.premiumUntil ? 'Yes' : 'No'}</td>
+              <td>{row.createdAt ? <time dateTime={row.createdAt}>{formatTime(row.createdAt)}</time> : 'Unavailable'}</td>
+            </tr>) : <tr><td colSpan={4} className="admin-data-state">No announcement clicks recorded yet.</td></tr>}</tbody>
+          </table>
+        </div>
+        <Pagination data={data} onPage={onPage} />
+      </>}
+    </div>
+  </section>
 }
 
 function History({ data, tools, firstPage, onCursor, onCount }: {
@@ -103,6 +142,7 @@ export default function AdminWorkspaceActivity() {
   const tab = params.get('activityTab')
   const tools = tab === 'tools'
   const settingsChanges = tab === 'settings-changes'
+  const announcementClicks = tab === 'announcement-clicks'
   const live = tools && params.get('activityView') === 'live'
   const rawTool = params.get('activityTool')
   const tool = isWorkspaceTool(rawTool) ? rawTool : null
@@ -119,7 +159,7 @@ export default function AdminWorkspaceActivity() {
   }
   if (tools && tool) query.set('tool', tool)
   if (tools && !live) query.set('action', action)
-  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges && !announcementClicks ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity, {
     refreshInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -137,11 +177,12 @@ export default function AdminWorkspaceActivity() {
   const onPage = (next: number) => change({ activityPage: String(next) })
   return <section aria-label="Workspace activity">
     <nav className="admin-activity-tabs" aria-label="Activity tabs">
-      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools && !settingsChanges ? 'page' : undefined}>Page visits</Link>
+      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools && !settingsChanges && !announcementClicks ? 'page' : undefined}>Page visits</Link>
       <Link href={href({ activityTab: 'tools', activityPage: null })} replace scroll={false} aria-current={tools ? 'page' : undefined}>Tools</Link>
       <Link href={href({ activityTab: 'settings-changes', activityPage: null })} replace scroll={false} aria-current={settingsChanges ? 'page' : undefined}>Settings changes</Link>
+      <Link href={href({ activityTab: 'announcement-clicks', activityPage: null })} replace scroll={false} aria-current={announcementClicks ? 'page' : undefined}>Announcement clicks</Link>
     </nav>
-    {settingsChanges ? <AdminSettingsChanges /> : <>
+    {settingsChanges ? <AdminSettingsChanges /> : announcementClicks ? <AnnouncementClicks page={page} onPage={onPage} /> : <>
       {tools && <div className="admin-data-filters" role="group" aria-label="Tool activity view">
         <button type="button" aria-pressed={!live} onClick={() => change({ activityView: null, activityTool: null })}>Event log</button>
         <button type="button" aria-pressed={live} onClick={() => change({ activityView: 'live', activityTool: null })}>Open now</button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
-import { useAuthStore } from '@/store/useAuthStore'
+import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { hasStartedTimerBefore } from '@/lib/timerOnboarding'
 // import { BODY_DOUBLING_VIDEO_PATH } from '@/lib/bodyDoublingPath'
@@ -141,7 +141,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const { t, language } = useI18n()
   const copy = gardenCopy[language]
   const { mode, setMode } = useWorkspaceModeStore()
-  const ambientMixer = useAmbientSounds(hasActiveProAccess(user))
+  const ambientMixer = useAmbientSounds(useAuthStore(state => hasActiveProAccess(premiumProfile(state))))
   const [mounted, setMounted] = useState(false)
   const [workingCollapsed, setWorkingCollapsed] = useState(false)
   const [pendingHints, setPendingHints] = useState<HintId[]>([])

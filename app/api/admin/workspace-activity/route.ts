@@ -14,6 +14,9 @@ const personColumns = Prisma.sql`v."visitorId", CASE WHEN u.id IS NOT NULL THEN
   END AS "user"`
 const personJoin = Prisma.sql`LEFT JOIN users u ON u.id = COALESCE(v."userId", v."visitorId")
   AND (v."userId" IS NOT NULL OR u."isAnonymous")`
+const hasProfile = Prisma.sql`(v."userId" IS NOT NULL OR EXISTS (
+  SELECT 1 FROM users u WHERE u.id = v."visitorId" AND u."isAnonymous"
+))`
 
 function pagination(total: number, requested: number) {
   return { page: Math.min(requested, Math.max(1, Math.ceil(total / pageSize))), pageSize, total }
@@ -21,8 +24,8 @@ function pagination(total: number, requested: number) {
 
 async function liveTools(tx: Transaction, tool: WorkspaceTool | null, requested: number) {
   const now = new Date()
-  const openTools = Prisma.sql`FROM workspace_tool_visits v WHERE v."closedAt" IS NULL AND NOT EXISTS (
-    SELECT 1 FROM users u WHERE u.id = v."userId" AND lower(u.username) = ${ACTIVITY_EXCLUDED_USERNAME}
+  const openTools = Prisma.sql`FROM workspace_tool_visits v WHERE v."closedAt" IS NULL AND ${hasProfile} AND NOT EXISTS (
+    SELECT 1 FROM users u WHERE u.id = COALESCE(v."userId", v."visitorId") AND lower(u.username) = ${ACTIVITY_EXCLUDED_USERNAME}
   )`
   const totals = await tx.$queryRaw<{ tool: WorkspaceTool; count: number }[]>`
     SELECT tool, COUNT(DISTINCT COALESCE("userId", "visitorId"))::int AS count
@@ -47,17 +50,18 @@ async function liveTools(tx: Transaction, tool: WorkspaceTool | null, requested:
 
 function historySources(view: 'pages' | 'tools', tool: WorkspaceTool | null, action: string) {
   if (view === 'pages') return [Prisma.sql`
-    SELECT id, "userId", "visitorId", "pagePath", NULL::text AS tool, 'visited'::text AS action, "createdAt" AS "occurredAt" FROM page_visits
+    SELECT id, "userId", "visitorId", "pagePath", NULL::text AS tool, 'visited'::text AS action, "createdAt" AS "occurredAt"
+    FROM page_visits v WHERE ${hasProfile}
   `]
   const filter = tool ? Prisma.sql`AND tool = ${tool}` : Prisma.empty
   const records: Prisma.Sql[] = []
   if (action !== 'closed') records.push(Prisma.sql`
     SELECT id, "userId", "visitorId", "pagePath", tool, 'opened'::text AS action, "openedAt" AS "occurredAt"
-    FROM workspace_tool_visits WHERE TRUE ${filter}
+    FROM workspace_tool_visits v WHERE ${hasProfile} ${filter}
   `)
   if (action !== 'opened') records.push(Prisma.sql`
     SELECT id, "userId", "visitorId", "pagePath", tool, 'closed'::text AS action, "closedAt" AS "occurredAt"
-    FROM workspace_tool_visits WHERE "closedAt" IS NOT NULL ${filter}
+    FROM workspace_tool_visits v WHERE "closedAt" IS NOT NULL AND ${hasProfile} ${filter}
   `)
   return records
 }

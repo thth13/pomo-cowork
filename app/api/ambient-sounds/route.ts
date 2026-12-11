@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { NextRequest } from 'next/server'
-import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { premiumRequestUserId } from '@/lib/premiumRequest'
 import { prisma } from '@/lib/db'
 import { isPremiumAmbientSound, premiumAmbientFormats } from '@/lib/premiumAmbientSounds'
 import { hasActiveProAccess } from '@/lib/proAccess'
@@ -11,11 +11,10 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get('id') ?? ''
   if (!isPremiumAmbientSound(id)) return new Response(null, { status: 404 })
-  const token = getTokenFromHeader(request.headers.get('authorization'))
-  const identity = token && verifyToken(token)
-  if (!identity) return new Response(null, { status: 401 })
+  const userId = await premiumRequestUserId(request)
+  if (!userId) return new Response(null, { status: 401 })
   const user = await prisma.user.findUnique({
-    where: { id: identity.userId },
+    where: { id: userId },
     select: { isPro: true, proExpiresAt: true },
   })
   if (!hasActiveProAccess(user)) return new Response(null, { status: 403 })

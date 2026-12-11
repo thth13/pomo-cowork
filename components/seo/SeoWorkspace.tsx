@@ -7,7 +7,7 @@ import HomeLink from '@/components/HomeLink'
 import PomodoroTimer from '@/components/PomodoroTimer'
 import ActiveSessions from '@/components/ActiveSessions'
 import ProjectList from '@/components/ProjectList'
-import { useAuthStore } from '@/store/useAuthStore'
+import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useI18n } from '@/components/I18nProvider'
 import { hasActiveProAccess } from '@/lib/proAccess'
@@ -112,7 +112,7 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
 }
 
 function SeoSounds({ compact = false }: { compact?: boolean }) {
-  const user = useAuthStore(state => state.user)
+  const user = useAuthStore(premiumProfile)
   const mixer = useAmbientSounds(hasActiveProAccess(user))
   const { language } = useI18n()
   const label = language === 'es' ? 'Sonidos ambientales' : 'Ambient sounds'

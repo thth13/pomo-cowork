@@ -41,7 +41,7 @@ function SessionsMetric({ stats, period }: { stats: PeriodOverview; period: Over
   const { copy, date, number } = useStatisticsCopy()
   const text = copy.overview
   const { sessionActivity: cells, activityUnit } = stats
-  let columns = 12
+  let columns = activityUnit === 'hour' ? 24 : 12
   if (activityUnit === 'week' || (activityUnit === 'day' && cells.length <= 7)) columns = Math.min(7, cells.length)
   else if (activityUnit === 'day') columns = Math.ceil(cells.length / 2)
   const points = cells.map(({ from, to, completed: count }, i) => {
@@ -186,7 +186,7 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
     ? `${text.started} ${new Date(longest.start).toLocaleTimeString(locale, { timeZone: timezone, hour: 'numeric', minute: '2-digit' })}`
     : best && !singleDay ? date(best.date, { weekday: 'long', month: 'short', day: 'numeric' }) : text.noSessions
   return <>
-    <div key={period} className={styles.grid} data-daily-focus={stats.dailyFocus ? true : undefined}>
+    <div key={period} className={styles.grid} data-activity-unit={stats.activityUnit} data-daily-focus={stats.dailyFocus ? true : undefined}>
       <Metric title={text.focus} icon={Timer} tone="sage" value={duration(stats.minutes)} note={period === 'all' ? copy.allTime : comparison}
         kind="bars" points={focusPoints} />
       <Metric title={text.streak} icon={Flame} tone="tomato" value={days(currentStreak)} note={`${text.best} · ${days(bestStreak)}`}

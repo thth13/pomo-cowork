@@ -12,7 +12,7 @@ import { notesCopy } from '@/lib/i18n/notes'
 import { emptyNote, FREE_NOTES_LIMIT, type WorkspaceNote } from '@/lib/notes'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { useWorkspaceNotes } from '@/hooks/useWorkspaceNotes'
-import { useAuthStore } from '@/store/useAuthStore'
+import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
 import '@/app/workspace-notes.css'
 
 type Copy = { [Key in keyof typeof notesCopy.en]: string }
@@ -77,7 +77,7 @@ export default function WorkspaceNotes({ owner }: { owner: string }) {
   const tabsRef = useRef<HTMLDivElement>(null)
   const active = notes.find(note => note.id === activeId) ?? notes[0]
 
-  const canAdd = () => notesRef.current.length < FREE_NOTES_LIMIT || hasActiveProAccess(useAuthStore.getState().user)
+  const canAdd = () => notesRef.current.length < FREE_NOTES_LIMIT || hasActiveProAccess(premiumProfile(useAuthStore.getState()))
   const openPaywall = (trigger: HTMLButtonElement) => {
     paywallTrigger.current = trigger
     setShowPaywall(true)

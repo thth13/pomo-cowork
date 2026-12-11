@@ -17,7 +17,8 @@ export function AppearanceProvider({ children, standalone = false }: { children:
     const syncAccess = () => {
       window.clearTimeout(expiryTimeout)
       useAppearanceStore.getState().syncProAccess()
-      const user = useAuthStore.getState().user
+      const { user: account, guestAccess } = useAuthStore.getState()
+      const user = account ?? guestAccess
       const expiresIn = user?.proExpiresAt ? new Date(user.proExpiresAt).getTime() - Date.now() : 0
       if (user?.isPro && expiresIn > 0) {
         expiryTimeout = window.setTimeout(syncAccess, Math.min(expiresIn + 1, 2_147_483_647))

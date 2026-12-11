@@ -45,6 +45,7 @@ model User {
   beepConversations BeepConversation[]
   beepEvents BeepEvent[]
   productUpdateEvents ProductUpdateEvent[]
+  announcementReceipts AnnouncementReceipt[]
 
   achievements UserAchievement[]
   achievementState AchievementState?
@@ -91,6 +92,29 @@ model User {
   wallMessagesSent     UserWallMessage[] @relation("WallAuthorUser")
 
   @@map("users")
+}
+
+model Announcement {
+  id          String @id
+  publishedAt DateTime @default(now())
+  receipts    AnnouncementReceipt[]
+
+  @@map("announcements")
+}
+
+model AnnouncementReceipt {
+  announcementId String
+  userId         String
+  action         String
+  createdAt      DateTime? @default(now())
+  premiumUntil   DateTime?
+  guestKey       String?
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([userId, announcementId])
+  @@index([action, createdAt])
+  @@map("announcement_receipts")
 }
 
 // One versioned collection keeps browser-like tab order and atomic saves.

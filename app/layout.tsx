@@ -26,6 +26,7 @@ import { Bebas_Neue, Cormorant_Garamond, Inter, Orbitron, Space_Grotesk, VT323 }
 import type { Metadata } from 'next'
 import { AppearanceProvider } from '@/components/AppearanceProvider'
 import { BACKGROUNDS, DEFAULT_APPEARANCE, FREE_BACKGROUNDS, FREE_WINDOW_DESIGNS } from '@/lib/appearance'
+import AnnouncementProvider from '@/components/AnnouncementProvider'
 import AuthProvider from '@/components/AuthProvider'
 import FeedbackWidget from '@/components/FeedbackWidget'
 import KofiWidget from '@/components/KofiWidget'
@@ -130,7 +131,9 @@ export default function RootLayout({
                   <ProductUpdateProvider />
                   <JournalToast />
                   <WrappedProvider>
-                    <WorkspaceBoundary>{children}</WorkspaceBoundary>
+                    <AnnouncementProvider>
+                      <WorkspaceBoundary>{children}</WorkspaceBoundary>
+                    </AnnouncementProvider>
                   </WrappedProvider>
                   {SHOW_MR_BEEP && <WalkingCompanion />}
                   {SHOW_SUPPORT_POMO && <KofiWidget />}

@@ -5,7 +5,8 @@ import { addDays } from 'date-fns'
 import { ChevronRight, Folder } from 'lucide-react'
 import useSWR from 'swr'
 import { calendarRange, summarizeReport, type ReportRange, type TimeReportEntry } from '@/lib/timeReport'
-import { useAuthStore } from '@/store/useAuthStore'
+import { premiumHeaders } from '@/lib/premiumIdentity'
+import { useStatisticsIdentity } from '@/hooks/useStatistics'
 import { projectColorStyle } from '@/lib/projectColors'
 import { useStatisticsCopy } from './shared'
 import ReportDateFilter from './ReportDateFilter'
@@ -24,7 +25,7 @@ export default function TimeReport({ weekStart, timezone, onUpgrade }: {
   timezone: string
   onUpgrade?: () => void
 }) {
-  const token = useAuthStore(state => state.token)
+  const token = useStatisticsIdentity()
   const { language, locale, duration, copy } = useStatisticsCopy()
   const text = labels[language]
   const [selectedRange, setRange] = useState<ReportRange>()
@@ -34,7 +35,7 @@ export default function TimeReport({ weekStart, timezone, onUpgrade }: {
   const key = token ? ['/api/statistics/report', token, range.from.toISOString(), addDays(range.to, 1).toISOString(), timezone] as const : null
   const { data: entries, error, mutate } = useSWR<TimeReportEntry[]>(key, async ([url, auth, from, until, zone]: readonly string[]) => {
     const params = new URLSearchParams({ from, until, timezone: zone })
-    const response = await fetch(url + '?' + params, { headers: { Authorization: 'Bearer ' + auth } })
+    const response = await fetch(url + '?' + params, { headers: premiumHeaders(auth) })
     if (!response.ok) throw new Error('Unable to load time report')
     return response.json()
   }, { shouldRetryOnError: false, refreshInterval: 60_000 })

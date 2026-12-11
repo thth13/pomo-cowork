@@ -130,6 +130,7 @@ button.metric:hover { border-color: var(--mark); background: color-mix(in srgb, 
 .plot[data-kind="heatmap"] { height: auto; }
 .plot[data-kind="heatmap"] .marks { display: grid; height: auto; }
 .plot[data-kind="heatmap"] .hit { height: clamp(16px, 3cqi, 28px); padding: 1.5px; }
+.grid[data-activity-unit="hour"] .plot[data-kind="heatmap"] .hit { width: 100%; max-width: 18px; height: auto; aspect-ratio: 1; justify-self: center; padding: 1px; }
 .plot[data-kind="heatmap"] i { width: 100%; height: 100%; border-radius: 2px; }
 .plot[data-kind="streak"] [data-filled="true"] { background: var(--mark); }
 .metric:has(> .plot[data-kind="calendar"]) {

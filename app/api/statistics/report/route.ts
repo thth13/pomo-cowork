@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { premiumRequestUserId } from '@/lib/premiumRequest'
 import { shiftDate, weekStart, zonedDate } from '@/lib/calendar'
 import { prisma } from '@/lib/db'
 import { hasActiveProAccess } from '@/lib/proAccess'
@@ -17,8 +17,7 @@ function isCurrentReportWeek(from: Date, until: Date, timezone: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const token = getTokenFromHeader(request.headers.get('authorization'))
-  const userId = token && verifyToken(token)?.userId
+  const userId = await premiumRequestUserId(request)
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const from = new Date(request.nextUrl.searchParams.get('from') ?? '')

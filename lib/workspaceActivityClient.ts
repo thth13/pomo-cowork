@@ -1,6 +1,6 @@
 'use client'
 
-import { getOrCreateAnonymousId } from './anonymousUser'
+import { getAnonymousId } from './anonymousUser'
 import { ACTIVITY_EXCLUDED_USERNAME, shouldRecordPageVisit, type ToolReport, type WorkspaceTool } from './workspaceActivity'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -16,7 +16,6 @@ interface OpenTool {
 
 const active = new Set<OpenTool>()
 let suspended = false
-let memoryVisitor: string | undefined
 
 function activityId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -34,10 +33,10 @@ function activityActor(token: string | null): Actor | null {
     if (auth.token === token && auth.user?.username.toLowerCase() === ACTIVITY_EXCLUDED_USERNAME) return null
     return { token, visitorId: null }
   }
-  try { return { token: null, visitorId: getOrCreateAnonymousId() } } catch {
-    memoryVisitor ??= `anon_${activityId()}`
-    return { token: null, visitorId: memoryVisitor }
-  }
+  try {
+    const visitorId = getAnonymousId()
+    return visitorId ? { token: null, visitorId } : null
+  } catch { return null }
 }
 
 async function post(actor: Actor, activity: Activity, retries = 2) {

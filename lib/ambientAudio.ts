@@ -1,3 +1,4 @@
+import { premiumHeaders } from '@/lib/premiumIdentity'
 import { ambientSounds, type AmbientSoundId } from '@/lib/ambientSounds'
 
 import { isPremiumAmbientSound } from '@/lib/premiumAmbientSounds'
@@ -66,8 +67,9 @@ export class AmbientAudio {
     const request = new AbortController()
     track.request = request
     const url = ambientSounds.find(sound => sound.id === id)!.src
-    const token = isPremiumAmbientSound(id) ? useAuthStore.getState().token : null
-    track.loading = fetch(url, { signal: request.signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined })
+    const { token, guestAccess } = useAuthStore.getState()
+    const identity = isPremiumAmbientSound(id) ? token ?? guestAccess?.id : null
+    track.loading = fetch(url, { signal: request.signal, headers: identity ? premiumHeaders(identity) : undefined })
       .then(response => {
         if (!response.ok) throw new Error(`Ambient audio: ${response.status}`)
         return response.arrayBuffer()

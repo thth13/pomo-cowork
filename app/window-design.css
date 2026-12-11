@@ -222,7 +222,7 @@
   html:is(:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="studio"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="deep-survey"], [data-window-design="christmas-night"]), [data-window-design="white"], [data-window-design="ivory"], [data-window-design="christmas-parcel"], [data-window-design="paper"], [data-window-design="terminal"], [data-window-design="neon"]) body :is(
     .workspace-window, .workspace-navigation-panel, .workspace-account-card,
     .community-dialog:not(.kofi-support-dialog), .appearance-dialog, .wrapped-dialog,
-    .guest-signup-dialog, .notifications-panel, .rank-toast, .task-popover,
+    .guest-signup-dialog, .notifications-panel, .rank-toast, .release-card, .task-popover,
     .focus-project-actions-menu, .project-color-menu, .active-session-reactions-menu,
     .feedback-panel, .feedback-prompt, [data-beep-surface], [data-floating-timer],
     .focus-station, .working-sidebar, .seo-timer, .seo-social,
@@ -249,7 +249,7 @@
   html[data-window-design="christmas-night"] body :is(
     .workspace-window, .workspace-navigation-panel, .workspace-account-card,
     .community-dialog:not(.kofi-support-dialog), .appearance-dialog, .wrapped-dialog,
-    .guest-signup-dialog, .notifications-panel, .rank-toast, .task-popover,
+    .guest-signup-dialog, .notifications-panel, .rank-toast, .release-card, .task-popover,
     .focus-project-actions-menu, .project-color-menu, .active-session-reactions-menu,
     .feedback-panel, .feedback-prompt, [data-beep-surface], [data-floating-timer],
     .focus-station, .working-sidebar, .seo-timer, .seo-social,
@@ -363,7 +363,7 @@
   html:is([data-window-design="white"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body :is(
     .workspace-window, .workspace-navigation-panel, .workspace-account-card,
     .community-dialog:not(.kofi-support-dialog), .appearance-dialog, .wrapped-dialog,
-    .guest-signup-dialog, .notifications-panel, .rank-toast, .task-popover,
+    .guest-signup-dialog, .notifications-panel, .rank-toast, .release-card, .task-popover,
     .focus-project-actions-menu, .project-color-menu, .active-session-reactions-menu,
     .feedback-panel, .feedback-prompt, [data-beep-surface], [data-floating-timer],
     .focus-station, .working-sidebar, .seo-timer, .seo-social,
@@ -418,6 +418,7 @@
     .guest-signup-dialog,
     .notifications-panel,
     .rank-toast,
+    .release-card,
     .task-popover,
     .focus-project-actions-menu,
     .project-color-menu,

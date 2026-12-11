@@ -15,7 +15,9 @@ import MinimalTimer from '@/components/MinimalTimer'
 import { useFocusPreferencesStore } from '@/store/useFocusPreferencesStore'
 import { TIME_TRACKER_DURATION_MINUTES, useTimerStore } from '@/store/useTimerStore'
 import { useTimerActionsStore } from '@/store/useTimerActionsStore'
-import { useAuthStore } from '@/store/useAuthStore'
+import { TimerAnnouncementPresence } from '@/components/AnnouncementProvider'
+import { hasActiveProAccess } from '@/lib/proAccess'
+import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
 import { useRoomStore } from '@/store/useRoomStore'
 import { useSocket } from '@/hooks/useSocket'
 import { useWakeLock } from '@/hooks/useWakeLock'
@@ -241,7 +243,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   } = useTimerStore()
 
   const { user, isAuthenticated } = useAuthStore()
-  const isProMember = Boolean(user?.isPro && (!user?.proExpiresAt || new Date(user.proExpiresAt) > new Date()))
+  const isProMember = useAuthStore(state => hasActiveProAccess(premiumProfile(state)))
   const {
     currentRoomId,
     currentRoomName,
@@ -1483,6 +1485,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     {target ? createPortal(
     <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
       style={hideMainTimer ? { display: 'none' } : undefined}>
+      {!hideMainTimer && <TimerAnnouncementPresence />}
       {showRoomSwitch && !hideRoomSwitch && (currentRoomId || lastRoomId) && (
         <button
           type="button"

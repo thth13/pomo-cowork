@@ -46,14 +46,16 @@ export async function POST(request: NextRequest) {
       userId = payload.userId
     } else {
       const guest = body.visitorId ?? request.cookies.get(VISITOR_COOKIE)?.value
-      if (!isValidAnonymousId(guest) || guest.length > 80) return result(400)
+      if (!isValidAnonymousId(guest) || guest.length > 80) return result(204)
       visitorId = guest
     }
 
     // Use the current account name even when a valid token predates a rename.
     const allowedActor = userId ? Prisma.sql`WHERE NOT EXISTS (
       SELECT 1 FROM users WHERE id = ${userId} AND lower(username) = ${ACTIVITY_EXCLUDED_USERNAME}
-    )` : Prisma.empty
+    )` : Prisma.sql`WHERE EXISTS (
+      SELECT 1 FROM users WHERE id = ${visitorId} AND "isAnonymous" AND lower(username) <> ${ACTIVITY_EXCLUDED_USERNAME}
+    )`
     if (body.kind === 'page') {
       await prisma.$executeRaw`
         INSERT INTO page_visits (id, "pagePath", "userId", "visitorId")

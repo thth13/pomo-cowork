@@ -36,8 +36,8 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
   // Preserve preferences while access is unavailable (including the initial auth check).
   let savedAppearance = { ...DEFAULT_APPEARANCE }
   const canUsePremium = () => {
-    const { isAuthenticated, user } = useAuthStore.getState()
-    return isAuthenticated && hasActiveProAccess(user)
+    const { user, guestAccess } = useAuthStore.getState()
+    return hasActiveProAccess(user ?? guestAccess)
   }
   const availableAppearance = () => {
     const hasProAccess = canUsePremium()
