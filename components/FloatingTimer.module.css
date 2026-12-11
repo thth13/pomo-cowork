@@ -42,6 +42,10 @@
   line-height: 1.2;
 }
 
+.time:has(> :global(.timer-dial)) { --timer-dial-size: 64px; width: 64px; }
+.time[data-timer-style="orbit"] { width: 112px; }
+.time:is([data-timer-style="flip-clock"], [data-timer-style="digital-led"]) { width: 5.8em; }
+
 .arrow { color: var(--pixel-muted); }
 
 .display:hover { background: var(--pixel-screen); }

@@ -891,3 +891,192 @@ body:has(:is(.product-scenery, .pomodoro-home .workspace-background, .seo-shell 
     linear-gradient(90deg, #56645324 1px, transparent 1px);
 }
 .appearance-garden-preview[data-background-id="grid-night"] > span { color: #eceee4; }
+
+.pixel-timer-digits[data-timer-font]:has(> .timer-dial),
+.mini-timer-digits[data-timer-font]:has(> .timer-dial) { height: auto; }
+
+.mini-timer-display { --timer-dial-size: clamp(66px, 37vh, 128px); }
+
+.timer-dial {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: min(100%, var(--timer-dial-size, clamp(128px, 22vh, 204px)));
+  aspect-ratio: 1;
+  container-type: inline-size;
+  vertical-align: middle;
+}
+.timer-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.timer-dial {
+  --dial-accent: color-mix(in srgb, var(--timer-mode-color, var(--pixel-accent)) 65%, currentColor);
+}
+.timer-accent, .timer-ring-fill { color: var(--dial-accent); }
+.timer-ring {
+  width: min(100%, var(--timer-dial-size, clamp(184px, 31svh, 320px)));
+  --time-width: 72cqi;
+}
+.timer-ring-track, .timer-ring-arc { stroke: currentColor; }
+.timer-ring-track { stroke-width: 1.6; opacity: .3; }
+.timer-ring-arc { stroke-width: 2.6; stroke-linecap: round; }
+.timer-ring-marker { transform-origin: 50% 50%; transform-box: view-box; }
+.timer-ring-ticks { stroke-width: .85; opacity: .5; }
+@container (max-width: 115px) {
+  .timer-ring-ticks { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .timer-ring-arc { transition: stroke-dashoffset .45s linear; }
+  .timer-ring-marker { transition: transform .45s linear; }
+}
+.timer-ring > span, .timer-illustration-time {
+  position: relative;
+  font-size: calc(var(--time-width, 75cqi) / (var(--timer-character-count) * var(--timer-glyph-width, 1)));
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+.timer-dial[data-face="analog"] > svg { top: -2%; }
+.timer-dial[data-face="analog"] .timer-illustration-time {
+  position: absolute;
+  top: 86%;
+  transform: translateY(-50%);
+  --time-width: 63cqi;
+}
+.timer-dial[data-face="orbit"] {
+  width: min(100%, calc(var(--timer-dial-size, clamp(128px, 22vh, 204px)) * 1.8333));
+  aspect-ratio: 220 / 120;
+  --time-width: 54cqi;
+}
+.timer-dial[data-face="growing-plant"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 4%;
+}
+.timer-dial[data-face="growing-plant"] > svg {
+  position: static;
+  grid-area: 1 / 1;
+  min-height: 0;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / .18));
+}
+.timer-dial[data-face="growing-plant"] .timer-illustration-time {
+  grid-area: 2 / 1;
+  font-size: min(clamp(12px, 14cqi, 1em), calc(94cqi / (var(--timer-character-count) * var(--timer-glyph-width, 1))));
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+.timer-sprout-pixel,
+[data-timer-font="pixel"] .timer-sprout-soft { display: none; }
+[data-timer-font="pixel"] .timer-sprout-pixel { display: inline; }
+.timer-flip {
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.timer-flip-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .055em;
+  font-size: min(calc(1em * var(--timer-optical-scale, 1)), calc(94cqi / (var(--timer-character-count) * (var(--timer-glyph-width, 1) + .25))));
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.timer-flip-digit {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: calc((var(--timer-glyph-width, 1) + .18) * 1em);
+  overflow: hidden;
+  border-radius: .12em;
+  background: linear-gradient(color-mix(in srgb, currentColor 16%, transparent) 50%, color-mix(in srgb, currentColor 9%, transparent) 50%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+  backdrop-filter: blur(6px);
+}
+.timer-flip-digit::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px solid currentColor;
+  opacity: .3;
+}
+.timer-flip-digit:has(.timer-flip-leaves) > span:first-child { animation: timer-flip-reveal 340ms step-end; }
+@keyframes timer-flip-reveal {
+  0% { opacity: 0; }
+  47% { opacity: 1; clip-path: inset(0 0 50%); }
+  100% { clip-path: none; }
+}
+.timer-flip-leaves { position: absolute; inset: 0; perspective: 5em; }
+.timer-flip-leaves > span {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.timer-flip-leaves > span::before { content: attr(data-digit); position: absolute; inset-inline: 0; text-align: center; }
+.timer-flip-top { top: 0; transform-origin: bottom; animation: timer-fold-up 160ms ease-in forwards; }
+.timer-flip-top::before { top: 0; }
+.timer-flip-old-bottom, .timer-flip-bottom { bottom: 0; }
+.timer-flip-old-bottom { animation: timer-flip-hide 160ms step-end forwards; }
+@keyframes timer-flip-hide { to { opacity: 0; } }
+.timer-flip-old-bottom::before, .timer-flip-bottom::before { bottom: 0; }
+.timer-flip-bottom { transform-origin: top; animation: timer-fold-down 180ms ease-out 160ms both, timer-flip-hide 340ms step-end forwards; }
+@keyframes timer-fold-up { to { transform: rotateX(-90deg); } }
+@keyframes timer-fold-down { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .timer-flip-leaves { display: none; }
+  .timer-flip-digit:has(.timer-flip-leaves) > span:first-child { animation: none; }
+}
+.appearance-timer-preview {
+  --timer-dial-size: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  min-height: 76px;
+  padding: 6px;
+  background: var(--pixel-screen);
+  font: 16px/1.2 var(--timer-face);
+  pointer-events: none;
+}
+.appearance-bar-preview { max-width: 100%; font-size: min(1em, 3vw); }
+.appearance-bar-preview::after {
+  content: '';
+  display: block;
+  margin-top: 6px;
+  height: 3px;
+  background: linear-gradient(to right, var(--pixel-accent) 25%, var(--pixel-line) 25%);
+}
+
+.timer-led {
+  display: inline-flex;
+  width: min(100%, 6em);
+  height: 1.24em;
+  justify-content: center;
+  vertical-align: middle;
+}
+.timer-led svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 .055em color-mix(in srgb, currentColor 32%, transparent));
+}
+.appearance-timer-preview .timer-led { height: 2.4em; }
+
+
+.timer-dial[data-face="liquid"] .timer-illustration-time {
+  color: #fff;
+  text-shadow: 0 1px 3px #06395e, 0 0 .22em rgb(0 37 69 / .6);
+}
+.timer-water-bubble { animation: timer-water-drift 5.6s ease-in-out infinite alternate; }
+@keyframes timer-water-drift { to { transform: translate(1.5px, -6px); } }
+.timer-water-back { animation: timer-water-back 6.8s linear infinite reverse; }
+.timer-water-front { animation: timer-water-front 4.9s linear infinite; }
+[data-water-moving="false"] :is(.timer-water-front, .timer-water-back, .timer-water-bubble) { animation-play-state: paused; }
+[data-water-moving="true"] .timer-water-level { transition: transform .85s linear; }
+@keyframes timer-water-back { to { transform: translateX(-120px); } }
+@keyframes timer-water-front { to { transform: translateX(-96px); } }
+@media (prefers-reduced-motion: reduce) {
+  .timer-water-back, .timer-water-front, .timer-water-bubble { animation: none; }
+  [data-water-moving="true"] .timer-water-level { transition: none; }
+}

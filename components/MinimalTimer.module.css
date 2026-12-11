@@ -38,6 +38,7 @@
   white-space: nowrap;
 }
 .time[data-long="true"] { font-size: 23px; }
+.time:has(> :global(.timer-dial)) { --timer-dial-size: 88px; }
 .headerButton {
   display: grid;
   place-items: center;

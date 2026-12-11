@@ -97,6 +97,13 @@
   letter-spacing: -.055em;
   color: var(--timer-mode-color);
 }
+.seo-content-fullscreen-timer [data-timer-panel] .pixel-timer-digits[data-timer-font]:has(> .timer-dial) {
+  height: auto;
+  --timer-dial-size: min(65vw, 42svh);
+}
+.seo-content-fullscreen-timer .pixel-timer-digits > .timer-ring {
+  --timer-dial-size: min(78vw, 52svh);
+}
 .seo-content-fullscreen-timer .timer-number-card { color: var(--pixel-ink); }
 
 .seo-content-fullscreen-timer [data-timer-panel] .pixel-timer-track {

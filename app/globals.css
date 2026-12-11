@@ -250,10 +250,6 @@
     transition: width 0.3s ease;
   }
 
-  .timer-ring {
-    transform: rotate(-90deg);
-  }
-
   .feedback-pop {
     animation: feedback-pop 180ms ease-out;
   }

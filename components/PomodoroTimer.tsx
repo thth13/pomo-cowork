@@ -41,6 +41,7 @@ import { TimerPictureInPicture } from '@/components/TimerPictureInPicture'
 import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture'
 import { SettingsModal } from '@/components/SettingsModal'
 import AppearanceSettings from '@/components/AppearanceSettings'
+import TimerStyleFace from './TimerStyleFace'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import type { TimerFont } from '@/lib/appearance'
 import AuthModal from '@/components/AuthModal'
@@ -208,6 +209,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   const flowRestorePending = useDailyFlowStore(state => state.restorePending)
   const flowError = useDailyFlowStore(state => state.error)
   const flowBlocked = dailyFlow && (flowRestorePending || flowError === 'conflict' || flowError === 'invalid')
+  const timerStyle = useAppearanceStore(state => state.timerStyle)
   const timerFont = useAppearanceStore(state => timerFontOverride ?? state.timerFont)
   const { t, language } = useI18n()
   const pictureInPicture = useDocumentPictureInPicture()
@@ -1412,19 +1414,23 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
       : ((currentSession.duration * 60 - timeRemaining) / (currentSession.duration * 60)) * 100
     : 0
 
+  const styleProgress = isTimeTrackingSession ? null : progress
+  const displayedTime = formatTime(timerDisplaySeconds)
+  const sessionLabel = getSessionTypeLabel(activeSessionType)
+
   const overlays = <>
     <MinimalTimer open={isHomePage && minimalTimerEnabled && minimalTimerVisible} onClose={() => setMinimalTimerVisible(false)}
-      onOpenSettings={openSettings}
-      actions={timerActions} formattedTime={formatTime(timerDisplaySeconds)}
-      sessionLabel={getSessionTypeLabel(activeSessionType)}
+      progress={styleProgress} onOpenSettings={openSettings}
+      actions={timerActions} formattedTime={displayedTime}
+      sessionLabel={sessionLabel}
       sessionType={activeSessionType} onSessionTypeChange={handleSessionTypeChange} />
     <TimerPictureInPicture
       controller={pictureInPicture}
       triggerTarget={target && !presentation ? pictureInPictureAnchor : null}
       focusTaskLabel={flowTaskTitle}
       actions={timerActions}
-      formattedTime={formatTime(timerDisplaySeconds)}
-      sessionLabel={getSessionTypeLabel(activeSessionType)}
+      formattedTime={displayedTime}
+      sessionLabel={sessionLabel}
       sessionType={activeSessionType}
       selectedTask={selectedTask}
       taskOptions={filteredTaskOptions}
@@ -1477,7 +1483,6 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
 
   </>
 
-  const displayedTime = formatTime(timerDisplaySeconds)
   const [displayedMinutes, displayedSeconds] = displayedTime.split(':')
   const settingsButton = <button type="button" onClick={openSettings} className="pixel-timer-settings" aria-label={t.settingsModal.title} title={t.settingsModal.title}><Settings size={18} aria-hidden="true" /></button>
 
@@ -1539,12 +1544,12 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
           {(!modesFirst || isTimeTrackingSession) && <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>}
           {!presentation && <AppearanceSettings />}
           {!modesFirst && settingsButton}
-          <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={getSessionTypeLabel(activeSessionType)}>
-            <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
+          <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} data-timer-style={timerStyle} role="timer" aria-label={sessionLabel}>
+            {timerStyle === 'progress-bar' ? <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
               <span className="timer-number-card">{displayedMinutes}</span>:<span className="timer-number-card">{displayedSeconds}</span>
-            </span>
+            </span> : <TimerStyleFace moving={!isPaused} style={timerStyle} time={displayedTime} progress={styleProgress} label={sessionLabel} />}
           </div>
-          {!isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+          {timerStyle === 'progress-bar' && !isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
             {!modesFirst && Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
           </div>}
         </div>
@@ -1576,8 +1581,8 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     </div>,
     target
     ) : null}
-    {currentSession && (!target || hideMainTimer) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer actions={timerActions} formattedTime={formatTime(timerDisplaySeconds)}
-      sessionLabel={getSessionTypeLabel(activeSessionType)} href={returnHref} />}
+    {currentSession && (!target || hideMainTimer) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer progress={styleProgress} actions={timerActions} formattedTime={displayedTime}
+      sessionLabel={sessionLabel} href={returnHref} />}
     {overlays}
   </>
 }

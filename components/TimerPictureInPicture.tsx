@@ -12,6 +12,7 @@ import { TaskPicker, TaskSessionStatus } from '@/components/TaskPicker'
 import { useTaskMenu } from '@/hooks/useTaskMenu'
 import { SessionType } from '@/types'
 import { TaskOption } from '@/types/task'
+import TimerStyleFace from './TimerStyleFace'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { BACKGROUNDS } from '@/lib/appearance'
 
@@ -45,6 +46,7 @@ export function TimerPictureInPicture({
   isTimeTracking,
 }: TimerPictureInPictureProps) {
   const { t, language } = useI18n()
+  const timerStyle = useAppearanceStore(state => state.timerStyle)
   const timerFont = useAppearanceStore(state => state.timerFont)
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const scene = BACKGROUNDS.find(background => background.id === backgroundId)
@@ -138,8 +140,9 @@ export function TimerPictureInPicture({
             </span>}
           </header>
           <div className="mini-timer-display">
-            <div className={`mini-timer-digits${formattedTime.length > 5 ? ' mini-timer-digits-long' : ''}`} data-timer-font={timerFont} role="timer" aria-label={sessionLabel} aria-live="off">
-              <span className="timer-numerals" style={{ '--timer-character-count': formattedTime.length } as CSSProperties}>{formattedTime}</span>
+            <div className={`mini-timer-digits${formattedTime.length > 5 ? ' mini-timer-digits-long' : ''}`} data-timer-font={timerFont} data-timer-style={timerStyle} role="timer" aria-label={sessionLabel} aria-live="off">
+              {timerStyle === 'progress-bar' ? <span className="timer-numerals" style={{ '--timer-character-count': formattedTime.length } as CSSProperties}>{formattedTime}</span> :
+                <TimerStyleFace moving={!actions.isPaused} style={timerStyle} time={formattedTime} progress={isTimeTracking ? null : progress} label={sessionLabel} />}
             </div>
             {actions.currentSession && taskLocked ? (
               <TaskSessionStatus session={actions.currentSession} flowTaskTitle={focusTaskLabel} compact />
@@ -159,7 +162,7 @@ export function TimerPictureInPicture({
               onTaskSearchChange={setTaskSearch}
               hasTaskOptions={taskOptions.length > 0}
             />}
-            {!isTimeTracking && (
+            {timerStyle === 'progress-bar' && !isTimeTracking && (
               <div className="pixel-timer-track mini-timer-track" role="progressbar" aria-label={sessionLabel} aria-valuenow={Math.round(Math.max(0, Math.min(100, progress)))} aria-valuemin={0} aria-valuemax={100}>
                 {Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
               </div>

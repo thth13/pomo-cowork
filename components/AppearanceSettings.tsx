@@ -1,12 +1,13 @@
 'use client'
 
+import TimerStyleFace from './TimerStyleFace'
 import ProBadge from '@/components/ProBadge'
 import { ChristmasDecorations } from '@/components/ChristmasEffects'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Type, X } from 'lucide-react'
-import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isChristmasWindowDesign, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
+import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Timer, Type, X } from 'lucide-react'
+import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isChristmasWindowDesign, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, TIMER_STYLES, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
@@ -15,9 +16,9 @@ import { PaywallModal } from '@/components/PaywallModal'
 
 const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
 const backgroundCategories = ['backgrounds', 'christmasWallpapers'] as const
-const appearanceCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'font'] as const
+const appearanceCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'timerStyle', 'font'] as const
 type AppearanceCategory = (typeof appearanceCategories)[number]
-const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, font: Type }
+const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, timerStyle: Timer, font: Type }
 
 function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
   if (CHRISTMAS_BACKGROUND_IDS.some(christmasId => christmasId === id)) return 'christmasWallpapers'
@@ -266,6 +267,29 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               {playbackCategory === section && playbackOptions}
             </fieldset>
           </div>)}
+          <div {...panelProps('timerStyle')}>
+            <fieldset className="appearance-section">
+              <legend className="sr-only">{copy.timerStyle}</legend>
+              <div className="appearance-scenes">
+                {TIMER_STYLES.map(style => {
+                  const premium = isPremiumTimerStyle(style)
+                  const locked = premium && !state.hasProAccess
+                  return (
+                    <AppearanceChoice key={style} premium={premium} locked={locked}
+                      name={`${radioName}-style`} value={style} checked={state.timerStyle === style}
+                      label={`${copy.timerStyles[style]}${locked ? `. ${copy.unlockPremium}` : ''}`}
+                      onSelect={() => state.setTimerStyle(style)} onUnlock={openPaywall}>
+                      <span className="appearance-timer-preview" data-timer-font={state.timerFont} aria-hidden="true">
+                        {style === 'progress-bar' ? <span className="appearance-bar-preview">18:45</span> :
+                          <TimerStyleFace moving={category === 'timerStyle'} style={style} time="18:45" progress={25} label={copy.timerStyles[style]} />}
+                      </span>
+                      <span className="appearance-choice-label">{copy.timerStyles[style]}{state.timerStyle === style && <Check size={13} aria-hidden="true" />}</span>
+                    </AppearanceChoice>
+                  )
+                })}
+              </div>
+            </fieldset>
+          </div>
           <div {...panelProps('font')}>
             <fieldset className="appearance-section">
               <legend className="sr-only">{copy.font}</legend>

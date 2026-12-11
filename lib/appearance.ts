@@ -60,6 +60,9 @@ export const BACKGROUNDS = [
 ] as const
 
 export const PREMIUM_TIMER_FONTS = ['mono', 'rounded', 'orbitron', 'space-grotesk', 'cormorant', 'bebas', 'vt323'] as const
+const FREE_TIMER_STYLES = ['progress-bar', 'progress-ring', 'flip-clock'] as const
+export const TIMER_STYLES = [...FREE_TIMER_STYLES, 'digital-led', 'analog', 'liquid', 'orbit', 'growing-plant'] as const
+export type TimerStyle = (typeof TIMER_STYLES)[number]
 export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
 const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95', 'deep-survey'] as const
 export const SPECIAL_WINDOW_DESIGNS = ['pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
@@ -115,6 +118,10 @@ export function isPremiumBackground(id: BackgroundId): boolean {
   return !FREE_BACKGROUNDS.includes(id)
 }
 
+export function isPremiumTimerStyle(style: TimerStyle): boolean {
+  return !FREE_TIMER_STYLES.some(freeStyle => freeStyle === style)
+}
+
 export function isPremiumTimerFont(font: TimerFont): boolean {
   return PREMIUM_TIMER_FONTS.some(premiumFont => premiumFont === font)
 }
@@ -125,6 +132,7 @@ export function isPremiumWindowDesign(design: WindowDesign): boolean {
 
 export const DEFAULT_APPEARANCE = {
   backgroundId: 'grid' as BackgroundId,
+  timerStyle: 'progress-bar' as TimerStyle,
   timerFont: 'pixel' as TimerFont,
   windowDesign: 'pocket-garden' as WindowDesign,
   videoPaused: false,
@@ -135,6 +143,7 @@ export function parseAppearance(value: unknown): typeof DEFAULT_APPEARANCE {
   const legacyGarden = saved.backgroundId === 'pocket-garden'
   return {
     backgroundId: legacyGarden ? 'grid' : BACKGROUNDS.find(background => background.id === saved.backgroundId)?.id ?? DEFAULT_APPEARANCE.backgroundId,
+    timerStyle: TIMER_STYLES.find(style => style === saved.timerStyle) ?? DEFAULT_APPEARANCE.timerStyle,
     timerFont: TIMER_FONTS.find(font => font === saved.timerFont) ?? DEFAULT_APPEARANCE.timerFont,
     windowDesign: legacyGarden ? 'pocket-garden' : WINDOW_DESIGNS.find(design => design === saved.windowDesign) ?? DEFAULT_APPEARANCE.windowDesign,
     videoPaused: saved.videoPaused === true,

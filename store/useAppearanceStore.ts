@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, getBundledBackgroundTheme, isPremiumBackground, isPremiumTimerFont, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerFont, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, getBundledBackgroundTheme, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerFont, type TimerStyle, type WindowDesign } from '@/lib/appearance'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -10,6 +10,7 @@ type MediaStatus = 'idle' | 'loading' | 'ready' | 'error' | 'blocked'
 
 interface AppearanceStore {
   backgroundId: BackgroundId
+  timerStyle: TimerStyle
   timerFont: TimerFont
   windowDesign: WindowDesign
   videoPaused: boolean
@@ -24,6 +25,7 @@ interface AppearanceStore {
   restore: (value: string | null) => void
   syncProAccess: () => void
   setBackground: (id: BackgroundId) => void
+  setTimerStyle: (style: TimerStyle) => void
   setTimerFont: (font: TimerFont) => void
   setWindowDesign: (design: WindowDesign) => void
   setVideoPaused: (paused: boolean) => void
@@ -46,6 +48,7 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
       hasProAccess,
       windowDesign: !hasProAccess && isPremiumWindowDesign(savedAppearance.windowDesign) ? DEFAULT_APPEARANCE.windowDesign : savedAppearance.windowDesign,
       backgroundId: !hasProAccess && isPremiumBackground(savedAppearance.backgroundId) ? DEFAULT_APPEARANCE.backgroundId : savedAppearance.backgroundId,
+      timerStyle: !hasProAccess && isPremiumTimerStyle(savedAppearance.timerStyle) ? DEFAULT_APPEARANCE.timerStyle : savedAppearance.timerStyle,
       timerFont: !hasProAccess && isPremiumTimerFont(savedAppearance.timerFont) ? DEFAULT_APPEARANCE.timerFont : savedAppearance.timerFont,
     }
   }
@@ -153,6 +156,10 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
       }
       image.onerror = () => finish(false)
       image.src = scene.src
+    },
+    setTimerStyle: timerStyle => {
+      if (isPremiumTimerStyle(timerStyle) && !canUsePremium()) return
+      save({ timerStyle })
     },
     setTimerFont: timerFont => {
       if (isPremiumTimerFont(timerFont) && !canUsePremium()) return
