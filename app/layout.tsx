@@ -30,6 +30,7 @@ import AuthProvider from '@/components/AuthProvider'
 import FeedbackWidget from '@/components/FeedbackWidget'
 import KofiWidget from '@/components/KofiWidget'
 import GtmClient from '@/components/GtmClient'
+import PageVisitTracker from '@/components/PageVisitTracker'
 import { I18nProvider } from '@/components/I18nProvider'
 import RankUpToast from '@/components/RankUpToast'
 import JournalToast from '@/components/journal/JournalToast'
@@ -143,6 +144,7 @@ export default function RootLayout({
         >
           {children}
         </StandalonePageBoundary>
+        <PageVisitTracker />
       </body>
     </DocumentHtml>
   )

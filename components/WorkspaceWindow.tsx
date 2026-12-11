@@ -6,6 +6,9 @@ import { useI18n } from '@/components/I18nProvider'
 import { ChristmasPanelGarland } from '@/components/ChristmasEffects'
 import { gardenCopy } from '@/lib/i18n/garden'
 import { placeWorkspaceWindow } from '@/lib/workspaceWindowPlacement'
+import { recordOpenTool } from '@/lib/workspaceActivityClient'
+import type { WorkspaceTool } from '@/lib/workspaceActivity'
+import { useAuthStore } from '@/store/useAuthStore'
 
 const resizeEdges = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const
 type ResizeEdge = (typeof resizeEdges)[number]
@@ -27,6 +30,7 @@ const isFiniteNumber = (value: unknown): value is number =>
 
 interface WorkspaceWindowProps {
   id: string
+  tool: WorkspaceTool
   title: string
   open: boolean
   layer: number
@@ -37,7 +41,7 @@ interface WorkspaceWindowProps {
   variant?: 'default' | 'timer'
 }
 
-export default function WorkspaceWindow({ id, title, open, layer, onActivate, onClose, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
+export default function WorkspaceWindow({ id, tool, title, open, layer, onActivate, onClose, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const geometryRef = useRef<WindowGeometry>({ position: null, size: null, mobileOffset: null })
@@ -49,6 +53,17 @@ export default function WorkspaceWindow({ id, title, open, layer, onActivate, on
   const storageKey = `pomo:window:${id}:v1`
   const [geometryLoaded, setGeometryLoaded] = useState(false)
   const pendingSave = useRef<number | null>(null)
+  const token = useAuthStore(state => state.token)
+  const authLoading = useAuthStore(state => state.isLoading)
+
+  useEffect(() => {
+    if (!open || authLoading) return
+    let disposed = false
+    let close: (() => void) | undefined
+    // An immediately discarded React mount is not a window opening.
+    queueMicrotask(() => { if (!disposed) close = recordOpenTool(tool, token) })
+    return () => { disposed = true; close?.() }
+  }, [open, tool, token, authLoading])
 
   useEffect(() => {
     try {

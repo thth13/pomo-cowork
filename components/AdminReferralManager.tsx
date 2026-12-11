@@ -37,7 +37,7 @@ const getBaseUrl = () => {
   return window.location.origin
 }
 
-export type AdminSection = 'conversions' | 'settings-changes' | 'overview' | 'metrics' | 'user-counts' | 'referrals' | 'users' | 'support' | 'events' | 'directory' | 'chat' | 'wall' | 'habits' | 'beep' | 'beep-events' | 'visitors' | 'updates'
+export type AdminSection = 'activity' | 'conversions' | 'settings-changes' | 'overview' | 'metrics' | 'user-counts' | 'referrals' | 'users' | 'support' | 'events' | 'directory' | 'chat' | 'wall' | 'habits' | 'beep' | 'beep-events' | 'visitors' | 'updates'
 
 export default function AdminReferralManager({ section = 'referrals' }: { section?: AdminSection }) {
   const { isAuthenticated, isLoading, checkAuth } = useAuthStore()

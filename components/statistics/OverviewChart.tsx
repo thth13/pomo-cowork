@@ -2,10 +2,20 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
+import { shiftDate, weekday, weekStart } from '@/lib/calendar'
+import { useStatisticsCopy } from './shared'
 import styles from './FocusOverview.module.css'
 
-export interface ChartPoint { label: string; detail: string; value: number | null; tick?: string }
-export type ChartKind = 'bars' | 'streak' | 'heatmap' | 'segments' | 'line' | 'growth'
+export interface ChartPoint { label: string; detail: string; value: number | null; tick?: string; date?: string }
+export type ChartKind = 'bars' | 'streak' | 'calendar' | 'heatmap' | 'segments' | 'progress' | 'line' | 'comparison'
+
+function CalendarWeekdays({ from }: { from: string }) {
+  const { date } = useStatisticsCopy()
+  const monday = weekStart(from)
+  return <span className={styles.calendarWeekdays} aria-hidden="true">
+    {Array.from({ length: 7 }, (_, i) => <span key={i}>{date(shiftDate(monday, i), { weekday: 'narrow' })}</span>)}
+  </span>
+}
 
 export default function OverviewChart({ kind, points, title, columns = 1, locked }: {
   kind: ChartKind; points: ChartPoint[]; title: string; columns?: number; locked?: string
@@ -16,7 +26,10 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
   const [tabStop, setTabStop] = useState(0)
   const point = active === null ? null : points[active]
   const tooltipOpen = Boolean(point)
-  const line = kind === 'line' || kind === 'growth'
+  const line = kind === 'line'
+  const comparison = kind === 'comparison'
+  const calendar = kind === 'calendar'
+  const firstDate = points[0]?.date
   const values = points.map(p => p.value ?? 0)
   const max = Math.max(0, ...values)
   const min = Math.min(0, ...values)
@@ -38,12 +51,14 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
   }, [tooltipOpen])
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const rowSize = calendar ? 7 : columns
     const next: Record<string, number> = {
-      ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - columns,
-      ArrowDown: index + columns, Home: 0, End: points.length - 1,
+      ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - rowSize,
+      ArrowDown: index + rowSize, Home: 0, End: points.length - 1,
     }
     if (!(event.key in next)) return
     event.preventDefault()
+    if (calendar && (next[event.key] < 0 || next[event.key] >= points.length)) return
     const position = Math.max(0, Math.min(points.length - 1, next[event.key]))
     plot.current?.querySelectorAll<HTMLButtonElement>('button')[position]?.focus()
   }
@@ -56,24 +71,28 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
     }}
     onPointerLeave={event => { if (event.pointerType !== 'touch') setActive(null) }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(null) }}>
+    {calendar && firstDate && <CalendarWeekdays from={firstDate} />}
     {line && <svg className={styles.line} aria-hidden="true" focusable="false" viewBox="0 0 200 38" preserveAspectRatio="none">
       <path d={points.map((p, i) => p.value === null ? '' : `${i && points[i - 1].value !== null ? 'L' : 'M'}${x(i)},${y(p.value)}`).join(' ')}
-        fill="none" stroke="currentColor" strokeWidth="1.7" strokeDasharray={kind === 'growth' ? '3 3' : undefined} vectorEffect="non-scaling-stroke" />
+        fill="none" stroke="currentColor" strokeWidth="1.7" vectorEffect="non-scaling-stroke" />
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.value ?? 0)} r={i === active ? 3 : 1.6}
         fill={p.value === null ? 'none' : 'currentColor'} stroke="currentColor" strokeOpacity={p.value === null ? .4 : 1} />)}
     </svg>}
     <span className={styles.marks} style={kind === 'heatmap' ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
       {points.map((p, i) => {
         const content = <>
+          {comparison && <span className={styles.comparisonCaption} aria-hidden="true"><span>{p.tick}</span><strong>{p.detail}</strong></span>}
           {!line && <i aria-hidden="true" data-filled={Boolean(p.value)}
             data-level={kind === 'heatmap' ? Math.ceil(4 * (p.value ?? 0) / (max || 1)) : undefined}
             style={kind === 'bars' ? { height: p.value ? `max(3px, ${100 * p.value / (max || 1)}%)` : '1px' } : undefined}>
-            {kind === 'segments' && <b style={{ width: `${100 * (p.value ?? 0)}%` }} />}
+            {(kind === 'segments' || kind === 'progress') && <b style={{ width: `${100 * (p.value ?? 0)}%` }} />}
+            {comparison && <b style={{ width: `${100 * (p.value ?? 0) / (max || 1)}%` }} />}
             {kind === 'streak' && Boolean(p.value) && <Check size={12} />}
           </i>}
-          {p.tick && <small aria-hidden="true">{p.tick}</small>}
+          {!comparison && p.tick && <small aria-hidden="true">{p.tick}</small>}
         </>
-        const props = { className: styles.hit, 'data-chart-point': i, 'data-active': i === active, onPointerEnter: () => setActive(i) }
+        const props = { className: styles.hit, 'data-chart-point': i, 'data-active': i === active, onPointerEnter: () => setActive(i),
+          style: calendar && i === 0 && firstDate ? { gridColumnStart: weekday(firstDate) + 1 } : undefined }
         if (locked) return <span key={i} {...props} aria-hidden="true">{content}</span>
         return <button key={i} {...props} type="button" tabIndex={i === Math.min(tabStop, points.length - 1) ? 0 : -1}
           aria-describedby={i === active ? tooltipId : undefined} aria-label={`${title}, ${p.label}. ${p.detail}`}

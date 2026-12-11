@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import {
   Activity, ArrowRight, BarChart3, CalendarCheck, Clock3, Flame, Hourglass,
-  LockKeyhole, Sparkles, Target, Timer, TrendingUp, Trophy, type LucideIcon,
+  LockKeyhole, Minus, Sparkles, Target, Timer, TrendingDown, TrendingUp, Trophy, type LucideIcon,
 } from 'lucide-react'
 import { useDailyGoal } from '@/hooks/useDailyGoal'
 import { useTodayStats } from '@/hooks/useTodayStats'
@@ -19,7 +19,7 @@ import OverviewChart, { type ChartKind, type ChartPoint } from './OverviewChart'
 import styles from './FocusOverview.module.css'
 
 function Metric({ title, icon: Icon, tone, value, kind, points, columns, legend, note, unlock }: {
-  title: string; icon: LucideIcon; tone: string; value: string; kind: ChartKind; points: ChartPoint[]; note: ReactNode
+  title: string; icon: LucideIcon; tone: string; value: ReactNode; kind: ChartKind; points: ChartPoint[]; note: ReactNode
   columns?: number
   legend?: ReactNode
   unlock?: { action: () => void; label: string }
@@ -86,6 +86,61 @@ function GoalMetric() {
   return <Metric title={text.goal} icon={Target} tone="teal" value={fraction === null ? '—' : `${Math.floor(fraction * 100)}%`} note={note} kind="segments" points={goalPoints} />
 }
 
+function ActiveDaysMetric({ stats, period }: { stats: PeriodOverview; period: Exclude<OverviewPeriod, 'today'> }) {
+  const { copy, date, locale, number } = useStatisticsCopy()
+  const { activeDays, dayCount, start, end } = stats
+  const share = dayCount ? activeDays / dayCount : 0
+  const percent = share.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 })
+  const note = copy.overview.activeDaysNote[period].replace('{percent}', percent)
+  const format = { dateStyle: 'medium' } as const
+  const range = start === end ? date(start, format) : `${date(start, format)} – ${date(end, format)}`
+  return <Metric title={copy.activeDays} icon={CalendarCheck} tone="teal" kind="progress"
+    value={<span className={styles.activeDaysValue}>
+      <span>{number(activeDays)} <span className={styles.activeDaysTotal}>/ {number(dayCount)}</span></span>
+      <span className={styles.activeDaysPercent}>{percent}</span>
+    </span>}
+    points={[{ label: range, detail: `${copy.activeDays} · ${number(activeDays)} / ${number(dayCount)} (${percent})`, value: share }]}
+    note={note} />
+}
+
+function FocusGrowthMetric({ stats, period, unlock }: {
+  stats: PeriodOverview; period: OverviewPeriod; unlock?: { action: () => void; label: string }
+}) {
+  const { copy, locale, duration } = useStatisticsCopy()
+  const text = copy.overview
+  const labels = text.growthComparison
+  if (unlock) return <Metric title={text.growth} icon={TrendingUp} tone="olive" unlock={unlock}
+    value="•• %" kind="comparison" note={unlock.label} points={[
+      { label: '', tick: labels.selected, detail: '••', value: 2 },
+      { label: '', tick: labels.previous, detail: '••', value: 3 },
+    ]} />
+
+  const periods = stats.insights?.growthPeriods ?? []
+  const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  const shortFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const amount = (minutes: number) => minutes > 0 && minutes < 1 ? '<1 min' : duration(minutes)
+  const points = periods.map(({ from, to, minutes }, index) => {
+    const start = new Date(from), end = new Date(to)
+    const dates = dateFormat.formatRange(start, end)
+    const label = `${index === 0 ? labels.latest : labels.previous} · ${dates}`
+    const tick = from.slice(0, 4) === stats.end.slice(0, 4) ? shortFormat.formatRange(start, end) : dates
+    const detail = period === 'all' ? labels.perDay.replace('{duration}', amount(minutes)) : amount(minutes)
+    return { label, tick, detail, value: minutes }
+  })
+  const [current, previous] = periods
+  let note: string = text.noBaseline
+  let Icon = Minus
+  if (current && previous && stats.change != null) {
+    const delta = current.minutes - previous.minutes
+    Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus
+    const difference = amount(Math.abs(delta))
+    const template = delta > 0 ? labels.more : delta < 0 ? labels.less : labels.same
+    note = template.replace('{duration}', period === 'all' ? labels.perDay.replace('{duration}', difference) : difference)
+  }
+  const value = stats.change == null ? '—' : (stats.change / 100).toLocaleString(locale, { style: 'percent', signDisplay: 'exceptZero' })
+  return <Metric title={text.growth} icon={Icon} tone="olive" kind="comparison" value={value} points={points} note={note} />
+}
+
 // Decorative silhouettes appear only on locked cards, never as measured values.
 const previewBars = [2, 4, 3, 6, 4, 5, 3]
 const previewHours = [1, 2, 3, 5, 7, 6, 4, 2, 1, 1]
@@ -113,7 +168,14 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
   })
   const metricPoints = (values: (number | null)[], format: (value: number) => string, empty: string = text.noSessions): ChartPoint[] =>
     values.map((value, i) => ({ label: labels[i], value, detail: value === null ? empty : format(value) }))
-  const focusPoints = metricPoints(stats.buckets.map(b => b.minutes), duration)
+  const streakPoints = (stats.dailyFocus ?? streakDays).map(day => ({
+    date: day.date,
+    label: date(day.date, dateFormat),
+    tick: stats.dailyFocus ? undefined : date(day.date, { weekday: 'narrow' }),
+    value: day.minutes,
+    detail: duration(day.minutes),
+  }))
+  const focusPoints = stats.dailyFocus ? streakPoints : metricPoints(stats.buckets.map(b => b.minutes), duration)
   const scorePoints = Array.from({ length: 20 }, (_, i) => {
     const earned = Math.max(0, Math.min(5, (insights?.score ?? 0) - i * 5))
     return { label: `${i * 5 + 1}–${(i + 1) * 5} · ${copy.focusScore}`, detail: `${earned} / 5 ${text.points}`, value: earned / 5 }
@@ -124,17 +186,13 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
     ? `${text.started} ${new Date(longest.start).toLocaleTimeString(locale, { timeZone: timezone, hour: 'numeric', minute: '2-digit' })}`
     : best && !singleDay ? date(best.date, { weekday: 'long', month: 'short', day: 'numeric' }) : text.noSessions
   return <>
-    <div key={period} className={styles.grid}>
+    <div key={period} className={styles.grid} data-daily-focus={stats.dailyFocus ? true : undefined}>
       <Metric title={text.focus} icon={Timer} tone="sage" value={duration(stats.minutes)} note={period === 'all' ? copy.allTime : comparison}
         kind="bars" points={focusPoints} />
       <Metric title={text.streak} icon={Flame} tone="tomato" value={days(currentStreak)} note={`${text.best} · ${days(bestStreak)}`}
-        kind="streak" points={streakDays.map(day => ({ label: date(day.date, dateFormat), tick: date(day.date, { weekday: 'narrow' }),
-          value: day.minutes, detail: duration(day.minutes) }))} />
+        kind={stats.dailyFocus ? 'calendar' : 'streak'} points={streakPoints} />
       <SessionsMetric stats={stats} period={period} />
-      {period === 'today' ? <GoalMetric /> : <Metric title={copy.activeDays} icon={CalendarCheck} tone="teal"
-        value={`${number(stats.activeDays)} / ${number(stats.dayCount)}`} note={text.active} kind="segments"
-        points={stats.buckets.map((b, i) => ({ label: labels[i], value: b.activeDays / b.days,
-          detail: `${text.active} · ${number(b.activeDays)} / ${number(b.days)}` }))} />}
+      {period === 'today' ? <GoalMetric /> : <ActiveDaysMetric stats={stats} period={period} />}
       <Metric title={singleDay ? copy.longestSession : copy.bestDay} icon={Trophy} tone="gold"
         value={bestValue == null ? '—' : duration(bestValue)} note={bestNote}
         kind="line" points={metricPoints(stats.buckets.map(b => b.bestMinutes), duration)} />
@@ -149,9 +207,7 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
       <Metric title={text.peak} icon={Clock3} tone="teal" unlock={unlock} note={text.peakNote}
         value={insights ? insights.peak === null ? '—' : `${timeLabel(insights.peak)}–${timeLabel((insights.peak + 2) % 24)}` : '••:•• – ••:••'}
         kind="bars" points={peakPoints ?? previewPoints(previewHours)} />
-      <Metric title={text.growth} icon={TrendingUp} tone="olive" unlock={unlock} value={insights ? percent : '•• %'}
-        note={!unlock && stats.change === null ? text.noBaseline : text.versus[period]} kind="growth"
-        points={insights ? metricPoints(insights.changes, v => `${v > 0 ? '+' : ''}${number(v)}% ${text.versus[period]}`, text.noBaseline) : previewPoints(previewBars)} />
+      <FocusGrowthMetric stats={stats} period={period} unlock={unlock} />
     </div>
     {onUpgrade && <div className={styles.upgrade}>
       <Sparkles size={19} aria-hidden="true" /><div><strong>{text.upgrade}</strong><p>{text.upgradeNote}</p></div>

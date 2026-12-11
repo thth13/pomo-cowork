@@ -83,6 +83,9 @@
 .metric[data-tone="tomato"] .value, .metric[data-tone="gold"] .value, .metric[data-tone="teal"] .value {
   color: color-mix(in srgb, var(--mark) 58%, var(--pixel-ink));
 }
+.activeDaysValue { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 6px; }
+.activeDaysTotal { color: color-mix(in srgb, currentColor 76%, var(--pixel-paper)); }
+.activeDaysPercent { margin-inline-start: auto; font-size: .72em; letter-spacing: -.025em; }
 .note { margin-top: 9px; min-height: 1.4em; color: color-mix(in srgb, var(--pixel-ink) 84%, var(--tone)); font-size: 12px; line-height: 1.4; }
 .heatLegend { justify-self: end; margin-top: 8px; }
 button.metric .marks, button.metric .line { opacity: .52; }
@@ -110,14 +113,39 @@ button.metric:hover { border-color: var(--mark); background: color-mix(in srgb, 
 .plot[data-kind="bars"] .hit { justify-content: flex-end; padding-bottom: 2px; }
 .plot[data-kind="bars"] i { background: color-mix(in srgb, var(--mark) 75%, var(--pixel-paper)); }
 .plot[data-kind="segments"] i { height: 17px; overflow: hidden; }
+.plot[data-kind="progress"] { height: 24px; }
+.plot[data-kind="progress"] .hit { padding: 0; }
+.plot[data-kind="progress"] i { height: 14px; overflow: hidden; border-radius: 2px; }
+.plot[data-kind="comparison"] { height: auto; }
+.plot[data-kind="comparison"] .marks { flex-direction: column; gap: 4px; }
+.plot[data-kind="comparison"] .hit { flex: none; gap: 4px; padding: 3px 0; text-align: start; }
+.comparisonCaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; color: var(--pixel-ink); font-size: 11px; line-height: 1.3; }
+.comparisonCaption strong { margin-inline-start: auto; font-weight: 600; }
+.plot[data-kind="comparison"] i { height: 6px; overflow: hidden; border-radius: 2px; }
+.plot[data-kind="comparison"] .hit + .hit b { opacity: .62; }
 .hit b { display: block; height: 100%; background: var(--mark); }
-.plot[data-kind="streak"] i { display: grid; place-items: center; height: 21px; color: var(--pixel-paper); }
+.plot[data-kind="streak"] i { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; height: 21px; color: var(--pixel-paper); }
+.plot[data-kind="streak"] svg { max-width: 100%; }
 .hit small { margin-top: 2px; text-align: center; font-size: 9px; line-height: 1.25; color: var(--pixel-muted); }
 .plot[data-kind="heatmap"] { height: auto; }
 .plot[data-kind="heatmap"] .marks { display: grid; height: auto; }
 .plot[data-kind="heatmap"] .hit { height: clamp(16px, 3cqi, 28px); padding: 1.5px; }
 .plot[data-kind="heatmap"] i { width: 100%; height: 100%; border-radius: 2px; }
 .plot[data-kind="streak"] [data-filled="true"] { background: var(--mark); }
+.metric:has(> .plot[data-kind="calendar"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 8px;
+}
+.metric:has(> .plot[data-kind="calendar"]) > :is(.label, .note) { grid-column: 1 / -1; }
+.metric:has(> .plot[data-kind="calendar"]) > .value { align-self: center; margin-block: 4px; }
+.plot[data-kind="calendar"] { height: auto; width: max-content; align-self: center; }
+.calendarWeekdays, .plot[data-kind="calendar"] .marks { display: grid; grid-template-columns: repeat(7, 14px); }
+.calendarWeekdays { color: var(--pixel-muted); font-size: 9px; line-height: 12px; text-align: center; }
+.plot[data-kind="calendar"] .marks { height: auto; }
+.plot[data-kind="calendar"] .hit { height: 14px; padding: 2px; }
+.plot[data-kind="calendar"] i { height: 10px; border-radius: 2px; }
+.plot[data-kind="calendar"] [data-filled="true"] { background: var(--mark); }
 .line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .tooltip {
   position: absolute;
@@ -172,6 +200,7 @@ button.metric:hover { border-color: var(--mark); background: color-mix(in srgb, 
   .periods button { min-height: 40px; }
 }
 @container (max-width: 430px) {
+  .grid[data-daily-focus] > .metric:is([data-tone="sage"], [data-tone="tomato"]) { grid-column: 1 / -1; }
   .metric { min-height: 145px; padding: 11px; }
   .label { gap: 4px; font-size: 10px; }
   .label svg { width: 13px; }
@@ -188,5 +217,7 @@ button.metric:hover { border-color: var(--mark); background: color-mix(in srgb, 
   .periods button[aria-pressed="true"] { outline: 2px solid Highlight; }
   .hit i, .hit b { forced-color-adjust: none; background: GrayText; }
   .plot[data-kind="bars"] i, .hit b, .plot[data-kind="streak"] [data-filled="true"] { background: Highlight; color: HighlightText; }
+  .plot[data-kind="calendar"] i { background: Canvas; color: CanvasText; outline: 1px solid GrayText; }
+  .plot[data-kind="calendar"] [data-filled="true"] { background: Highlight; color: HighlightText; }
   .tooltip { background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }

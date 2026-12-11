@@ -21,13 +21,21 @@ dialog.dialog {
   overscroll-behavior: contain;
 }
 
+dialog.editorDialog { width: min(710px, calc(100vw - 24px)); }
 .dialog :global(.community-dialog-heading) { align-items: center; padding: 14px 18px; }
 .dialog :global(.community-dialog-heading h2) { font: 650 19px/1.25 var(--font-sans, system-ui), sans-serif; }
 .dialog :global(.community-dialog-body) { padding: 12px; }
 .empty { padding: 8px; color: var(--pixel-muted); font-size: 13px; }
 
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
 .preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 12px;
   border-radius: 9px;
@@ -38,13 +46,74 @@ dialog.dialog {
 
 .preview canvas {
   display: block;
-  width: min(100%, 294px, max(158px, calc((100dvh - 214px) * .5625)));
+  width: min(100%, 266px, max(158px, calc((100dvh - 145px) * .5625)));
   height: auto;
   border-radius: 2px;
   box-shadow: 0 3px 10px #4d342331;
 }
 
-.actions { display: flex; gap: 8px; margin-top: 12px; }
+.settings {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  min-width: 0;
+  padding: 8px 6px 8px 0;
+}
+
+.styleField { min-width: 0; padding: 0; margin: 0; border: 0; }
+.styleField legend, .contentField > span { font-size: 13px; font-weight: 650; }
+.styleField legend { margin-bottom: 10px; }
+.styleGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 6px; }
+.styleChoice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sample { position: relative; display: block; border: 1px solid var(--pixel-line); border-radius: 5px; }
+.sample canvas { display: block; width: 100%; height: auto; border-radius: 4px; }
+.styleChoice:hover .sample { border-color: var(--pixel-ink); }
+.styleChoice input:checked + .sample { border-color: var(--pixel-ink); box-shadow: 0 0 0 1px var(--pixel-ink); }
+.styleChoice input:checked ~ span:last-child { font-weight: 700; }
+.styleChoice input:focus-visible + .sample, .contentField select:focus-visible, .actions button:focus-visible {
+  outline: 2px solid var(--pixel-accent);
+  outline-offset: 3px;
+}
+.check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--pixel-ink);
+  border-radius: 50%;
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+}
+.contentField { display: grid; gap: 8px; }
+.contentField select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--pixel-line);
+  border-radius: 6px;
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  font-size: 14px;
+}
+.export { padding-top: 14px; border-top: 1px solid var(--pixel-line); }
+.actions { display: flex; gap: 8px; }
 .actions button {
   display: inline-flex;
   flex: 1;
@@ -67,3 +136,17 @@ dialog.dialog {
 .feedback { font-size: 12px; text-align: center; }
 .feedback:not(:empty) { margin-top: 8px; }
 .feedback button { text-decoration: underline; }
+
+@media (max-width: 590px) {
+  .editor { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings { padding: 0; gap: 12px; }
+  .preview { padding: 8px; }
+  .preview canvas { width: min(100%, 228px, max(144px, calc((100dvh - 388px) * .5625))); }
+  .styleGrid { gap: 6px; }
+  .styleChoice { align-items: center; }
+  .sample { width: min(100%, 58px); }
+  .styleField legend { margin-bottom: 6px; }
+  .contentField { gap: 4px; }
+  .contentField select { font-size: 16px; }
+  .export { padding-top: 10px; }
+}

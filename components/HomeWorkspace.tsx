@@ -613,7 +613,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
           Mount data panels on their first opening.
           Retain visited bodies so closing a window preserves drafts. */}
       {panels.map(({ id, title }) => workspaceLoading && id !== 'about' ? null : (
-        <WorkspaceWindow key={id} id={`workspace-${id}`} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)}
+        <WorkspaceWindow key={id} id={`workspace-${id}`} tool={id} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)}
           headerAction={id === 'tasks' ? (
             <Link href="/projects" prefetch={false} className="workspace-window-header-link">
               <span>{language === 'es' ? 'Gestionar proyectos' : 'Manage projects'}</span>

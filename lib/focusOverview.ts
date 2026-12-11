@@ -35,6 +35,7 @@ export interface PeriodOverview {
   end: string
   activityUnit: ActivityUnit
   dayCount: number
+  dailyFocus?: Pick<FocusDay, 'date' | 'minutes'>[]
   minutes: number
   completed: number
   completedDelta: number | null
@@ -46,6 +47,7 @@ export interface PeriodOverview {
   insights: {
     score: number; average: number | null; hours: number[]; peak: number | null
     averages: (number | null)[]; changes: (number | null)[]
+    growthPeriods: (OverviewRange & { minutes: number })[]
   } | null
 }
 
@@ -78,6 +80,13 @@ interface OverviewSource {
 }
 
 export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart, firstDay, pro, bestStreak, longestToday }: OverviewSource): FocusOverviewData {
+  function focusDays(start: string, count: number) {
+    return Array.from({ length: count }, (_, index) => {
+      const date = shiftDate(start, index)
+      return { date, minutes: daily.get(date)?.minutes ?? 0 }
+    })
+  }
+
   // All twelve monthly windows end on the selected day, including across leap years.
   const until = shiftDate(today, 1)
   const yearBoundaries = Array.from({ length: 13 }, (_, i) => {
@@ -183,11 +192,19 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
       const prior = buckets[i - 1]
       return prior ? percentChange(bucket.minutes / bucket.days, prior.minutes / prior.days) : null
     }) : []
+    // All time compares daily averages because its two latest intervals can have different lengths.
+    const growthPeriods = previousStart ? [
+      { from: start, to: today, minutes },
+      { from: previousStart, to: shiftDate(start, -1), minutes: previousMinutes },
+    ] : buckets.slice(-2).reverse().map(bucket => ({
+      from: bucket.from, to: bucket.to, minutes: bucket.minutes / bucket.days,
+    }))
     return {
       start, end: today, dayCount, activityUnit, minutes, completed, activeDays, bestDay, buckets,
+      ...((period === 'month' || (period === 'custom' && dayCount === 30)) && { dailyFocus: focusDays(start, dayCount) }),
       completedDelta: previousStart ? completed - previousCompleted : null,
       sessionActivity: sessionActivity(period, activityUnit, start, today),
-      change: previousStart ? percentChange(minutes, previousMinutes) : changes[changes.length - 1] ?? null,
+      change: percentChange(growthPeriods[0].minutes, growthPeriods[1]?.minutes ?? 0),
       insights: pro ? {
         score: focusScore(activeDays, dayCount, completed, sessions),
         average: byHour ? (sessions ? minutes / sessions : null) : minutes / dayCount,
@@ -196,7 +213,7 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
           const divisor = byHour ? counts[i] : bucket.days
           return divisor ? bucket.minutes / divisor : null
         }),
-        changes,
+        changes, growthPeriods,
       } : null,
     }
   }
@@ -211,9 +228,6 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
     periods.year = summarize('year', yearBoundaries[0])
     periods.all = summarize('all', firstDay)
   }
-  const streakDays = Array.from({ length: 7 }, (_, index) => {
-    const date = shiftDate(today, index - 6)
-    return { date, minutes: daily.get(date)?.minutes ?? 0 }
-  })
+  const streakDays = focusDays(shiftDate(today, -6), 7)
   return { periods, streakDays, bestStreak, longestToday }
 }

@@ -44,7 +44,7 @@ export default function MinimalTimer({ open, onClose, onOpenSettings, actions, f
   }
 
   return createPortal(
-    <WorkspaceWindow id={MINIMAL_TIMER_ID} title={gardenCopy[language].minimalTimer}
+    <WorkspaceWindow id={MINIMAL_TIMER_ID} tool="timer" title={gardenCopy[language].minimalTimer}
       variant="timer" open={open} layer={9} onActivate={activate} onClose={close}
       headerAction={<>
         <AppearanceSettings triggerClassName={styles.headerButton} />

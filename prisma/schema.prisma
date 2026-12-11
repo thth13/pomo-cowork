@@ -37,6 +37,8 @@ model User {
   lastSeenAt           DateTime?
 
   visitorIdentities VisitorIdentity[]
+  pageVisits        PageVisit[]
+  toolVisits        WorkspaceToolVisit[]
 
   beepMemory BeepMemory?
   beepPreferences BeepPreferences?
@@ -127,6 +129,40 @@ model GuestVisit {
 
   @@index([createdAt, id])
   @@map("guest_visits")
+}
+
+model PageVisit {
+  id        String   @id @db.Uuid
+  pagePath  String   @db.VarChar(500)
+  userId    String?
+  visitorId String?  @db.VarChar(80)
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([createdAt, id])
+  @@index([userId])
+  @@map("page_visits")
+}
+
+// One interval per opening in one browser document.
+model WorkspaceToolVisit {
+  id         String    @id @db.Uuid
+  tool       String    @db.VarChar(24)
+  pagePath   String    @db.VarChar(500)
+  userId     String?
+  visitorId  String?   @db.VarChar(80)
+  openedAt   DateTime  @default(now())
+  closedAt   DateTime?
+  lastSeenAt DateTime  @default(now())
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([openedAt, id])
+  @@index([closedAt, id])
+  @@index([closedAt, lastSeenAt])
+  @@index([tool, openedAt])
+  @@index([tool, closedAt])
+  @@index([userId])
+  @@map("workspace_tool_visits")
 }
 
 model BeepEvent {
