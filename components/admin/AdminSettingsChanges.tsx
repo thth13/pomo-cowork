@@ -23,7 +23,7 @@ export default function AdminSettingsChanges() {
   const navigate = (nextPage: number) => {
     const next = new URLSearchParams(params.toString())
     next.set('settingsChangesPage', String(nextPage))
-    router.replace(`${pathname}?${next}#settings-changes`, { scroll: false })
+    router.replace(`${pathname}?${next}#activity`, { scroll: false })
   }
   return <section aria-label="Workspace settings changes">
     <div className="admin-data-toolbar">

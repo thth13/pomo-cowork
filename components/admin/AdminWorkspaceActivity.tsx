@@ -11,6 +11,7 @@ import {
   type ActivityHistory, type ActivityPagination, type ActivityPerson, type LiveToolActivity, type WorkspaceTool,
 } from '@/lib/workspaceActivity'
 import { useAuthStore } from '@/store/useAuthStore'
+import AdminSettingsChanges from './AdminSettingsChanges'
 
 const kyivTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'medium' })
 const formatTime = (value: string) => kyivTime.format(new Date(value))
@@ -99,7 +100,9 @@ export default function AdminWorkspaceActivity() {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
-  const tools = params.get('activityTab') === 'tools'
+  const tab = params.get('activityTab')
+  const tools = tab === 'tools'
+  const settingsChanges = tab === 'settings-changes'
   const live = tools && params.get('activityView') === 'live'
   const rawTool = params.get('activityTool')
   const tool = isWorkspaceTool(rawTool) ? rawTool : null
@@ -116,7 +119,7 @@ export default function AdminWorkspaceActivity() {
   }
   if (tools && tool) query.set('tool', tool)
   if (tools && !live) query.set('action', action)
-  const { data, error, isLoading, isValidating, mutate } = useSWR(token ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity, {
     refreshInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -134,33 +137,36 @@ export default function AdminWorkspaceActivity() {
   const onPage = (next: number) => change({ activityPage: String(next) })
   return <section aria-label="Workspace activity">
     <nav className="admin-activity-tabs" aria-label="Activity tabs">
-      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools ? 'page' : undefined}>Page visits</Link>
+      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools && !settingsChanges ? 'page' : undefined}>Page visits</Link>
       <Link href={href({ activityTab: 'tools', activityPage: null })} replace scroll={false} aria-current={tools ? 'page' : undefined}>Tools</Link>
+      <Link href={href({ activityTab: 'settings-changes', activityPage: null })} replace scroll={false} aria-current={settingsChanges ? 'page' : undefined}>Settings changes</Link>
     </nav>
-    {tools && <div className="admin-data-filters" role="group" aria-label="Tool activity view">
-      <button type="button" aria-pressed={!live} onClick={() => change({ activityView: null, activityTool: null })}>Event log</button>
-      <button type="button" aria-pressed={live} onClick={() => change({ activityView: 'live', activityTool: null })}>Open now</button>
-    </div>}
-    <div className="admin-data-toolbar"><div>
-      <h2>{live ? 'Open tools' : tools ? 'Tool events' : 'Page visits'}</h2>
-      <p>{live ? 'Each person counts once per tool until their browser reports a close. A browser crash can leave a tool listed as open.' : 'Newest first. All times are shown in Kyiv time.'}</p>
-      {data?.view === 'live' && <p>Last updated <time dateTime={data.updatedAt}>{formatTime(data.updatedAt)} Kyiv</time></p>}
-    </div><button type="button" disabled={isValidating} onClick={() => void mutate()}>Refresh</button></div>
-    {tools && !live && <div className="admin-data-filters admin-referrer-filter admin-activity-filters">
-      <label>Tool <select value={tool ?? ''} onChange={event => change({ activityTool: event.target.value || null })}>
-        <option value="">All tools</option>{Object.entries(workspaceToolNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select></label>
-      <label>Event <select value={action} onChange={event => change({ activityAction: event.target.value })}>
-        <option value="all">Opened and closed</option><option value="opened">Opened</option><option value="closed">Closed</option>
-      </select></label>
-    </div>}
-    {error && <p role="alert" className="admin-data-error">Could not load activity. Use Refresh to try again.</p>}
-    <div className="admin-data-frame" aria-busy={isLoading}>
-      {data?.view === 'live' ? <OpenTools data={data} selected={tool} selectTool={tool => change({ activityTool: tool })} onPage={onPage} />
-        : data?.view === 'history' ? <History data={data} tools={tools} firstPage={!cursor && page === 1}
-          onCursor={activityCursor => change({ activityCursor })}
-          onCount={() => change({ activityCursor: cursor, activityPage: String(page), activityCount: '1' })} />
-        : isLoading ? <p role="status" className="admin-data-state">Loading activity…</p> : null}
-    </div>
+    {settingsChanges ? <AdminSettingsChanges /> : <>
+      {tools && <div className="admin-data-filters" role="group" aria-label="Tool activity view">
+        <button type="button" aria-pressed={!live} onClick={() => change({ activityView: null, activityTool: null })}>Event log</button>
+        <button type="button" aria-pressed={live} onClick={() => change({ activityView: 'live', activityTool: null })}>Open now</button>
+      </div>}
+      <div className="admin-data-toolbar"><div>
+        <h2>{live ? 'Open tools' : tools ? 'Tool events' : 'Page visits'}</h2>
+        <p>{live ? 'Each person counts once per tool until their browser reports a close. A browser crash can leave a tool listed as open.' : 'Newest first. All times are shown in Kyiv time.'}</p>
+        {data?.view === 'live' && <p>Last updated <time dateTime={data.updatedAt}>{formatTime(data.updatedAt)} Kyiv</time></p>}
+      </div><button type="button" disabled={isValidating} onClick={() => void mutate()}>Refresh</button></div>
+      {tools && !live && <div className="admin-data-filters admin-referrer-filter admin-activity-filters">
+        <label>Tool <select value={tool ?? ''} onChange={event => change({ activityTool: event.target.value || null })}>
+          <option value="">All tools</option>{Object.entries(workspaceToolNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>Event <select value={action} onChange={event => change({ activityAction: event.target.value })}>
+          <option value="all">Opened and closed</option><option value="opened">Opened</option><option value="closed">Closed</option>
+        </select></label>
+      </div>}
+      {error && <p role="alert" className="admin-data-error">Could not load activity. Use Refresh to try again.</p>}
+      <div className="admin-data-frame" aria-busy={isLoading}>
+        {data?.view === 'live' ? <OpenTools data={data} selected={tool} selectTool={tool => change({ activityTool: tool })} onPage={onPage} />
+          : data?.view === 'history' ? <History data={data} tools={tools} firstPage={!cursor && page === 1}
+            onCursor={activityCursor => change({ activityCursor })}
+            onCount={() => change({ activityCursor: cursor, activityPage: String(page), activityCount: '1' })} />
+          : isLoading ? <p role="status" className="admin-data-state">Loading activity…</p> : null}
+      </div>
+    </>}
   </section>
 }
