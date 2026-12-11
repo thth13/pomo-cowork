@@ -41,6 +41,7 @@
 .release-card button:disabled { cursor: progress; }
 .release-card > p { padding: 0 14px 12px; }
 .release-announcement, .release-confirmation {
+  --release-top: max(16px, env(safe-area-inset-top));
   position: fixed;
   left: max(16px, env(safe-area-inset-left));
   width: min(410px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
@@ -49,11 +50,9 @@
   top: var(--release-top);
 }
 .release-announcement {
-  --release-top: max(16px, env(safe-area-inset-top));
   z-index: 45;
 }
 .release-confirmation {
-  --release-top: max(72px, calc(env(safe-area-inset-top) + 12px));
   z-index: 75;
   display: flex; align-items: center; gap: 14px; padding: 16px 40px 16px 16px; }
 .release-card svg { flex-shrink: 0; }
@@ -71,7 +70,7 @@
   @keyframes release-card-enter {
     from {
       opacity: 0;
-      transform: translateY(var(--release-entry-offset, -12px)) scale(var(--release-entry-scale, .97));
+      transform: translateY(-12px) scale(var(--release-entry-scale, .97));
     }
     65% {
       opacity: 1;
@@ -94,12 +93,7 @@ body:has(.product-scenery, .workspace-background) .release-card {
   color: var(--release-ink);
 }
 @media (max-width: 719px) {
-  .release-announcement { --release-top: calc(72px + env(safe-area-inset-top)); }
-}
-@media (max-width: 600px) {
-  body:has(.rank-toast) .release-confirmation {
-    --release-entry-offset: 12px;
-    top: auto;
-    bottom: max(16px, env(safe-area-inset-bottom));
+  .release-announcement, .release-confirmation {
+    --release-top: calc(72px + env(safe-area-inset-top));
   }
 }
