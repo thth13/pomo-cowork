@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import {
-  Activity, ArrowRight, BarChart3, CalendarCheck, Clock3, Flame, Hourglass,
+  Activity, ArrowRight, CalendarCheck, Clock3, Flame, Hourglass,
   LockKeyhole, Minus, Sparkles, Target, Timer, TrendingDown, TrendingUp, Trophy, type LucideIcon,
 } from 'lucide-react'
 import { useDailyGoal } from '@/hooks/useDailyGoal'
@@ -86,12 +86,12 @@ function GoalMetric() {
   return <Metric title={text.goal} icon={Target} tone="teal" value={fraction === null ? '—' : `${Math.floor(fraction * 100)}%`} note={note} kind="segments" points={goalPoints} />
 }
 
-function ActiveDaysMetric({ stats, period }: { stats: PeriodOverview; period: Exclude<OverviewPeriod, 'today'> }) {
+function ActiveDaysMetric({ stats }: { stats: PeriodOverview }) {
   const { copy, date, locale, number } = useStatisticsCopy()
   const { activeDays, dayCount, start, end } = stats
   const share = dayCount ? activeDays / dayCount : 0
   const percent = share.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 })
-  const note = copy.overview.activeDaysNote[period].replace('{percent}', percent)
+  const note = copy.overview.activeDaysNote.replace('{percent}', percent)
   const format = { dateStyle: 'medium' } as const
   const range = start === end ? date(start, format) : `${date(start, format)} – ${date(end, format)}`
   return <Metric title={copy.activeDays} icon={CalendarCheck} tone="teal" kind="progress"
@@ -103,8 +103,8 @@ function ActiveDaysMetric({ stats, period }: { stats: PeriodOverview; period: Ex
     note={note} />
 }
 
-function FocusGrowthMetric({ stats, period, unlock }: {
-  stats: PeriodOverview; period: OverviewPeriod; unlock?: { action: () => void; label: string }
+function FocusGrowthMetric({ stats, unlock }: {
+  stats: PeriodOverview; unlock?: { action: () => void; label: string }
 }) {
   const { copy, locale, duration } = useStatisticsCopy()
   const text = copy.overview
@@ -124,7 +124,7 @@ function FocusGrowthMetric({ stats, period, unlock }: {
     const dates = dateFormat.formatRange(start, end)
     const label = `${index === 0 ? labels.latest : labels.previous} · ${dates}`
     const tick = from.slice(0, 4) === stats.end.slice(0, 4) ? shortFormat.formatRange(start, end) : dates
-    const detail = period === 'all' ? labels.perDay.replace('{duration}', amount(minutes)) : amount(minutes)
+    const detail = amount(minutes)
     return { label, tick, detail, value: minutes }
   })
   const [current, previous] = periods
@@ -135,7 +135,7 @@ function FocusGrowthMetric({ stats, period, unlock }: {
     Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus
     const difference = amount(Math.abs(delta))
     const template = delta > 0 ? labels.more : delta < 0 ? labels.less : labels.same
-    note = template.replace('{duration}', period === 'all' ? labels.perDay.replace('{duration}', difference) : difference)
+    note = template.replace('{duration}', difference)
   }
   const value = stats.change == null ? '—' : (stats.change / 100).toLocaleString(locale, { style: 'percent', signDisplay: 'exceptZero' })
   return <Metric title={text.growth} icon={Icon} tone="olive" kind="comparison" value={value} points={points} note={note} />
@@ -175,7 +175,7 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
     value: day.minutes,
     detail: duration(day.minutes),
   }))
-  const focusPoints = stats.dailyFocus ? streakPoints : metricPoints(stats.buckets.map(b => b.minutes), duration)
+  const focusPoints = stats.dailyFocus && stats.dailyFocus.length <= 31 ? streakPoints.slice(0, stats.dayCount) : metricPoints(stats.buckets.map(b => b.minutes), duration)
   const scorePoints = Array.from({ length: 20 }, (_, i) => {
     const earned = Math.max(0, Math.min(5, (insights?.score ?? 0) - i * 5))
     return { label: `${i * 5 + 1}–${(i + 1) * 5} · ${copy.focusScore}`, detail: `${earned} / 5 ${text.points}`, value: earned / 5 }
@@ -187,19 +187,19 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
     : best && !singleDay ? date(best.date, { weekday: 'long', month: 'short', day: 'numeric' }) : text.noSessions
   return <>
     <div key={period} className={styles.grid} data-activity-unit={stats.activityUnit} data-daily-focus={stats.dailyFocus ? true : undefined}>
-      <Metric title={text.focus} icon={Timer} tone="sage" value={duration(stats.minutes)} note={period === 'all' ? copy.allTime : comparison}
+      <Metric title={text.focus} icon={Timer} tone="sage" value={duration(stats.minutes)} note={comparison}
         kind="bars" points={focusPoints} />
       <Metric title={text.streak} icon={Flame} tone="tomato" value={days(currentStreak)} note={`${text.best} · ${days(bestStreak)}`}
         kind={stats.dailyFocus ? 'calendar' : 'streak'} points={streakPoints} />
       <SessionsMetric stats={stats} period={period} />
-      {period === 'today' ? <GoalMetric /> : <ActiveDaysMetric stats={stats} period={period} />}
+      {period === 'today' ? <GoalMetric /> : <ActiveDaysMetric stats={stats} />}
       <Metric title={singleDay ? copy.longestSession : copy.bestDay} icon={Trophy} tone="gold"
         value={bestValue == null ? '—' : duration(bestValue)} note={bestNote}
         kind="line" points={metricPoints(stats.buckets.map(b => b.bestMinutes), duration)} />
       <Metric title={copy.focusScore} icon={Activity} tone="lavender" value={insights ? `${number(insights.score)} / 100` : '•• / 100'}
         note={unlock ? copy.unlockTitle : text.score} unlock={unlock} kind="segments" points={scorePoints} />
     </div>
-    <header className={styles.deeper}><h2>{text.deeper}</h2><span><Sparkles size={13} aria-hidden="true" />Pro</span></header>
+    <header className={styles.deeper}><h2>{text.deeper}</h2></header>
     <div key={`insights-${period}`} className={`${styles.grid} ${styles.secondary}`}>
       <Metric title={singleDay ? copy.averageSession : text.averageDay} icon={Clock3} tone="neutral" unlock={unlock}
         value={insights ? insights.average === null ? '—' : duration(insights.average) : '•• min'} note={singleDay ? text.averageSessionNote : text.averageDayNote}
@@ -207,7 +207,7 @@ function OverviewMetrics({ stats, period, timezone, currentStreak, bestStreak, s
       <Metric title={text.peak} icon={Clock3} tone="teal" unlock={unlock} note={text.peakNote}
         value={insights ? insights.peak === null ? '—' : `${timeLabel(insights.peak)}–${timeLabel((insights.peak + 2) % 24)}` : '••:•• – ••:••'}
         kind="bars" points={peakPoints ?? previewPoints(previewHours)} />
-      <FocusGrowthMetric stats={stats} period={period} unlock={unlock} />
+      <FocusGrowthMetric stats={stats} unlock={unlock} />
     </div>
     {onUpgrade && <div className={styles.upgrade}>
       <Sparkles size={19} aria-hidden="true" /><div><strong>{text.upgrade}</strong><p>{text.upgradeNote}</p></div>
@@ -226,39 +226,44 @@ export default function FocusOverview({ data, onUpgrade }: { data: DashboardStat
   const [selection, setSelection] = useState<OverviewPreset | OverviewRange>('today')
   const pro = data.access === 'pro'
   const selected = pro ? selection : 'today'
-  const customRange = typeof selected === 'object' ? selected : null
+  const yesterday = shiftDate(data.today, -1)
+  const customRange = selected === 'yesterday' ? { from: yesterday, to: yesterday } : typeof selected === 'object' ? selected : null
   const period = typeof selected === 'string' ? selected : 'custom'
   const { overview } = data
   const { data: custom, error, mutate } = useCustomOverview(customRange, data.timezone)
   const presetStats = overview.periods[period] ?? overview.periods.today
   const range = customRange ?? { from: presetStats.start, to: presetStats.end }
   const presets = overviewPeriods.flatMap(key => {
-    const stats = overview.periods[key]
-    return stats ? [{ label: text.presetLabels[key], range: pickerRange(stats.start, stats.end), onSelect: () => setSelection(key) }] : []
+    const stats = key === 'yesterday' ? { start: yesterday, end: yesterday } : overview.periods[key]
+    return stats ? [{ label: text.periods[key], range: pickerRange(stats.start, stats.end), onSelect: () => setSelection(key) }] : []
   })
   function chooseDates(next: ReportRange) {
     const from = calendarDate(next.from), to = calendarDate(next.to)
     const match = overviewPeriods.find(key => overview.periods[key]?.start === from && overview.periods[key]?.end === to)
-    setSelection(match ?? { from, to })
+    setSelection(from === yesterday && to === yesterday ? 'yesterday' : match ?? { from, to })
   }
   const denied = error?.status === 403 || error?.status === 401
   const snapshot = customRange ? (denied ? undefined : custom) : { ...overview, stats: presetStats, currentStreak: data.summary.currentStreak }
 
   return <section className={`insight-panel ${styles.overview}`} aria-labelledby="focus-overview-title">
     <header className={styles.heading}>
-      <div><h1 id="focus-overview-title">{text.title}</h1>
-        <ReportDateFilter range={pickerRange(range.from, range.to)} presets={presets} latestDate={new Date(data.today + 'T00:00:00')}
-          onChange={chooseDates} onUpgrade={pro ? undefined : onUpgrade} />
+      <div>
+        <h1 id="focus-overview-title">{text.title}</h1>
+        <div className={styles.shortcuts} role="group" aria-label={text.period}>
+          {(['today', 'lastWeek', 'lastMonth'] as const).map(key => {
+            const locked = !pro && key !== 'today'
+            return <button key={key} type="button" aria-pressed={period === key}
+              aria-label={locked ? `${text.periods[key]} · ${copy.unlockTitle}` : undefined}
+              onClick={locked ? onUpgrade : () => setSelection(key)}>
+              {text.periods[key]}{locked && <LockKeyhole size={12} aria-hidden="true" />}
+            </button>
+          })}
+        </div>
       </div>
-      <BarChart3 size={22} strokeWidth={1.6} aria-hidden="true" />
+      <ReportDateFilter range={pickerRange(range.from, range.to)} periodLabel={text.periods[period]}
+        presets={presets} latestDate={new Date(data.today + 'T00:00:00')}
+        onChange={chooseDates} onUpgrade={pro ? undefined : onUpgrade} />
     </header>
-    <div className={styles.periods} role="group" aria-label={text.period}>
-      {overviewPeriods.map(key => {
-        const locked = !pro && key !== 'today'
-        return <button type="button" key={key} aria-pressed={period === key} onClick={() => locked ? onUpgrade() : setSelection(key)}
-          aria-label={locked ? `${text.periods[key]} · ${copy.unlockTitle}` : undefined}>{text.periods[key]}</button>
-      })}
-    </div>
     {customRange && error && <div className="insight-refresh-error" role="alert">
       {error.status === 403 ? copy.unlockTitle : snapshot ? copy.refreshingError : copy.error}
       <button type="button" className="insight-text-link" onClick={error.status === 403 ? onUpgrade : () => void mutate()}>

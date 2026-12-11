@@ -192,7 +192,7 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
   const base = { source: 'sessions' as const, generatedAt: now.toISOString(), timezone, today, weekStart: monday }
   const summary = { totalMinutes, totalSessions, completedSessions, currentStreak, today: daily.get(today) ?? emptyDay(today),
     recentWindowMinutes, latestSession, rank: getRankProgress(experience) }
-  const overview = access && buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart: range?.from, firstDay: activeDates[0] ?? today,
+  const overview = access && buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart: range?.from,
     pro: access === 'pro', bestStreak: longestStreak, longestToday })
   if (range && overview?.periods.custom) {
     return { stats: overview.periods.custom, currentStreak, bestStreak: longestStreak, streakDays: overview.streakDays, longestToday }

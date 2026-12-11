@@ -9,11 +9,11 @@ import styles from './FocusOverview.module.css'
 export interface ChartPoint { label: string; detail: string; value: number | null; tick?: string; date?: string }
 export type ChartKind = 'bars' | 'streak' | 'calendar' | 'heatmap' | 'segments' | 'progress' | 'line' | 'comparison'
 
-function CalendarWeekdays({ from }: { from: string }) {
+function CalendarWeekdays({ from, columns }: { from: string; columns: number }) {
   const { date } = useStatisticsCopy()
   const monday = weekStart(from)
   return <span className={styles.calendarWeekdays} aria-hidden="true">
-    {Array.from({ length: 7 }, (_, i) => <span key={i}>{date(shiftDate(monday, i), { weekday: 'narrow' })}</span>)}
+    {Array.from({ length: columns }, (_, i) => <span key={i}>{date(shiftDate(monday, i), { weekday: 'narrow' })}</span>)}
   </span>
 }
 
@@ -29,6 +29,7 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
   const line = kind === 'line'
   const comparison = kind === 'comparison'
   const calendar = kind === 'calendar'
+  const calendarColumns = points.length > 100 ? 28 : points.length > 31 ? 14 : 7
   const firstDate = points[0]?.date
   const values = points.map(p => p.value ?? 0)
   const max = Math.max(0, ...values)
@@ -51,7 +52,7 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
   }, [tooltipOpen])
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const rowSize = calendar ? 7 : columns
+    const rowSize = calendar ? calendarColumns : columns
     const next: Record<string, number> = {
       ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - rowSize,
       ArrowDown: index + rowSize, Home: 0, End: points.length - 1,
@@ -63,7 +64,7 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
     plot.current?.querySelectorAll<HTMLButtonElement>('button')[position]?.focus()
   }
 
-  return <span className={styles.plot} ref={plot} data-kind={kind} role={locked ? undefined : 'group'} aria-label={locked ? undefined : title}
+  return <span className={styles.plot} ref={plot} data-kind={kind} data-calendar-columns={calendar ? calendarColumns : undefined} role={locked ? undefined : 'group'} aria-label={locked ? undefined : title}
     onPointerMove={event => {
       if (locked || event.pointerType !== 'touch' || !event.buttons) return
       const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-chart-point]')
@@ -71,7 +72,7 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
     }}
     onPointerLeave={event => { if (event.pointerType !== 'touch') setActive(null) }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(null) }}>
-    {calendar && firstDate && <CalendarWeekdays from={firstDate} />}
+    {calendar && firstDate && <CalendarWeekdays from={firstDate} columns={calendarColumns} />}
     {line && <svg className={styles.line} aria-hidden="true" focusable="false" viewBox="0 0 200 38" preserveAspectRatio="none">
       <path d={points.map((p, i) => p.value === null ? '' : `${i && points[i - 1].value !== null ? 'L' : 'M'}${x(i)},${y(p.value)}`).join(' ')}
         fill="none" stroke="currentColor" strokeWidth="1.7" vectorEffect="non-scaling-stroke" />

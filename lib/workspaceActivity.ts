@@ -3,7 +3,11 @@ import { gardenCopy } from './i18n/garden'
 export const ACTIVITY_EXCLUDED_USERNAME = 'thth13'
 
 export function shouldRecordPageVisit(pathname: string) {
-  return pathname !== '/' && pathname !== '/admin' && pathname !== '/admin/'
+  return pathname !== '/admin' && pathname !== '/admin/'
+}
+
+export interface MenuPageVisitSummary {
+  pages: { name: string; count: number }[]
 }
 
 export const workspaceToolNames = { ...gardenCopy.en.toolLabels, timer: 'Minimal timer' }

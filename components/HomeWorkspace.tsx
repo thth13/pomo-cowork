@@ -32,7 +32,8 @@ import { dailyGoalCopy } from '@/lib/i18n/dailyGoal'
 import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
-import { EyeOff, SlidersHorizontal, BarChart3, Timer, MessageCircle, History, ListTodo, Medal, HelpCircle, CalendarDays, CalendarCheck, FileText, ChevronRight, Headphones, Music2, Target, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+import { EyeOff, SlidersHorizontal, Timer, ChevronRight, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+import { workspaceToolIcons } from '@/lib/workspaceToolIcons'
 // import { Video } from 'lucide-react'
 import Habits from '@/components/Habits'
 import { habitsCopy } from '@/lib/i18n/habits'
@@ -186,18 +187,18 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
     setOpenPanels((current) => current.filter((panel) => panel !== id))
   }
   const panels = [
-    { id: 'chat', title: copy.chat, icon: MessageCircle },
-    { id: 'history', title: copy.history, icon: History },
-    { id: 'tasks', title: copy.tasks, icon: ListTodo },
-    { id: 'notes', title: notesCopy[language].title, icon: FileText },
-    { id: 'calendar', title: calendarCopy[language].title, icon: CalendarDays },
-    { id: 'habits', title: habitsCopy[language].title, icon: CalendarCheck },
-    { id: 'goal', title: dailyGoalCopy[language].title, icon: Target },
-    { id: 'stats', title: copy.toolLabels.stats, icon: BarChart3 },
-    { id: 'progress', title: t.todayContribution.yourProgress, icon: Medal },
-    { id: 'sounds', title: ambientSoundsCopy[language].title, icon: Headphones },
-    { id: 'music', title: language === 'es' ? 'Música' : 'Music', icon: Music2 },
-    { id: 'about', title: copy.aboutTimer, icon: HelpCircle },
+    { id: 'chat', title: copy.chat, icon: workspaceToolIcons.chat },
+    { id: 'history', title: copy.history, icon: workspaceToolIcons.history },
+    { id: 'tasks', title: copy.tasks, icon: workspaceToolIcons.tasks },
+    { id: 'notes', title: notesCopy[language].title, icon: workspaceToolIcons.notes },
+    { id: 'calendar', title: calendarCopy[language].title, icon: workspaceToolIcons.calendar },
+    { id: 'habits', title: habitsCopy[language].title, icon: workspaceToolIcons.habits },
+    { id: 'goal', title: dailyGoalCopy[language].title, icon: workspaceToolIcons.goal },
+    { id: 'stats', title: copy.toolLabels.stats, icon: workspaceToolIcons.stats },
+    { id: 'progress', title: t.todayContribution.yourProgress, icon: workspaceToolIcons.progress },
+    { id: 'sounds', title: ambientSoundsCopy[language].title, icon: workspaceToolIcons.sounds },
+    { id: 'music', title: language === 'es' ? 'Música' : 'Music', icon: workspaceToolIcons.music },
+    { id: 'about', title: copy.aboutTimer, icon: workspaceToolIcons.about },
   ] as const
 
   useEffect(() => {
@@ -440,7 +441,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const availablePanels = panels.filter(({ id }) => id !== 'history' && id !== 'calendar' && (id !== 'about' || !isAuthenticated))
   const toolOptions = availablePanels.map(({ id, icon }) => ({ id, icon, label: copy.toolLabels[id] }))
   const settingsOptions = minimalTimerEnabled
-    ? [{ id: 'timer', icon: Timer, label: t.nav.timer }, ...toolOptions]
+    ? [{ id: 'timer', icon: workspaceToolIcons.timer, label: t.nav.timer }, ...toolOptions]
     : toolOptions
   const renderPanelButtons = (closeMenu?: () => void) => <>
     {closeMenu && toolsInMenu && activeHint === 'tools' && renderToolsHint(closeMenu)}

@@ -2,14 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { workspaceToolIcons } from '@/lib/workspaceToolIcons'
 import useSWR from 'swr'
 import { buildAnonymousProfile } from '@/lib/anonymousProfile'
 import { announcements } from '@/lib/announcements'
 import { userProfileHref } from '@/lib/userProfile'
 import {
   isWorkspaceTool, workspaceToolNames,
-  type ActivityHistory, type ActivityPagination, type ActivityPerson, type LiveToolActivity, type WorkspaceTool,
+  type ActivityHistory, type ActivityPagination, type ActivityPerson, type LiveToolActivity, type MenuPageVisitSummary, type WorkspaceTool,
 } from '@/lib/workspaceActivity'
 import { useAuthStore } from '@/store/useAuthStore'
 import AdminSettingsChanges from './AdminSettingsChanges'
@@ -18,7 +19,7 @@ import { useAdminData } from './useAdminData'
 const kyivTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'medium' })
 const formatTime = (value: string) => kyivTime.format(new Date(value))
 
-async function fetchActivity([url, token]: readonly [string, string]): Promise<ActivityHistory | LiveToolActivity> {
+async function fetchActivity<T extends ActivityHistory | LiveToolActivity>([url, token]: readonly [string, string]): Promise<T> {
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 20_000)
   try {
@@ -84,6 +85,25 @@ function AnnouncementClicks({ page, onPage }: { page: number; onPage: (page: num
   </section>
 }
 
+function MenuPageVisits({ pages }: MenuPageVisitSummary) {
+  const total = pages.reduce((sum, page) => sum + page.count, 0)
+  const highest = pages[0]?.count || 1
+  return <section className="admin-menu-visits" aria-labelledby="menu-page-visits-title">
+    <header>
+      <h3 id="menu-page-visits-title">Pages in the menu</h3>
+      <span><strong>{total.toLocaleString('en-US')}</strong> total visits</span>
+    </header>
+    <dl>{pages.map(({ name, count }) => <div key={name}>
+      <dt>{name}</dt>
+      <dd>
+        <span className="admin-menu-visit-track" aria-hidden="true"><i style={{ width: `${count / highest * 100}%` }} /></span>
+        <strong>{count.toLocaleString('en-US')}</strong>
+      </dd>
+    </div>)}</dl>
+    <p>Earlier Timer records cover the Spanish homepage only.</p>
+  </section>
+}
+
 function History({ data, tools, firstPage, onCursor, onCount }: {
   data: ActivityHistory; tools: boolean; firstPage: boolean; onCursor: (cursor: string | null) => void; onCount: () => void
 }) {
@@ -111,27 +131,73 @@ function History({ data, tools, firstPage, onCursor, onCount }: {
   </>
 }
 
-function OpenTools({ data, selected, selectTool, onPage }: {
-  data: LiveToolActivity; selected: WorkspaceTool | null; selectTool: (tool: WorkspaceTool | null) => void; onPage: (page: number) => void
+function ToolPeople({ tool, count, initialPage }: { tool: WorkspaceTool; count: number; initialPage: number }) {
+  const token = useAuthStore(state => state.token)
+  const [page, setPage] = useState(initialPage)
+  const url = `/api/admin/workspace-activity?view=live&tool=${tool}&page=${page}`
+  const { data, error, isLoading, mutate } = useSWR(count > 0 && token ? [url, token] as const : null,
+    fetchActivity<LiveToolActivity>, { keepPreviousData: true, revalidateOnFocus: false, shouldRetryOnError: false })
+  return <section id={`tool-people-${tool}`} className="admin-tool-people" aria-label={workspaceToolNames[tool]}>
+    <h3>{workspaceToolNames[tool]}</h3>
+    <div className="admin-tool-table-scroll" aria-busy={isLoading}>
+      <table aria-label={`People with ${workspaceToolNames[tool]} open`}>
+        <thead><tr><th scope="col">User</th><th scope="col">Last seen · Kyiv</th></tr></thead>
+        <tbody>{error ? <tr><td colSpan={2}>
+          <span role="alert">Could not load people. <button type="button" onClick={() => void mutate()}>Retry</button></span>
+        </td></tr> : data?.people.length ? data.people.map(person =>
+          <tr key={person.user?.id ?? person.visitorId}><td><Person {...person} /></td>
+            <td><time dateTime={person.lastSeenAt}>{formatTime(person.lastSeenAt)}</time></td></tr>
+        ) : <tr><td colSpan={2}>
+          {isLoading ? <span role="status">Loading people…</span> : 'Nobody has this tool open.'}
+        </td></tr>}</tbody>
+      </table>
+    </div>
+    {data && data.total > data.pageSize && <Pagination data={data} onPage={setPage} />}
+  </section>
+}
+
+function OpenTools({ data, initialTool, initialPage }: {
+  data: LiveToolActivity; initialTool: WorkspaceTool | null; initialPage: number
 }) {
-  return <>
-    <div className="admin-live-heading"><span>Tool</span><span>People with it open</span></div>
-    <ul className="admin-live-tools">{data.counts.map(({ tool, count }) => {
-      const expanded = selected === tool
-      const Chevron = expanded ? ChevronDown : ChevronRight
-      return <li key={tool}>
-        <button type="button" className="admin-live-toggle" aria-expanded={expanded} onClick={() => selectTool(expanded ? null : tool)}>
-          <span><Chevron size={16} aria-hidden="true" />{workspaceToolNames[tool]}</span><strong>{count}</strong>
-        </button>
-        {expanded && <div className="admin-live-detail">
-          {data.people.length ? <ul aria-label={`People with ${workspaceToolNames[tool]} open`}>{data.people.map(person =>
-            <li key={person.user?.id ?? person.visitorId}><Person {...person} /><time dateTime={person.lastSeenAt}>{formatTime(person.lastSeenAt)}</time></li>
-          )}</ul> : <p>Nobody has this tool open.</p>}
-          {data.total > data.pageSize && <Pagination data={data} onPage={onPage} />}
-        </div>}
-      </li>
-    })}</ul>
-  </>
+  const [selected, setSelected] = useState(initialTool)
+  const activeCard = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (!selected) return
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !activeCard.current?.contains(event.target)) setSelected(null)
+    }
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (activeCard.current?.contains(document.activeElement)) activeCard.current.querySelector('button')?.focus()
+      setSelected(null)
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', dismiss)
+    }
+  }, [selected])
+
+  return <ul className="admin-tool-grid">{data.counts.map(({ tool, count }) => {
+    const Icon = workspaceToolIcons[tool]
+    const active = selected === tool
+    return <li key={tool} ref={active ? activeCard : undefined}
+      onPointerEnter={event => { if (event.pointerType !== 'touch') setSelected(tool) }}
+      onPointerLeave={event => {
+        if (active && event.pointerType !== 'touch' && !event.currentTarget.contains(document.activeElement)) setSelected(null)
+      }}
+      onBlur={event => { if (active && !event.currentTarget.contains(event.relatedTarget)) setSelected(null) }}>
+      <button type="button" className="admin-tool-card" aria-expanded={active}
+        aria-controls={active ? `tool-people-${tool}` : undefined}
+        aria-label={`${workspaceToolNames[tool]}, ${count} ${count === 1 ? 'person' : 'people'} with it open`}
+        onFocus={() => setSelected(tool)} onClick={() => setSelected(tool)}>
+        <Icon size={19} aria-hidden="true" /><span>{workspaceToolNames[tool]}</span>
+        <strong>{count.toLocaleString('en-US')}</strong>
+      </button>
+      {active && <ToolPeople key={data.updatedAt} tool={tool} count={count} initialPage={tool === initialTool ? initialPage : 1} />}
+    </li>
+  })}</ul>
 }
 
 export default function AdminWorkspaceActivity() {
@@ -143,23 +209,27 @@ export default function AdminWorkspaceActivity() {
   const tools = tab === 'tools'
   const settingsChanges = tab === 'settings-changes'
   const announcementClicks = tab === 'announcement-clicks'
-  const live = tools && params.get('activityView') === 'live'
+  const showPages = !tools && !settingsChanges && !announcementClicks
+  const menuVisits = useAdminData<MenuPageVisitSummary>('/api/admin/workspace-activity?view=menu-pages', undefined, showPages)
+  const view = params.get('activityView')
+  const hasHistoryFilter = ['activityTool', 'activityAction', 'activityPage', 'activityCursor', 'activityCount'].some(key => params.has(key))
+  const live = tools && (view === 'live' || (!view && !hasHistoryFilter))
   const rawTool = params.get('activityTool')
   const tool = isWorkspaceTool(rawTool) ? rawTool : null
   const rawAction = params.get('activityAction')
   const action = rawAction === 'opened' || rawAction === 'closed' ? rawAction : 'all'
   const requested = Number(params.get('activityPage') ?? 1)
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1
-  const query = new URLSearchParams({ view: live ? 'live' : tools ? 'tools' : 'pages', page: String(page) })
+  const query = new URLSearchParams({ view: live ? 'live' : tools ? 'tools' : 'pages', page: String(live ? 1 : page) })
   const cursor = params.get('activityCursor')
   if (!live) {
     query.set('paging', 'cursor')
     if (cursor) query.set('cursor', cursor)
     if (params.get('activityCount') === '1') query.set('count', '1')
   }
-  if (tools && tool) query.set('tool', tool)
+  if (tools && !live && tool) query.set('tool', tool)
   if (tools && !live) query.set('action', action)
-  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges && !announcementClicks ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges && !announcementClicks ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity<ActivityHistory | LiveToolActivity>, {
     refreshInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -178,20 +248,29 @@ export default function AdminWorkspaceActivity() {
   return <section aria-label="Workspace activity">
     <nav className="admin-activity-tabs" aria-label="Activity tabs">
       <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools && !settingsChanges && !announcementClicks ? 'page' : undefined}>Page visits</Link>
-      <Link href={href({ activityTab: 'tools', activityPage: null })} replace scroll={false} aria-current={tools ? 'page' : undefined}>Tools</Link>
+      <Link href={href({ activityTab: 'tools', activityView: 'live', activityTool: null, activityPage: null })} replace scroll={false} aria-current={tools ? 'page' : undefined}>Tools</Link>
       <Link href={href({ activityTab: 'settings-changes', activityPage: null })} replace scroll={false} aria-current={settingsChanges ? 'page' : undefined}>Settings changes</Link>
       <Link href={href({ activityTab: 'announcement-clicks', activityPage: null })} replace scroll={false} aria-current={announcementClicks ? 'page' : undefined}>Announcement clicks</Link>
     </nav>
     {settingsChanges ? <AdminSettingsChanges /> : announcementClicks ? <AnnouncementClicks page={page} onPage={onPage} /> : <>
       {tools && <div className="admin-data-filters" role="group" aria-label="Tool activity view">
-        <button type="button" aria-pressed={!live} onClick={() => change({ activityView: null, activityTool: null })}>Event log</button>
         <button type="button" aria-pressed={live} onClick={() => change({ activityView: 'live', activityTool: null })}>Open now</button>
+        <button type="button" aria-pressed={!live} onClick={() => change({ activityView: 'history', activityTool: null })}>Event log</button>
       </div>}
       <div className="admin-data-toolbar"><div>
         <h2>{live ? 'Open tools' : tools ? 'Tool events' : 'Page visits'}</h2>
-        <p>{live ? 'Each person counts once per tool until their browser reports a close. A browser crash can leave a tool listed as open.' : 'Newest first. All times are shown in Kyiv time.'}</p>
+        <p>{live ? 'Each person counts once per tool until their browser reports a close. A browser crash can leave a tool listed as open.' : showPages ? 'All recorded visits, including repeat visits.' : 'Newest first. All times are shown in Kyiv time.'}</p>
         {data?.view === 'live' && <p>Last updated <time dateTime={data.updatedAt}>{formatTime(data.updatedAt)} Kyiv</time></p>}
-      </div><button type="button" disabled={isValidating} onClick={() => void mutate()}>Refresh</button></div>
+      </div><button type="button" disabled={isValidating || menuVisits.loading} onClick={() => {
+        void mutate()
+        if (showPages) menuVisits.refresh()
+      }}>Refresh</button></div>
+      {showPages && <>
+        {menuVisits.data && <MenuPageVisits pages={menuVisits.data.pages} />}
+        {menuVisits.loading && <p role="status" className="admin-data-state">Loading menu page visits…</p>}
+        {menuVisits.error && <p role="alert" className="admin-data-error">Could not load menu page visits. Use Refresh to try again.</p>}
+        <div className="admin-data-toolbar"><div><h2>Visit history</h2><p>Newest first. All times are shown in Kyiv time.</p></div></div>
+      </>}
       {tools && !live && <div className="admin-data-filters admin-referrer-filter admin-activity-filters">
         <label>Tool <select value={tool ?? ''} onChange={event => change({ activityTool: event.target.value || null })}>
           <option value="">All tools</option>{Object.entries(workspaceToolNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -201,8 +280,8 @@ export default function AdminWorkspaceActivity() {
         </select></label>
       </div>}
       {error && <p role="alert" className="admin-data-error">Could not load activity. Use Refresh to try again.</p>}
-      <div className="admin-data-frame" aria-busy={isLoading}>
-        {data?.view === 'live' ? <OpenTools data={data} selected={tool} selectTool={tool => change({ activityTool: tool })} onPage={onPage} />
+      <div className={live ? 'admin-tool-board' : 'admin-data-frame'} aria-busy={isLoading}>
+        {data?.view === 'live' ? <OpenTools data={data} initialTool={tool} initialPage={page} />
           : data?.view === 'history' ? <History data={data} tools={tools} firstPage={!cursor && page === 1}
             onCursor={activityCursor => change({ activityCursor })}
             onCount={() => change({ activityCursor: cursor, activityPage: String(page), activityCount: '1' })} />

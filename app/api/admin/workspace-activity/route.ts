@@ -22,6 +22,37 @@ function pagination(total: number, requested: number) {
   return { page: Math.min(requested, Math.max(1, Math.ceil(total / pageSize))), pageSize, total }
 }
 
+// Exact menu destinations. Timer has a localized URL and profiles have a URL per person.
+const menuPages = [
+  { path: '/', name: 'Timer' },
+  { path: '/projects', name: 'Projects' },
+  { path: '/projects/public', name: 'Blogs' },
+  { path: '/rooms', name: 'Rooms' },
+  { path: '/leaderboard', name: 'Leaderboard' },
+  { path: '/statistics', name: 'Statistics' },
+  { path: '/habits', name: 'Habits' },
+  { path: '/profile', name: 'Profile' },
+  { path: '/settings', name: 'Settings' },
+]
+
+async function menuPageVisits() {
+  const counts = await prisma.$queryRaw<{ path: string; visits: bigint }[]>`
+    SELECT path, COUNT(*) AS visits FROM (
+      SELECT CASE
+        WHEN v."pagePath" ~ '^/user/[^/]+/?$' THEN '/profile'
+        WHEN v."pagePath" IN ('/', '/es', '/es/') THEN '/'
+        ELSE rtrim(v."pagePath", '/')
+      END AS path
+      FROM page_visits v WHERE ${hasProfile}
+    ) menu_visits
+    WHERE path IN (${Prisma.join(menuPages.map(page => page.path))})
+    GROUP BY path
+  `
+  const byPath = new Map(counts.map(row => [row.path, Number(row.visits)] as const))
+  const pages = menuPages.map(({ path, name }) => ({ name, count: byPath.get(path) ?? 0 }))
+  return { pages: pages.sort((a, b) => b.count - a.count) }
+}
+
 async function liveTools(tx: Transaction, tool: WorkspaceTool | null, requested: number) {
   const now = new Date()
   const openTools = Prisma.sql`FROM workspace_tool_visits v WHERE v."closedAt" IS NULL AND ${hasProfile} AND NOT EXISTS (
@@ -134,6 +165,7 @@ export async function GET(request: NextRequest) {
     if (denied) return denied
     const params = request.nextUrl.searchParams
     const view = params.get('view') ?? 'pages'
+    if (view === 'menu-pages') return NextResponse.json(await menuPageVisits(), { headers })
     const tool = params.get('tool')
     const action = params.get('action') ?? 'all'
     const page = Number(params.get('page') ?? 1)

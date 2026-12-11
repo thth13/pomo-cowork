@@ -397,7 +397,8 @@
 .report-calendar {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 12;
   display: flex; gap: 16px; padding: 14px; width: max-content; max-width: calc(100vw - 48px);
-  background: var(--pixel-paper); border: 1px solid var(--pixel-line);
+  background: linear-gradient(var(--pixel-paper), var(--pixel-paper)), Canvas;
+  border: 1px solid var(--pixel-line);
   border-radius: var(--theme-panel-radius, 3px); box-shadow: 4px 4px 0 var(--pixel-shadow);
 }
 .report-presets { display: flex; flex-direction: column; gap: 2px; padding-right: 14px; border-right: 1px solid var(--pixel-line); }

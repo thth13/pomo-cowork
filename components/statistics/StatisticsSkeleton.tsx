@@ -20,9 +20,12 @@ export default function StatisticsSkeleton() {
   return <div role="status" aria-label={t.common.loading}>
     <div className="insight-skeleton" aria-hidden="true">
       <div className={`insight-panel ${overviewStyles.overview}`}>
-        <Heading />
-        <div className={overviewStyles.periods}>
-          {Array.from({ length: 6 }, (_, i) => <Placeholder key={i} width={58} height={36} />)}
+        <div className={overviewStyles.heading}>
+          <div>
+            <Placeholder width={245} height={30} />
+            <div className={overviewStyles.shortcuts}><Placeholder width={210} height={34} /></div>
+          </div>
+          <Placeholder width={228} height={50} />
         </div>
         <div className={overviewStyles.grid}>
           {Array.from({ length: 6 }, (_, i) => <div key={i} className={overviewStyles.metric}>

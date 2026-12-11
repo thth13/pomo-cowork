@@ -1,7 +1,7 @@
 import { shiftDate, shiftMonth, weekday } from '@/lib/calendar'
 import type { FocusDay } from '@/lib/statistics'
 
-export const overviewPeriods = ['today', 'week', 'month', 'threeMonths', 'year', 'all'] as const
+export const overviewPeriods = ['today', 'yesterday', 'week', 'lastWeek', 'month', 'lastMonth', 'threeMonths', 'lastQuarter', 'year', 'lastYear'] as const
 export type OverviewPreset = typeof overviewPeriods[number]
 export type OverviewPeriod = OverviewPreset | 'custom'
 export interface OverviewRange { from: string; to: string }
@@ -73,13 +73,12 @@ interface OverviewSource {
   completionsByHour: number[]
   today: string
   customStart?: string
-  firstDay: string
   pro: boolean
   bestStreak: number
   longestToday: FocusOverviewData['longestToday']
 }
 
-export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart, firstDay, pro, bestStreak, longestToday }: OverviewSource): FocusOverviewData {
+export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsByHour, today, customStart, pro, bestStreak, longestToday }: OverviewSource): FocusOverviewData {
   function focusDays(start: string, count: number) {
     return Array.from({ length: count }, (_, index) => {
       const date = shiftDate(start, index)
@@ -87,38 +86,22 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
     })
   }
 
-  // All twelve monthly windows end on the selected day, including across leap years.
-  const until = shiftDate(today, 1)
-  const yearBoundaries = Array.from({ length: 13 }, (_, i) => {
-    const monthStart = shiftMonth(until, i - 12)
-    const lastDay = shiftDate(shiftMonth(monthStart, 1), -1)
-    return shiftDate(monthStart, Math.min(Number(until.slice(-2)), Number(lastDay.slice(-2))) - 1)
-  })
-
-  function sessionActivity(period: OverviewPeriod, unit: ActivityUnit, start: string, end: string): SessionActivityCell[] {
+  function sessionActivity(unit: ActivityUnit, start: string, end: string): SessionActivityCell[] {
     if (unit === 'hour') return completionsByHour.map(completed => ({ from: today, to: today, completed }))
 
     const cells: SessionActivityCell[] = []
     if (unit === 'month') {
       for (let from = start; from <= end;) {
-        const next = period === 'year' ? yearBoundaries[cells.length + 1] : shiftMonth(from, 1)
+        const next = shiftMonth(from, 1)
         const last = shiftDate(next, -1)
         cells.push({ from, to: last < end ? last : end, completed: 0 })
         from = next
       }
-      if (period === 'year') {
-        daily.forEach(day => {
-          if (day.date < start || day.date > end) return
-          const cell = cells.find(bucket => day.date <= bucket.to)
-          if (cell) cell.completed += day.completed
-        })
-      } else {
-        const byMonth = new Map(cells.map(cell => [cell.from.slice(0, 7), cell] as const))
-        daily.forEach(day => {
-          const cell = byMonth.get(day.date.slice(0, 7))
-          if (cell && day.date >= start && day.date <= end) cell.completed += day.completed
-        })
-      }
+      const byMonth = new Map(cells.map(cell => [cell.from.slice(0, 7), cell] as const))
+      daily.forEach(day => {
+        const cell = byMonth.get(day.date.slice(0, 7))
+        if (cell && day.date >= start && day.date <= end) cell.completed += day.completed
+      })
       return cells
     }
 
@@ -133,11 +116,12 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
     return cells
   }
 
-  function summarize(period: OverviewPeriod, start: string): PeriodOverview {
-    const dayCount = daysBetween(start, today) + 1
-    const previousStart = period === 'all' ? null : shiftDate(start, -dayCount)
+  function summarize(period: OverviewPeriod, start: string, end = today, calendarEnd = end): PeriodOverview {
+    const dayCount = daysBetween(start, end) + 1
+    const calendarDays = daysBetween(start, calendarEnd) + 1
+    const previousStart = shiftDate(start, -dayCount)
     const byHour = period === 'today' || (period === 'custom' && dayCount === 1)
-    const activityUnit: ActivityUnit = byHour ? 'hour' : period === 'year' || period === 'all' || dayCount > 120 ? 'month' : dayCount > 31 ? 'week' : 'day'
+    const activityUnit: ActivityUnit = byHour ? 'hour' : period === 'year' || period === 'lastYear' || calendarDays > 120 ? 'month' : calendarDays > 31 ? 'week' : 'day'
     const count = byHour ? 24 : Math.min(dayCount, 12)
     const hours = Array<number>(24).fill(0)
     const counts = Array<number>(count).fill(0)
@@ -152,6 +136,7 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
     let previousCompleted = 0
     let bestDay: FocusDay | null = null
     daily.forEach(day => {
+      if (day.date > end) return
       if (day.date < start) {
         if (previousStart && day.date >= previousStart) {
           const offset = daysBetween(previousStart, day.date)
@@ -186,24 +171,16 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
         previous[i] = yesterdayHours?.[i] ?? 0
       })
     }
-    const changes = pro ? buckets.map((bucket, i) => {
-      if (previousStart) return percentChange(bucket.minutes, previous[i])
-      // All time has no preceding period. Compare daily averages of adjacent intervals.
-      const prior = buckets[i - 1]
-      return prior ? percentChange(bucket.minutes / bucket.days, prior.minutes / prior.days) : null
-    }) : []
-    // All time compares daily averages because its two latest intervals can have different lengths.
-    const growthPeriods = previousStart ? [
-      { from: start, to: today, minutes },
+    const changes = pro ? buckets.map((bucket, i) => percentChange(bucket.minutes, previous[i])) : []
+    const growthPeriods = [
+      { from: start, to: end, minutes },
       { from: previousStart, to: shiftDate(start, -1), minutes: previousMinutes },
-    ] : buckets.slice(-2).reverse().map(bucket => ({
-      from: bucket.from, to: bucket.to, minutes: bucket.minutes / bucket.days,
-    }))
+    ]
     return {
-      start, end: today, dayCount, activityUnit, minutes, completed, activeDays, bestDay, buckets,
-      ...((period === 'month' || (period === 'custom' && dayCount === 30)) && { dailyFocus: focusDays(start, dayCount) }),
+      start, end, dayCount, activityUnit, minutes, completed, activeDays, bestDay, buckets,
+      ...((!byHour && (period !== 'custom' || dayCount === 30)) && { dailyFocus: focusDays(start, calendarDays) }),
       completedDelta: previousStart ? completed - previousCompleted : null,
-      sessionActivity: sessionActivity(period, activityUnit, start, today),
+      sessionActivity: sessionActivity(activityUnit, start, calendarEnd),
       change: percentChange(growthPeriods[0].minutes, growthPeriods[1]?.minutes ?? 0),
       insights: pro ? {
         score: focusScore(activeDays, dayCount, completed, sessions),
@@ -222,11 +199,18 @@ export function buildFocusOverview({ daily, hoursByDay, todayHours, completionsB
   if (pro && customStart) {
     periods.custom = summarize('custom', customStart)
   } else if (pro) {
-    periods.week = summarize('week', shiftDate(today, -6))
-    periods.month = summarize('month', shiftDate(today, -29))
-    periods.threeMonths = summarize('threeMonths', shiftDate(today, -89))
-    periods.year = summarize('year', yearBoundaries[0])
-    periods.all = summarize('all', firstDay)
+    const monday = shiftDate(today, -weekday(today))
+    const month = today.slice(0, 7) + '-01'
+    const quarter = shiftMonth(month, -((Number(month.slice(5, 7)) - 1) % 3))
+    const year = today.slice(0, 4) + '-01-01'
+    periods.week = summarize('week', monday, today, shiftDate(monday, 6))
+    periods.lastWeek = summarize('lastWeek', shiftDate(monday, -7), shiftDate(monday, -1))
+    periods.month = summarize('month', month, today, shiftDate(shiftMonth(month, 1), -1))
+    periods.lastMonth = summarize('lastMonth', shiftMonth(month, -1), shiftDate(month, -1))
+    periods.threeMonths = summarize('threeMonths', quarter, today, shiftDate(shiftMonth(quarter, 3), -1))
+    periods.lastQuarter = summarize('lastQuarter', shiftMonth(quarter, -3), shiftDate(quarter, -1))
+    periods.year = summarize('year', year, today, shiftDate(shiftMonth(year, 12), -1))
+    periods.lastYear = summarize('lastYear', shiftMonth(year, -12), shiftDate(year, -1))
   }
   const streakDays = focusDays(shiftDate(today, -6), 7)
   return { periods, streakDays, bestStreak, longestToday }
