@@ -29,6 +29,8 @@ const buildHeaders = (token?: string | null) => {
 }
 
 interface SessionUpdateResult {
+  id?: string
+  userId?: string
   progression?: {
     experience: number
     currentStreak: number
@@ -67,7 +69,9 @@ const applySessionProgression = (result: SessionUpdateResult) => {
   }
 
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('session-completed'))
+    window.dispatchEvent(new CustomEvent('session-completed', {
+      detail: { sessionId: result.id, userId: result.userId },
+    }))
   }
 
   return result

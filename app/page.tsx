@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <main className="pomodoro-home garden-page">
-      <WorkspaceBackground />
+      <WorkspaceBackground home />
       <HomeWorkspace overview={<PomodoroOverview />} />
     </main>
   )

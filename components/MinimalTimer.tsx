@@ -2,6 +2,7 @@
 
 import { createPortal } from 'react-dom'
 import { Settings } from 'lucide-react'
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import AppearanceSettings from './AppearanceSettings'
 import WorkspaceWindow from './WorkspaceWindow'
 import { TimerControls, type TimerActionsProps } from './TimerControls'
@@ -29,6 +30,7 @@ interface MinimalTimerProps {
 
 export default function MinimalTimer({ open, onClose, onOpenSettings, actions, progress, formattedTime, sessionLabel, sessionType, onSessionTypeChange }: MinimalTimerProps) {
   const { t, language } = useI18n()
+  const scene = useHomeTimerScene()
   const timerStyle = useAppearanceStore(state => state.timerStyle)
   const timerFont = useAppearanceStore(state => state.timerFont)
   const status = actions.isPaused ? t.activeSessions.paused : actions.isRunning ? t.timer.running : t.timer.ready
@@ -50,7 +52,7 @@ export default function MinimalTimer({ open, onClose, onOpenSettings, actions, p
     <WorkspaceWindow id={MINIMAL_TIMER_ID} tool="timer" title={gardenCopy[language].minimalTimer}
       variant="timer" open={open} layer={9} onActivate={activate} onClose={close}
       headerAction={<>
-        <AppearanceSettings triggerClassName={styles.headerButton} />
+        {!scene && <AppearanceSettings triggerClassName={styles.headerButton} />}
         <button type="button" className={styles.headerButton} onClick={onOpenSettings}
           aria-haspopup="dialog" aria-label={t.settingsModal.title} title={t.settingsModal.title}>
           <Settings size={16} aria-hidden="true" />

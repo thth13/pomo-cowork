@@ -176,7 +176,7 @@ export default function WorkspaceWindow({ id, tool, title, open, layer, onActiva
       if (!preferred) {
         const dockElement = document.querySelector<HTMLElement>('.workspace-dock')
         const dock = dockElement?.getBoundingClientRect()
-        const occupied = Array.from(document.querySelectorAll<HTMLElement>('.workspace-window[data-placed]:not([hidden])'))
+        const occupied = Array.from(document.querySelectorAll<HTMLElement>('.workspace-window[data-placed]:not([hidden]), .scene-coworking'))
           .filter(other => other !== panel && other.getClientRects().length)
           .map(other => other.getBoundingClientRect())
         if (dock?.width && dock.height) occupied.push(dock)

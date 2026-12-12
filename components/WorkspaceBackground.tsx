@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BACKGROUNDS, isChristmasWindowDesign, PLAY_BACKGROUND_EVENT } from '@/lib/appearance'
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { useSceneryContrast } from '@/hooks/useSceneryContrast'
@@ -143,7 +144,12 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
   )
 }
 
-export default function WorkspaceBackground() {
+export default function WorkspaceBackground({ home = false }: { home?: boolean }) {
+  const scene = useHomeTimerScene()
+  return home && scene ? null : <WorkspaceScenery />
+}
+
+function WorkspaceScenery() {
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const revision = useAppearanceStore(state => state.mediaRevision)
   const windowDesign = useAppearanceStore(state => state.windowDesign)

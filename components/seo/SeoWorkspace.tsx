@@ -7,17 +7,17 @@ import HomeLink from '@/components/HomeLink'
 import PomodoroTimer from '@/components/PomodoroTimer'
 import ActiveSessions from '@/components/ActiveSessions'
 import ProjectList from '@/components/ProjectList'
-import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
+import { useAuthStore } from '@/store/useAuthStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useI18n } from '@/components/I18nProvider'
-import { hasActiveProAccess } from '@/lib/proAccess'
+import { useWorkspaceAudio } from '@/components/WorkspaceAudio'
 import { registerServiceWorker } from '@/lib/serviceWorker'
 import FocusStage from './FocusStage'
 import AestheticTimerStage from './AestheticTimerStage'
 import StandaloneTimer from './StandaloneTimer'
 import FlipClock from './FlipClock'
 import FocusSounds from '@/components/FocusSounds'
-import { useAmbientSounds } from '@/hooks/useAmbientSounds'
+import type { AmbientMixer } from '@/hooks/useAmbientSounds'
 import type { SeoPage } from '@/lib/seoPages'
 
 type Props = Pick<SeoPage, 'title' | 'defaults' | 'timerNote' | 'minimalGuide' | 'compactWorkspace' | 'workspaceTasks' | 'social' | 'socialHeading' | 'socialCopy' | 'appearance' | 'experience'> & {
@@ -112,8 +112,7 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
 }
 
 function SeoSounds({ compact = false }: { compact?: boolean }) {
-  const user = useAuthStore(premiumProfile)
-  const mixer = useAmbientSounds(hasActiveProAccess(user))
+  const mixer = useWorkspaceAudio()
   const { language } = useI18n()
   const label = language === 'es' ? 'Sonidos ambientales' : 'Ambient sounds'
 
@@ -122,6 +121,12 @@ function SeoSounds({ compact = false }: { compact?: boolean }) {
     <FocusSounds mixer={mixer} />
   </details>
 
+  return <CompactSounds mixer={mixer} />
+}
+
+export function CompactSounds({ mixer }: { mixer: AmbientMixer }) {
+  const { language } = useI18n()
+  const label = language === 'es' ? 'Sonidos ambientales' : 'Ambient sounds'
   return <details className="seo-sounds aesthetic-sounds" onKeyDown={event => {
     if (event.key !== 'Escape' || !event.currentTarget.open || !(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
     event.preventDefault()

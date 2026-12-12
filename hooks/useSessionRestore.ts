@@ -98,7 +98,9 @@ export function useSessionRestore(options: UseSessionRestoreOptions) {
         sendMessageToServiceWorker({ type: 'STOP_TIMER' })
         onRemoteEnd?.(completed, current.type)
         if (useTimerStore.getState().currentSession?.id === current.id) state.cancelSession()
-        window.dispatchEvent(new CustomEvent('session-completed'))
+        window.dispatchEvent(new CustomEvent('session-completed', {
+          detail: { sessionId: data.lastSession?.id === current.id ? current.id : undefined, userId: user.id },
+        }))
         void useAuthStore.getState().checkAuth()
       }
       return

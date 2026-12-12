@@ -153,6 +153,8 @@
 .tool-position-picker label > .tool-position-menu { display: none; }
 .tool-visibility-dialog .tool-position-picker { margin: 6px 4px 12px; }
 .settings-tools-control + .tool-position-picker { margin-top: 14px; max-width: 320px; }
+.timer-stats-picker label > span { height: 100%; padding-inline: 3px; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.timer-stats-picker p { margin-top: 6px; color: var(--pixel-muted); font-size: 11px; }
 @media (max-width: 719px) {
   .tool-position-picker label > .tool-position-left { display: none; }
   .tool-position-picker label > .tool-position-menu { display: flex; }

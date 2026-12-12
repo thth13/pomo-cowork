@@ -2,6 +2,7 @@
 
 import { isJapaneseSeoPath } from '@/lib/japaneseSeoRoutes'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
@@ -11,13 +12,15 @@ export default function DocumentHtml({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const windowDesign = useAppearanceStore(state => state.windowDesign)
+  const scene = useHomeTimerScene()
   // React owns these attributes so refresh/remount cleanup cannot remove the
   // selected material while the appearance store still shows it as selected.
   return <html
     className="light"
     lang={isJapaneseSeoPath(pathname) ? 'ja' : pathname === '/es' || pathname.startsWith('/es/') ? 'es' : 'en'}
     data-background={backgroundId}
-    data-window-design={windowDesign}
+    data-window-design={scene ? 'timer-scene' : windowDesign}
+    data-timer-scene={scene ?? undefined}
     suppressHydrationWarning
   >{children}</html>
 }

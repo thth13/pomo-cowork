@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import { useAuthStore } from './useAuthStore'
-import { defaultFocusPreferences, readFocusPreferences, type FocusPreferences as Preferences } from '@/lib/focusPreferences'
+import { defaultFocusPreferences, focusPreferenceKeys, readFocusPreferences, type FocusPreferences as Preferences } from '@/lib/focusPreferences'
 
 const STORAGE_KEY = 'pomo:focus-preferences:v1'
 interface FocusPreferences extends Preferences {
@@ -14,7 +14,7 @@ interface FocusPreferences extends Preferences {
   syncStatus: 'local' | 'saved' | 'loading' | 'saving' | 'error'
   hydrate: () => void
   update: (patch: Partial<Preferences>) => Promise<void>
-  refresh: () => Promise<void>
+  refresh: (background?: boolean) => Promise<void>
   retry: () => Promise<void>
 }
 
@@ -31,7 +31,10 @@ export const useFocusPreferencesStore = create<FocusPreferences>((set, get) => {
   })
   const cache = () => {
     try {
-      localStorage.setItem(cacheKey(), JSON.stringify(readFocusPreferences(get())))
+      // Account tabs only need a change signal. Guests keep timer stats in memory.
+      const { minimalTimer, offline, hideRoomSwitch, hideToolsPanel } = get()
+      localStorage.setItem(cacheKey(), account() ? String(Date.now()) :
+        JSON.stringify({ minimalTimer, offline, hideRoomSwitch, hideToolsPanel }))
       set({ storageAvailable: true })
     } catch { set({ storageAvailable: false }) }
   }
@@ -91,23 +94,32 @@ export const useFocusPreferencesStore = create<FocusPreferences>((set, get) => {
       window.addEventListener('storage', event => {
         if (event.key !== cacheKey() && event.key !== null) return
         if (account()) { void get().refresh(); return }
-        try { apply(readFocusPreferences(JSON.parse(event.newValue ?? 'null'))) } catch { /* Retain the last valid choice. */ }
+        try {
+          const { hideTimerStats, timerStatsBelow } = get()
+          apply({ ...readFocusPreferences(JSON.parse(event.newValue ?? 'null')), hideTimerStats, timerStatsBelow })
+        } catch { /* Retain the last valid choice. */ }
       })
       window.addEventListener('focus', () => { void get().refresh() })
+      window.setInterval(() => {
+        if (!document.hidden && get().accountBacked) void get().refresh(true)
+      }, 60_000)
     },
     update: async patch => {
       get().hydrate()
       if (get().syncStatus === 'saving' || get().syncStatus === 'loading') return
       apply({ ...readFocusPreferences(get()), ...patch })
-      if (!account()) { cache(); return }
+      if (!account()) {
+        if (Object.keys(patch).some(key => key !== 'hideTimerStats' && key !== 'timerStatsBelow')) cache()
+        return
+      }
       pending = { ...pending, ...patch }
       await save()
     },
-    refresh: async () => {
+    refresh: async (background = false) => {
       const owner = account()
       if (!owner || pending || get().syncStatus === 'loading') return
       const version = ++revision
-      set({ syncStatus: 'loading' })
+      if (!background) set({ syncStatus: 'loading' })
       try {
         const response = await fetch('/api/settings/workspace', {
           headers: { Authorization: `Bearer ${owner.token}` }, cache: 'no-store', signal: AbortSignal.timeout(15000),
@@ -115,10 +127,11 @@ export const useFocusPreferencesStore = create<FocusPreferences>((set, get) => {
         if (!response.ok) throw new Error('LOAD_FAILED')
         const next = readFocusPreferences(await response.json())
         if (version !== revision || account()?.id !== owner.id || account()?.token !== owner.token) return
+        if (background && get().syncStatus === 'saved' && focusPreferenceKeys.every(key => get()[key] === next[key])) return
         apply(next)
         set({ syncStatus: 'saved' })
         useAuthStore.getState().updateUserSettings(next)
-      } catch { if (version === revision) set({ syncStatus: 'error' }) }
+      } catch { if (!background && version === revision) set({ syncStatus: 'error' }) }
     },
     retry: async () => { if (pending) await save(); else await get().refresh() },
   }

@@ -51,7 +51,7 @@ export default function ResetWrappedNotificationButton() {
     finally { busy.current = false; setPending(false) }
   }
 
-  return <div className="fixed bottom-3 left-3 z-30 max-w-[calc(100vw-1.5rem)]" data-no-translate>
+  return <div className="fixed bottom-[var(--workspace-stats-clearance,0.75rem)] left-3 z-30 max-w-[calc(100vw-1.5rem)]" data-no-translate>
     <button type="button" className="btn-secondary h-9 w-9 !p-0 cursor-pointer opacity-0 focus-visible:opacity-100" disabled={pending} aria-busy={pending} aria-label={copy.label} title={copy.label} onClick={() => { void reset() }}>
       <RotateCcw size={16} aria-hidden="true" />
     </button>

@@ -34,8 +34,9 @@ function prepareDocument(pipWindow: Window) {
   }
 
   pipDocument.documentElement.dataset.miniTimer = 'true'
+  const appearanceAttributes = ['class', 'style', 'lang', 'dir', 'data-background', 'data-window-design', 'data-timer-scene']
   const syncAppearance = () => {
-    for (const attribute of ['class', 'style', 'lang', 'dir', 'data-background', 'data-window-design']) {
+    for (const attribute of appearanceAttributes) {
       const value = document.documentElement.getAttribute(attribute)
       if (value === null) pipDocument.documentElement.removeAttribute(attribute)
       else pipDocument.documentElement.setAttribute(attribute, value)
@@ -46,7 +47,7 @@ function prepareDocument(pipWindow: Window) {
   const observer = new MutationObserver(syncAppearance)
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['class', 'style', 'lang', 'dir', 'data-background', 'data-window-design'],
+    attributeFilter: appearanceAttributes,
   })
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   return () => observer.disconnect()

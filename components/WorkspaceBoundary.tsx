@@ -7,6 +7,7 @@ import { useTimerStore } from '@/store/useTimerStore'
 import ConnectionDebug from '@/components/ConnectionDebug'
 import OfflineToast from '@/components/OfflineToast'
 import AchievementNotifications from '@/components/achievements/AchievementNotifications'
+import WorkspaceAudio from './WorkspaceAudio'
 import PersistentTimerProvider from '@/components/PersistentTimerProvider'
 import DailyFlowPersistence from './DailyFlowPersistence'
 
@@ -16,7 +17,7 @@ export default function WorkspaceBoundary({ children }: { children: ReactNode })
   return <>
     <WorkspaceActivity />
     <AchievementNotifications />
-    <PersistentTimerProvider>{children}</PersistentTimerProvider>
+    <WorkspaceAudio><PersistentTimerProvider>{children}</PersistentTimerProvider></WorkspaceAudio>
     <ConnectionDebug />
     <OfflineToast />
   </>

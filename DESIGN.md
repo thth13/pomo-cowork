@@ -1438,17 +1438,16 @@ accepts an English copy/style variant for storage failures and active local time
 `docs/study-planners.md` records limits, recovery and manual acceptance. Runtime
 visual verification remains user-owned; no project, builds, tests or tsc are run.
 
-### Independent aesthetic study desks
+### Timer scenes and study stopwatch
 
 Five additional routes (`aesthetic-study-timer`, `cozy-study-timer`, `rain-timer`,
-`animedoro-timer`, `study-stopwatch`) deliberately use page-local visual identities,
-as requested, instead of the shared workspace timer. `LocalStudyTimer.module.css`
+`animedoro-timer`, `study-stopwatch`) use distinct visual identities. The four countdowns share the workspace timer. `LocalStudyTimer.module.css`
 owns their semantic `--local-*` tokens and maps them to the editorial shell's pixel
 roles locally. Pastel uses lavender paper (#fbf6fc), plum ink (#40364f), and sunset
 peach (#edc0a4); cozy uses reading-paper (#f7f4e8) and green ink (#354539); rain uses
 night blue (#081923) with pale cyan (#a1e9ee). Anime uses lavender (#f5f2fc) and violet
 ink (#39355b); the stopwatch uses notebook blue (#edf4f4) and teal ink (#26494e).
-These are intentional fixed scenes in either site theme, not saved appearance settings.
+The workspace remembers the chosen scene independently of the site theme.
 Scenery contrast sampling and translucent editorial styling exclude their main element.
 Forced colors restores system colors.
 
@@ -1461,17 +1460,15 @@ The sunset desk centers its Cormorant Garamond clock over a still lake illustrat
 The cozy desk pairs a note with its Georgia clock. Animedoro uses Trebuchet over
 mountains, and the stopwatch uses Courier on a ruled notebook.
 
-`useLocalStudyTimer` is the per-mount timing owner for these five tools: timestamp
-arithmetic with millisecond pause preservation, idle/running/paused/finished states,
-and cleanup on unmount. `LocalStudyTimer` owns manual focus/break transitions,
-duration validation (1–180 whole minutes), a local intention and completion count.
-No store, socket, API, storage, document title, notification, or service-worker updates.
-Each page resets on reload/navigation. The existing standalone practice timer stays
-the owner for exam/classroom/reading; these new study desks require their own manual
-break lifecycle and count-up Finish action. No shared session services are used.
-RainAudio uses an isolated HTML audio element and the existing licensed rain asset;
-it never touches the workspace mixer. Playback is opt-in, errors are inline, and
-unmount stops audio. Countdown completion is visual and does not stop rain.
+`PomodoroTimerRuntime` owns the countdown, session history and room presence.
+`StudyClock` presents the same session in Sunset, Rain, Cozy and Anime.
+`SceneTools` opens tasks and statistics, plus the coworker list on landing pages.
+In themed home workspaces, `SceneCoworking` displays live sessions opposite the tools
+dock. `data-timer-scene` supplies the palette for windows, menus and portals without
+changing saved Classic settings. Study notes, subjects
+and per-subject results live in memory. Only the study stopwatch uses a local
+clock here. RainAudio uses an independent, opt-in audio element with a short
+handoff between portal mounts. Ending an interval leaves the rain playing.
 
 English tool controls follow the English translation-excluded landing page, without
 depending on I18nProvider. Number/range inputs intentionally use native editing.
@@ -1492,7 +1489,7 @@ and `/lofi-timer`. The split-flap clock respects reduced motion.
 and coding presets cannot replace an active/paused session. The minimalist view omits
 appearance/PiP controls and the coworker feed, retaining a real online count.
 `FocusSounds` and `useAmbientSounds` remain the ambient playback owners, with one mixer
-per mounted SEO workspace, deliberate playback, and existing error/retry states.
+shared between Aesthetic and the workspace, deliberate playback, and existing error/retry states.
 
 `FocusStage` owns fullscreen and the expanded-page fallback; it keeps an exit button,
 Escape support, scrolling, and keyboard containment in the fallback. Fullscreen is

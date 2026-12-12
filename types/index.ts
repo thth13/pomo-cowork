@@ -24,6 +24,8 @@ export interface UserSettings {
   offline?: boolean
   hideRoomSwitch?: boolean
   hideToolsPanel?: boolean
+  hideTimerStats?: boolean
+  timerStatsBelow?: boolean
   id: string
   userId: string
   workDuration: number

@@ -1,0 +1,153 @@
+/* The home scene owns the document palette while active, including portals.
+   The timer itself keeps its local clock, backdrop and fullscreen styles. */
+@media (forced-colors: none) {
+  html[data-timer-scene="rain"] {
+    --pixel-paper: #081e2d;
+    --pixel-screen: #163547;
+    --pixel-ink: #effbff;
+    --pixel-muted: #b5cfdb;
+    --pixel-accent: #a1e9ee;
+    --pixel-growth: #89e6c9;
+    --scene-action: #176077;
+    --window-radius: 22px;
+    color-scheme: dark;
+  }
+  html[data-timer-scene="aesthetic"] {
+    --pixel-paper: #152621;
+    --pixel-screen: #293d34;
+    --pixel-ink: #fff7e9;
+    --pixel-muted: #d3d6c6;
+    --pixel-accent: #ffbc9f;
+    --pixel-growth: #c3dbb6;
+    --scene-action: #86503d;
+    --window-radius: 17px;
+    color-scheme: dark;
+  }
+  html[data-timer-scene="pastel"] {
+    --pixel-paper: #fff8f4;
+    --pixel-screen: #f6e5e7;
+    --pixel-ink: #35263f;
+    --pixel-muted: #71546a;
+    --pixel-accent: #8b4063;
+    --pixel-growth: #785380;
+    --scene-action: #80435e;
+    --window-radius: 25px;
+    color-scheme: light;
+  }
+  html[data-timer-scene="cozy"] {
+    --pixel-paper: #faf7ea;
+    --pixel-screen: #e3ead7;
+    --pixel-ink: #354539;
+    --pixel-muted: #57644d;
+    --pixel-accent: #76502d;
+    --pixel-growth: #526f4a;
+    --scene-action: #526f4a;
+    --window-radius: 14px;
+    color-scheme: light;
+  }
+  html[data-timer-scene="anime"] {
+    --pixel-paper: #faf6ff;
+    --pixel-screen: #e7dff8;
+    --pixel-ink: #39355b;
+    --pixel-muted: #625d80;
+    --pixel-accent: #664798;
+    --pixel-growth: #755899;
+    --scene-action: #6a579b;
+    --window-radius: 20px;
+    color-scheme: light;
+  }
+
+  html[data-timer-scene] {
+    --pixel-page: var(--pixel-paper);
+    --pixel-line: color-mix(in srgb, var(--pixel-ink) 21%, transparent);
+    --pixel-tomato: var(--scene-action);
+    --pixel-tomato-hover: color-mix(in srgb, var(--scene-action) 85%, black);
+    --pixel-tomato-ink: var(--pixel-accent);
+    --pixel-tomato-soft: color-mix(in srgb, var(--pixel-accent) 12%, transparent);
+    --pixel-shadow: color-mix(in srgb, var(--pixel-ink) 9%, transparent);
+    --pixel-scroll-track: transparent;
+    --pixel-scroll-thumb: color-mix(in srgb, var(--pixel-ink) 30%, transparent);
+    --pixel-scroll-hover: var(--pixel-muted);
+    --pixel-scroll-active: var(--pixel-accent);
+    --theme-panel-radius: var(--window-radius);
+    --theme-control-radius: calc(var(--window-radius) * .55);
+    --window-shadow: 0 12px 40px rgb(5 12 24 / 18%), inset 0 1px rgb(255 255 255 / 9%);
+    --window-backdrop: blur(20px) saturate(125%);
+    --scene-glass: color-mix(in srgb, var(--pixel-paper) 78%, transparent);
+    --scene-window: color-mix(in srgb, var(--pixel-paper) 94%, transparent);
+    --scene-rule: var(--pixel-line);
+    --scene-text: var(--pixel-ink);
+    --scene-highlight: var(--pixel-accent);
+    --scene-tint: var(--pixel-tomato-soft);
+  }
+  html[data-timer-scene] body { color-scheme: inherit; --site-surface: var(--scene-window); }
+  html[data-timer-scene="aesthetic"] .scene-wallpapers .wallpaper-trigger { color-scheme: dark; }
+
+  html[data-timer-scene] :is(
+    .workspace-window, .workspace-navigation-panel, .workspace-account-card, .workspace-hint,
+    .community-dialog, .appearance-dialog, .guest-signup-dialog, .notifications-panel,
+    .task-popover, .focus-project-actions-menu, .project-color-menu, [data-scene-panel],
+    .workspace-dock, .workspace-navigation-control, .scene-wallpapers .wallpaper-trigger,
+    [data-scene-tools], .scene-coworking-toggle, .scene-coworking-actions, .scene-room-name,
+    .scene-coworking .workspace-room-switch, .scene-coworking .coworker-tile,
+    .scene-coworking .coworker-strip-empty, .scene-retry
+  ) {
+    background: var(--scene-window);
+    border: 1px solid var(--scene-rule);
+    border-radius: var(--window-radius);
+    color: var(--scene-text);
+    box-shadow: var(--window-shadow);
+    -webkit-backdrop-filter: var(--window-backdrop);
+    backdrop-filter: var(--window-backdrop);
+  }
+
+  html[data-timer-scene] :is(.workspace-dock, .workspace-navigation-control,
+    .scene-wallpapers .wallpaper-trigger, [data-scene-tools], .scene-coworking > button,
+    .scene-coworking-actions, .scene-room-name, .scene-coworking .workspace-room-switch) {
+    background: var(--scene-glass);
+    border-radius: var(--control-radius, 32px);
+    box-shadow: 0 4px 18px rgb(5 12 24 / 10%);
+  }
+  html[data-timer-scene] .christmas-panel-garland { display: none; }
+  html[data-timer-scene] .workspace-dock { --control-radius: var(--window-radius); gap: 3px; }
+  html[data-timer-scene] .workspace-dock > button + button { margin: 0; }
+  html[data-timer-scene] .workspace-dock > button + button::before { content: none; }
+  html[data-timer-scene] :is(.workspace-dock button, .workspace-menu-item, .workspace-window-heading button,
+    .workspace-window :is(.btn, .input), [data-scene-panel] button) { border-radius: var(--theme-control-radius); }
+  html[data-timer-scene] :is(.workspace-dock-heading button, .workspace-window-handle svg) { color: var(--pixel-accent); }
+  html[data-timer-scene] .workspace-dock > button:is(:hover, [aria-expanded="true"]) {
+    color: var(--pixel-accent);
+    background: var(--scene-tint);
+    box-shadow: none;
+  }
+  html[data-timer-scene] .workspace-dock > button[aria-expanded="true"] {
+    box-shadow: inset 0 0 0 1px var(--pixel-line);
+  }
+  html[data-timer-scene] .workspace-navigation-control { --window-radius: 28px; }
+  html[data-timer-scene] .workspace-menu-title { font-family: inherit; font-size: 15px; font-weight: 600; }
+  html[data-timer-scene] .scene-coworking :is(.coworker-tile, .coworker-strip-empty) {
+    background: var(--scene-glass);
+    box-shadow: inset 0 1px rgb(255 255 255 / 8%);
+  }
+  html[data-timer-scene] .scene-coworking .coworker-tile-self {
+    border-color: color-mix(in srgb, var(--pixel-accent) 55%, transparent);
+  }
+  html[data-timer-scene] .scene-coworking-toggle:hover { background: var(--scene-window); }
+  html[data-timer-scene] :is(.workspace-window-heading, .workspace-menu-heading, .community-dialog-heading, .appearance-header) {
+    background: linear-gradient(115deg, var(--scene-tint), transparent);
+    border-color: var(--pixel-line);
+  }
+  html[data-timer-scene] .workspace-window-heading { padding-inline: 7px; }
+  html[data-timer-scene] .workspace-window-handle { font-size: 13px; font-weight: 600; }
+  html:is([data-timer-scene="aesthetic"], [data-timer-scene="pastel"]) :is(.workspace-window-handle, .workspace-menu-title, [data-scene-panel] > header strong) {
+    font: 600 19px/1.1 var(--font-timer-cormorant), Georgia, serif;
+  }
+  html[data-timer-scene] .workspace-window-content > div { background: transparent; }
+  html[data-timer-scene] .workspace-window :is(.bg-gray-200, .bg-gray-300) { background-color: var(--pixel-screen); }
+  html[data-timer-scene] [data-scene-panel] > header { padding-bottom: 6px; border-bottom: 1px solid var(--pixel-line); }
+  html[data-timer-scene] [data-scene-panel] > header button:hover { background: var(--pixel-screen); }
+  html[data-timer-scene] :is(.community-dialog, .appearance-dialog, .guest-signup-dialog)::backdrop {
+    background: rgb(4 10 18 / 45%);
+    backdrop-filter: blur(5px);
+  }
+}

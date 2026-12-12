@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
 import JsonLd from '@/components/blog/JsonLd'
+import PomodoroTimer from '../PomodoroTimer'
 import SeoWorkspace from './SeoWorkspace'
 import WorkspaceInvite from './WorkspaceInvite'
 import LocalStudyTimer from './LocalStudyTimer'
@@ -53,8 +54,12 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
   const photoDesk = page.localTimer === 'pastel' || page.localTimer === 'rain'
   const timerFirst = fullscreenTimerPage || aestheticTimerPage || photoDesk
   const showHeroActions = !page.compactWorkspace && !fullscreenTimerPage && !aestheticTimerPage
-  const workspace = page.localTimer ? (
-    <LocalStudyTimer key={slug} variant={page.localTimer} />
+  const stopwatch = page.localTimer === 'stopwatch'
+  const workspace = page.localTimer === 'stopwatch' ? <LocalStudyTimer /> : page.localTimer ? (
+    <>
+      <PomodoroTimer studyScene={page.localTimer} idleTitle={page.title} keepMainTimerVisible />
+      <noscript>Enable JavaScript to use the timer controls.</noscript>
+    </>
   ) : (
     <SeoWorkspace
       key={slug}
@@ -87,11 +92,11 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
           {
             '@type': 'WebPage', '@id': `${url}#page`, url,
             name: page.title, description: page.description, inLanguage: language,
-            about: { '@id': page.localTimer ? `${url}#application` : `${siteUrl}/#application` },
+            about: { '@id': stopwatch ? `${url}#application` : `${siteUrl}/#application` },
           },
           {
-            '@type': 'WebApplication', '@id': page.localTimer ? `${url}#application` : `${siteUrl}/#application`,
-            name: page.localTimer ? seoToolLabels[slug] : 'Pomo Cowork', url: page.localTimer ? url : siteUrl,
+            '@type': 'WebApplication', '@id': stopwatch ? `${url}#application` : `${siteUrl}/#application`,
+            name: stopwatch ? seoToolLabels[slug] : 'Pomo Cowork', url: stopwatch ? url : siteUrl,
             applicationCategory: 'ProductivityApplication', operatingSystem: 'Web browser',
             description: language === 'es' || page.localTimer ? page.description : 'An online focus timer with live coworking sessions, tasks, and study rooms.',
           },
@@ -178,7 +183,7 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
       {!page.minimalGuide && <section className="seo-final" aria-labelledby="final-heading">
         <h2 id="final-heading">{page.finalHeading}</h2>
         <p>{page.finalCopy}</p>
-        {page.compactWorkspace ? <HomeLink className="seo-button">{language === 'es' ? 'Abrir el espacio de trabajo' : 'Open workspace'} <span aria-hidden="true">↗</span></HomeLink> : <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">↑</span></a>}
+        {page.compactWorkspace || aestheticTimerPage || (page.localTimer && !stopwatch) ? <HomeLink className="seo-button">{language === 'es' ? 'Abrir el espacio de trabajo' : 'Open workspace'} <span aria-hidden="true">↗</span></HomeLink> : <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">↑</span></a>}
       </section>}
     </main>
   )

@@ -1,5 +1,7 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
+import TimerScenePicker from './TimerScenePicker'
 import TimerStyleFace from './TimerStyleFace'
 import ProBadge from '@/components/ProBadge'
 import { ChristmasDecorations } from '@/components/ChristmasEffects'
@@ -16,9 +18,9 @@ import { PaywallModal } from '@/components/PaywallModal'
 
 const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
 const backgroundCategories = ['backgrounds', 'christmasWallpapers'] as const
-const appearanceCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'timerStyle', 'font'] as const
-type AppearanceCategory = (typeof appearanceCategories)[number]
-const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, timerStyle: Timer, font: Type }
+const baseCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'timerStyle', 'font'] as const
+type AppearanceCategory = (typeof baseCategories)[number] | 'workspaceStyle'
+const categoryIcons = { workspaceStyle: Palette, windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, timerStyle: Timer, font: Type }
 
 function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
   if (id === 'moonrise') return 'backgrounds'
@@ -57,6 +59,9 @@ function AppearanceChoice({ premium, locked, name, value, checked, busy, label, 
 
 export default function AppearanceSettings({ triggerClassName = 'timer-appearance-trigger' }: { triggerClassName?: string }) {
   const { language, t } = useI18n()
+  const pathname = usePathname()
+  const home = pathname === '/' || pathname === '/es'
+  const appearanceCategories: readonly AppearanceCategory[] = home ? [...baseCategories, 'workspaceStyle'] : baseCategories
   const copy = appearanceCopy[language]
   const [open, setOpen] = useState(false)
   const [showPaywall, setShowPaywall] = useState(false)
@@ -217,6 +222,9 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               </button>
             })}
           </div>
+          {home && <div {...panelProps('workspaceStyle')}>
+            {category === 'workspaceStyle' && <TimerScenePicker onSelect={() => setOpen(false)} />}
+          </div>}
           <div {...panelProps('windowDesign')}>
             <fieldset className="appearance-section">
               <legend className="sr-only">{copy.windowDesign}</legend>

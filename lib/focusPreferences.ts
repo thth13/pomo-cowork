@@ -1,9 +1,21 @@
-export const focusPreferenceKeys = ['minimalTimer', 'offline', 'hideRoomSwitch', 'hideToolsPanel'] as const
+export const focusPreferenceKeys = [
+  'minimalTimer', 'offline', 'hideRoomSwitch', 'hideToolsPanel', 'hideTimerStats', 'timerStatsBelow',
+] as const
 export type FocusPreferenceKey = typeof focusPreferenceKeys[number]
 export type FocusPreferences = Record<FocusPreferenceKey, boolean>
-export const defaultFocusPreferences: FocusPreferences = { minimalTimer: false, offline: false, hideRoomSwitch: false, hideToolsPanel: false }
+export type TimerStatsPosition = 'corner' | 'timer' | 'hidden'
 
 export function readFocusPreferences(value: unknown): FocusPreferences {
   const data = value && typeof value === 'object' ? value as Partial<FocusPreferences> : {}
-  return { minimalTimer: data.minimalTimer === true, offline: data.offline === true, hideRoomSwitch: data.hideRoomSwitch === true, hideToolsPanel: data.hideToolsPanel === true }
+  return Object.fromEntries(focusPreferenceKeys.map(key => [key, data[key] === true])) as FocusPreferences
+}
+
+export const defaultFocusPreferences = readFocusPreferences(null)
+
+export function timerStatsPosition(prefs: FocusPreferences): TimerStatsPosition {
+  return prefs.hideTimerStats ? 'hidden' : prefs.timerStatsBelow ? 'timer' : 'corner'
+}
+
+export function timerStatsPatch(position: TimerStatsPosition) {
+  return { hideTimerStats: position === 'hidden', timerStatsBelow: position === 'timer' }
 }

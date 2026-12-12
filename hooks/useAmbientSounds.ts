@@ -7,8 +7,8 @@ import { AmbientAudio, type AmbientStatus } from '@/lib/ambientAudio'
 import { isPremiumAmbientSound, premiumAmbientIds } from '@/lib/premiumAmbientSounds'
 const STORAGE_KEY = 'pomo:ambient:v1'
 
-// One owner in HomeWorkspace, independent of window visibility and timer state.
-export function useAmbientSounds(hasPremium: boolean) {
+// Keep the live mixer across transitions between Aesthetic and the workspace.
+export function useAmbientSounds(hasPremium: boolean, scope = 'workspace') {
   const [preferences, setPreferences] = useState(defaultAmbientPreferences)
   const prefs = useRef(preferences)
   const engine = useRef<AmbientAudio | null>(null)
@@ -18,6 +18,7 @@ export function useAmbientSounds(hasPremium: boolean) {
 
   useEffect(() => {
     alive.current = true
+    setStatuses({})
     const restored = defaultAmbientPreferences()
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
@@ -42,7 +43,7 @@ export function useAmbientSounds(hasPremium: boolean) {
       audio.dispose()
       engine.current = null
     }
-  }, [])
+  }, [scope])
 
   useEffect(() => {
     if (!hasPremium) premiumAmbientIds.forEach(id => engine.current?.stop(id))

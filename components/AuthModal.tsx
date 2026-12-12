@@ -1,5 +1,8 @@
 'use client'
 
+import { sceneForPath } from '@/lib/timerScenes'
+import { useTimerScene } from '@/store/useTimerScene'
+
 import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { Mail, Lock, User, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react'
@@ -171,6 +174,8 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', invi
 
     // Сохраняем anonymous ID перед редиректом
     const anonymousId = localStorage.getItem('anonymous_user_id')
+    const scene = sceneForPath(window.location.pathname)
+    if (scene) useTimerScene.getState().select(scene)
     sessionStorage.setItem('google_auth_anonymous_id', anonymousId ?? '')
 
     // OAuth 2.0 redirect flow

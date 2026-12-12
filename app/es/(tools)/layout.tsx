@@ -1,3 +1,4 @@
+import HomeLink from '@/components/HomeLink'
 import ToolsHeader from '@/components/seo/ToolsHeader'
 import Link from 'next/link'
 import '../../(tools)/tools.css'
@@ -9,12 +10,12 @@ export default function SpanishToolsLayout({ children }: { children: React.React
       <ToolsHeader language="es">
         <nav aria-label="Navegación principal">
           <Link href="/rooms">Salas de estudio</Link>
-          <Link href="/es">Temporizador Pomodoro <span aria-hidden="true">↗</span></Link>
+          <HomeLink>Temporizador Pomodoro <span aria-hidden="true">↗</span></HomeLink>
         </nav>
       </ToolsHeader>
       {children}
       <footer className="seo-footer">
-        <Link className="seo-brand" href="/es">Pomo Cowork</Link>
+        <HomeLink className="seo-brand">Pomo Cowork</HomeLink>
         <nav aria-label="Navegación del pie de página">
           <Link href="/pricing">Planes</Link><Link href="/privacy">Privacidad</Link><Link href="/terms">Condiciones</Link>
         </nav>

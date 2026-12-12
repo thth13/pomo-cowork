@@ -9,6 +9,9 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 import { Settings } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
+import { StudyClock } from './seo/LocalStudyTimer'
+import { freshStudyDesk, studySettings, useTimerScene } from '@/store/useTimerScene'
+import type { StudyScene } from '@/lib/timerScenes'
 import { TimerSlot } from '@/components/TimerMountContext'
 import FloatingTimer from '@/components/FloatingTimer'
 import MinimalTimer from '@/components/MinimalTimer'
@@ -42,6 +45,8 @@ import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture
 import { SettingsModal } from '@/components/SettingsModal'
 import AppearanceSettings from '@/components/AppearanceSettings'
 import TimerStyleFace from './TimerStyleFace'
+import TimerStats from './TimerStats'
+import { timerStatsPosition, timerStatsPatch, type TimerStatsPosition } from '@/lib/focusPreferences'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import type { TimerFont } from '@/lib/appearance'
 import AuthModal from '@/components/AuthModal'
@@ -53,6 +58,8 @@ import { useThrottle } from '@/hooks/useThrottle'
 import { useI18n } from '@/components/I18nProvider'
 
 export interface PomodoroTimerProps {
+  studyScene?: StudyScene
+  sceneBackdrop?: React.ReactNode
   dailyFlow?: boolean
   idleTitle?: string
   onSessionComplete?: () => void
@@ -200,7 +207,7 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
 }
 
 
-export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
+export function PomodoroTimerRuntime({ target, returnHref, studyScene, sceneBackdrop, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
   const flowTaskTitle = useDailyFlowStore(state => {
     const taskId = state.data.queue[0]
     return dailyFlow ? state.data.tasks.find(task => task.id === taskId)?.title : undefined
@@ -262,10 +269,38 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     { workDuration, shortBreak, longBreak, longBreakAfter },
     (durations) => {
       const state = createInitialTimerState(durations)
-      return initialSettings && !currentSession ? { ...state, isTimeTrackerMode: false } : state
+      return (initialSettings || studyScene) && !currentSession ? { ...state, isTimeTrackerMode: false } : state
     }
   )
-  const appliedInitialSettings = useRef(false)
+  const appliedInitialSettings = useRef('')
+  const themed = Boolean(studyScene || presentation === 'aesthetic')
+  const [guestMinutes, setGuestMinutes] = useState<number>()
+  // Keep attribution tied to the originating session, even after a scene change.
+  const origin = useRef<{ id: string; subject?: number; themed: boolean } | null>(null)
+  useEffect(() => useAuthStore.subscribe((next, prev) => {
+    if (prev.user?.id && next.user?.id !== prev.user.id && next.convertedAnonymousId !== prev.user.id) {
+      origin.current = null
+      useTimerScene.setState(freshStudyDesk())
+    }
+  }), [])
+  useEffect(() => useTimerStore.subscribe((state, prev) => {
+    const session = state.currentSession
+    if (session && session.id !== prev.currentSession?.id) {
+      if (session.id.startsWith('temp_')) {
+        origin.current = { id: session.id, themed, subject: studyScene === 'pastel' ? useTimerScene.getState().active : undefined }
+      } else if (origin.current && origin.current.id === prev.currentSession?.id && prev.currentSession.id.startsWith('temp_')) {
+        origin.current.id = session.id
+      }
+    }
+    const previous = prev.currentSession
+    const entry = origin.current
+    if (!previous || entry?.id !== previous.id || state.completionSequence === prev.completionSequence) return
+    if (previous.type === SessionType.WORK && entry.subject !== undefined) {
+      useTimerScene.setState(data => ({ subjects: data.subjects.map((subject, index) => index === entry.subject
+        ? { ...subject, sessions: subject.sessions + 1, minutes: subject.minutes + previous.duration }
+        : subject) }))
+    }
+  }), [studyScene, themed])
   const {
     sessionType,
     notificationEnabled,
@@ -288,6 +323,12 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   const [isPaywallOpen, setIsPaywallOpen] = useState(false)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [isGuestSignupOpen, setIsGuestSignupOpen] = useState(false)
+  const statsPosition = useFocusPreferencesStore(timerStatsPosition)
+  const [statsDraft, setStatsDraft] = useState<TimerStatsPosition | null>(null)
+  const showStats = isHomePage && !themed && !dailyFlow && !hideMainTimer && !!target
+  const statsTarget = showStats && statsPosition === 'corner' ? target?.closest('.workspace-page') : null
+  const timerStats = showStats && statsPosition !== 'hidden' && <TimerStats key={user?.id ?? 'guest'}
+    inline={statsPosition === 'timer'} paused={isSettingsOpen || isGuestSignupOpen || isAuthModalOpen || isPaywallOpen} />
 
   const openPaywallOrRegister = () => {
     if (!isAuthenticated || user?.isAnonymous) {
@@ -450,16 +491,23 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   }, [isAutoStartEnabled, isTimeTrackerMode, notificationEnabled, soundEnabled, soundVolume])
 
   useEffect(() => {
-    if (initialSettings) {
-      // Landing presets apply once. Never replace an active/paused session or
-      // reapply a preset after the visitor changes settings or finishes a cycle.
-      if (!appliedInitialSettings.current) {
-        appliedInitialSettings.current = true
-        if (!useTimerStore.getState().currentSession) initializeWithSettings(initialSettings)
+    if (useTimerStore.getState().currentSession) return
+    const preset = studyScene ? studySettings(studyScene) : initialSettings
+    const key = studyScene ?? (presentation === 'aesthetic' ? 'aesthetic' : initialSettings ? idleTitle : '')
+    if (preset) {
+      if (appliedInitialSettings.current !== key) {
+        appliedInitialSettings.current = key
+        initializeWithSettings(preset)
+        previewSessionType(isTimeTrackerMode ? SessionType.TIME_TRACKING : sessionType)
       }
       return
     }
-    if (currentSession) return
+    const leavingPreset = Boolean(appliedInitialSettings.current)
+    appliedInitialSettings.current = ''
+    if (leavingPreset && !user?.settings) {
+      initializeWithSettings({ workDuration: 25, shortBreak: 5, longBreak: 15, longBreakAfter: 4 })
+      previewSessionType(isTimeTrackerMode ? SessionType.TIME_TRACKING : sessionType)
+    }
     if (!user?.settings) {
       try {
         const stored = localStorage.getItem(TIMER_SETTINGS_STORAGE_KEY)
@@ -482,7 +530,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     })
     previewSessionType(isTimeTrackerMode ? SessionType.TIME_TRACKING : sessionType)
 
-  }, [user?.settings, currentSession, initializeWithSettings, initialSettings, previewSessionType, isTimeTrackerMode, sessionType])
+  }, [studyScene, presentation, idleTitle, user?.settings, currentSession, initializeWithSettings, initialSettings, previewSessionType, isTimeTrackerMode, sessionType])
 
   useEffect(() => {
     if (user?.settings) {
@@ -518,6 +566,13 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   }, [t])
 
   const timeTrackerDurationSeconds = TIME_TRACKER_DURATION_MINUTES * 60
+  useEffect(() => {
+    if (studyScene && !currentSession && !isProMember && (isTimeTrackerMode || sessionType === SessionType.TIME_TRACKING)) {
+      setIsTimeTrackerMode(false)
+      setSessionType(SessionType.WORK)
+      previewSessionType(SessionType.WORK)
+    }
+  }, [studyScene, currentSession, isProMember, isTimeTrackerMode, sessionType, setIsTimeTrackerMode, setSessionType, previewSessionType])
   const activeSessionType = currentSession?.type ?? (isTimeTrackerMode ? SessionType.TIME_TRACKING : sessionType)
   const isTimeTrackingSession = activeSessionType === SessionType.TIME_TRACKING
   const timerDisplaySeconds = isTimeTrackingSession
@@ -557,11 +612,13 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     const flowTitle = dailyFlow ? flow.tasks.find(task => task.id === flow.queue[0])?.title : undefined
     const requestId = ++startRequestIdRef.current
     const duration = getSessionDuration(type)
+    // A task can change during the delay between a break and auto-start.
+    const taskTitle = dailyFlow ? flowTitle : useTimerStore.getState().selectedTask?.title
     const taskName =
       type === SessionType.TIME_TRACKING
-        ? flowTitle || selectedTask?.title || t.timer.timeTracking
+        ? taskTitle || t.timer.timeTracking
         : type === SessionType.WORK
-          ? flowTitle || selectedTask?.title || t.timer.workSession
+          ? taskTitle || t.timer.workSession
           : getSessionTypeLabel(type)
 
     const userId = user?.id || getOrCreateAnonymousId()
@@ -672,7 +729,6 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     getSessionDuration,
     getSessionTypeLabel,
     mutateSessions,
-    selectedTask?.title,
     cancelSession,
     playSound,
     startSession,
@@ -689,6 +745,8 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   }
 
   const openSettings = () => {
+    if (themed) document.dispatchEvent(new Event('pomo:leave-stage'))
+    setStatsDraft(null)
     setSettingsSaveError('')
     setSettingsForm({
       workDuration,
@@ -714,6 +772,12 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     setSettingsSaveError('')
     try {
       await saveTimerDurations(normalized, { soundEnabled, soundVolume, notificationsEnabled: notificationEnabled })
+      if (statsDraft) {
+        const prefs = useFocusPreferencesStore.getState()
+        if (prefs.syncStatus === 'saving' || prefs.syncStatus === 'loading') throw new Error('BUSY')
+        await prefs.update(timerStatsPatch(statsDraft))
+        if (useFocusPreferencesStore.getState().syncStatus === 'error') throw new Error('SAVE_FAILED')
+      }
     } catch {
       setSettingsSaveError(t.settingsModal.saveFailed)
       return
@@ -815,10 +879,10 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
       const duration = getSessionDuration(startType)
       const flow = useDailyFlowStore.getState().data
       const flowTitle = dailyFlow ? flow.tasks.find(task => task.id === flow.queue[0])?.title : undefined
-      const taskName =
-        startType === SessionType.TIME_TRACKING
-          ? flowTitle || (dailyFlow ? undefined : (focusTask ?? selectedTask)?.title) || t.timer.timeTracking
-          : flowTitle || (dailyFlow ? undefined : (focusTask ?? selectedTask)?.title) || getSessionTypeLabel(startType)
+      const taskTitle = dailyFlow ? flowTitle : useTimerStore.getState().selectedTask?.title
+      const taskName = startType === SessionType.WORK || startType === SessionType.TIME_TRACKING
+        ? taskTitle || getSessionTypeLabel(startType)
+        : getSessionTypeLabel(startType)
 
       // Get user ID or anonymous ID
       const userId = user?.id || getOrCreateAnonymousId()
@@ -1224,9 +1288,11 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
 
     const completedType = currentSession.type
     const sessionSnapshot = currentSession
-    
+    const sceneSession = origin.current?.id === sessionSnapshot.id ? origin.current.themed : themed
+    let saved = false
+
     try {
-      await sessionService.complete(sessionSnapshot.id)
+      saved = Boolean(await sessionService.complete(sessionSnapshot.id))
       if (completedType === SessionType.WORK || completedType === SessionType.TIME_TRACKING) {
         usePetStore.getState().reward(sessionSnapshot.id, sessionSnapshot.duration)
       }
@@ -1267,8 +1333,9 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
       completedType === SessionType.WORK &&
       !auth.isLoading &&
       (!auth.isAuthenticated || auth.user?.isAnonymous) &&
-      recordGuestFocusCompletion(sessionSnapshot.id)
+      saved && recordGuestFocusCompletion(sessionSnapshot.id, sceneSession)
     ) {
+      setGuestMinutes(sceneSession ? sessionSnapshot.duration : undefined)
       setIsGuestSignupOpen(true)
     }
 
@@ -1328,6 +1395,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     initiateSession,
     isAutoStartEnabled,
     onSessionComplete,
+    themed,
     playSound,
     previewSessionType,
     scheduleAutoStart,
@@ -1440,6 +1508,8 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     />
       <SettingsModal
         isOpen={isSettingsOpen}
+        statsPosition={showStats ? statsDraft ?? statsPosition : undefined}
+        onStatsPositionChange={setStatsDraft}
         settings={settingsForm}
         saveError={settingsSaveError}
         onChange={handleSettingsChange}
@@ -1472,9 +1542,11 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
 
       {isPaywallOpen && <PaywallModal onClose={() => setIsPaywallOpen(false)} />}
       <GuestSignupModal
+        minutes={guestMinutes}
         open={isGuestSignupOpen && (!isAuthenticated || Boolean(user?.isAnonymous)) && !isAuthModalOpen}
         onClose={() => setIsGuestSignupOpen(false)}
         onSignUp={() => {
+          document.dispatchEvent(new Event('pomo:leave-stage'))
           setIsGuestSignupOpen(false)
           setIsAuthModalOpen(true)
         }}
@@ -1487,8 +1559,24 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
   const settingsButton = <button type="button" onClick={openSettings} className="pixel-timer-settings" aria-label={t.settingsModal.title} title={t.settingsModal.title}><Settings size={18} aria-hidden="true" /></button>
 
   return <>
-    {target ? createPortal(
-    <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
+    {target ? createPortal(studyScene ? (
+      <StudyClock key={studyScene} backdrop={sceneBackdrop} variant={studyScene} actions={timerActions} seconds={timerDisplaySeconds}
+        hasSubject={origin.current?.id === currentSession?.id && origin.current?.subject !== undefined}
+        progress={progress} type={activeSessionType} home={isHomePage}
+        changeMode={handleSessionTypeChange}
+        toggleTracker={() => {
+          if (useTimerStore.getState().currentSession || isStarting || isStopping || (!isTimeTrackingSession && !isProMember)) return
+          setIsTimeTrackerMode(!isTimeTrackingSession)
+          handleSessionTypeChange(isTimeTrackingSession ? SessionType.WORK : SessionType.TIME_TRACKING)
+        }}
+        apply={(focus, rest) => {
+          if (useTimerStore.getState().currentSession) return
+          clearAutoStart()
+          useTimerScene.setState(state => ({ durations: { ...state.durations, [studyScene]: { focus, rest } } }))
+          initializeWithSettings(studySettings(studyScene))
+          previewSessionType(activeSessionType)
+        }} />
+    ) : <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
       style={hideMainTimer ? { display: 'none' } : undefined}>
       {!hideMainTimer && <TimerAnnouncementPresence />}
       {showRoomSwitch && !hideRoomSwitch && (currentRoomId || lastRoomId) && (
@@ -1554,6 +1642,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
           </div>}
         </div>
 
+        {statsPosition === 'timer' && timerStats}
         {dailyFlow && restoreError && <div className="flow-error" role="alert">
           <p>{dailyFlowCopy[language].timerSyncError}</p>
           <button type="button" className="btn btn-secondary" onClick={() => { void mutateSessions().catch(() => {}) }}>{dailyFlowCopy[language].retryTimer}</button>
@@ -1581,6 +1670,7 @@ export function PomodoroTimerRuntime({ target, returnHref, onSessionComplete, id
     </div>,
     target
     ) : null}
+    {statsTarget && createPortal(timerStats, statsTarget)}
     {currentSession && (!target || hideMainTimer) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer progress={styleProgress} actions={timerActions} formattedTime={displayedTime}
       sessionLabel={sessionLabel} href={returnHref} />}
     {overlays}

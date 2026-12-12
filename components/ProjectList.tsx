@@ -14,8 +14,15 @@ import { useTimerActionsStore } from '@/store/useTimerActionsStore'
 import { useI18n } from '@/components/I18nProvider'
 import { TaskOption } from '@/types/task'
 import { compareTaskActivity } from '@/lib/taskActivity'
+import { isTaskSelectionLocked } from '@/lib/taskSelection'
 
-export default function ProjectList({ isVisible = true, showSelectionButtons = true, allowProjectCreation = true, layout = 'list' }: { isVisible?: boolean; showSelectionButtons?: boolean; allowProjectCreation?: boolean; layout?: 'list' | 'table' }) {
+export default function ProjectList({ isVisible = true, showSelectionButtons = true, allowProjectCreation = true, layout = 'list', onPick }: {
+  isVisible?: boolean
+  showSelectionButtons?: boolean
+  allowProjectCreation?: boolean
+  layout?: 'list' | 'table'
+  onPick?: (option: TaskOption) => void
+}) {
   const { language } = useI18n()
   const es = language === 'es'
   const text = (en: string, spanish: string) => es ? spanish : en
@@ -38,11 +45,14 @@ export default function ProjectList({ isVisible = true, showSelectionButtons = t
   const options = useTimerStore(state => state.taskOptions)
   const selected = useTimerStore(state => state.selectedTask)
   const session = useTimerStore(state => state.currentSession)
+  const showSessionTask = onPick && isTaskSelectionLocked(session)
+  const selectedId = showSessionTask ? session?.taskRecordId ?? session?.workProjectId : selected?.id
+  const parentId = showSessionTask ? session?.workProjectId : selected?.parentId
   const [name, setName] = useState('')
   const [color, setColor] = useState<string | null>(null)
   const [renameColor, setRenameColor] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [expanded, setExpanded] = useState<string[]>([])
+  const [expanded, setExpanded] = useState<string[]>(() => onPick && parentId ? [parentId] : [])
   const listRef = useRef<HTMLElement>(null)
   const projectButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const [deleteTarget, setDeleteTarget] = useState<TaskOption | null>(null)
@@ -119,11 +129,35 @@ export default function ProjectList({ isVisible = true, showSelectionButtons = t
     setDeleteStatus(`${text('Project renamed', 'Proyecto renombrado')}: ${title}`)
   }
 
+  function selectionButton(project: TaskOption, todo?: TaskOption) {
+    if (!showSelectionButtons) return null
+    const item = todo ?? project
+    if (onPick) {
+      if (project.completed || item.completed) return null
+      const chosen = selectedId === item.id
+      const label = chosen ? text('Selected', 'En uso') : text('Select', 'Elegir')
+      return <button type="button" className="focus-project-icon focus-timer-task" disabled={saving || loading || loadError}
+        aria-pressed={chosen} aria-label={`${label}: ${item.title}`} onClick={() => onPick(item)}>
+        {chosen && <Check size={14} aria-hidden="true" />}{label}
+      </button>
+    }
+    const label = todo ? text('Start timer for task', 'Iniciar temporizador para tarea') : text('Start timer for project', 'Iniciar temporizador para proyecto')
+    const hint = todo ? text('Select this task and start the timer', 'Seleccionar esta tarea e iniciar el temporizador')
+      : text('Select this project and start the timer', 'Seleccionar este proyecto e iniciar el temporizador')
+    return <button type="button" className="focus-project-icon focus-timer-task"
+      data-beep-tour={todo ? 'task-play' : undefined} data-task-id={todo?.id} data-project-id={todo?.parentId}
+      data-active={todo ? session?.taskRecordId === todo.id : session?.workProjectId === project.id && !session?.taskRecordId}
+      disabled={Boolean(session) || timerBusy || !startTask || saving || item.completed || project.completed}
+      aria-label={`${label}: ${item.title}`}
+      title={session ? text('Stop the current session before starting another task.', 'Detén la sesión actual antes de iniciar otra tarea.') : hint}
+      onClick={() => { if (startTask) void startTask(item) }}><Play size={16} aria-hidden="true" /></button>
+  }
+
   function renderTasks(project: TaskOption, todos: TaskOption[], open: boolean) {
     return (
       <div id={`project-todos-${project.id}`} hidden={!open} className="focus-project-todos">
         <ul>
-          {todos.map(todo => <li ref={node => { taskRowRefs.current[todo.id] = node }} key={todo.id} data-selected={selected?.id === todo.id}>
+          {todos.map(todo => <li ref={node => { taskRowRefs.current[todo.id] = node }} key={todo.id} data-selected={selectedId === todo.id}>
             {editingTask?.id === todo.id ? <form noValidate className="focus-task-rename" onSubmit={event => { event.preventDefault(); void renameTask() }} onKeyDown={event => {
               if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!saving) finishTaskRename(todo.id) }
               if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
@@ -139,7 +173,7 @@ export default function ProjectList({ isVisible = true, showSelectionButtons = t
               </span>
               <span>{todo.title}</span>
             </label>}
-            {showSelectionButtons && <button type="button" className="focus-project-icon focus-timer-task" data-beep-tour="task-play" data-task-id={todo.id} data-project-id={project.id} data-active={session?.taskRecordId === todo.id} disabled={Boolean(session) || timerBusy || !startTask || saving || todo.completed || project.completed} aria-label={`${text('Start timer for task', 'Iniciar temporizador para tarea')}: ${todo.title}`} title={session ? text('Stop the current session before starting another task.', 'Detén la sesión actual antes de iniciar otra tarea.') : text('Select this task and start the timer', 'Seleccionar esta tarea e iniciar el temporizador')} onClick={() => { if (startTask) void startTask(todo) }}><Play size={16} aria-hidden="true" /></button>}
+            {(!onPick || editingTask?.id !== todo.id) && selectionButton(project, todo)}
             {editingTask?.id !== todo.id && <ProjectActions kind="task" title={todo.title} disabled={saving || Boolean(editingTask)} onRename={() => { setEditingTask(todo); setTaskTitle(todo.title); setTaskRenameError(false); setDeleteStatus('') }} onDelete={() => { setDeleteTarget(todo); setDeleteError(false); setDeleteStatus('') }} />}
           </li>)}
         </ul>
@@ -206,7 +240,7 @@ export default function ProjectList({ isVisible = true, showSelectionButtons = t
       {projects.map(project => {
         const open = expanded.includes(project.id)
         const todos = options.filter(item => item.parentId === project.id).sort(compareTaskActivity)
-        return <li key={project.id} className="focus-project" data-selected={selected?.id === project.id}>
+        return <li key={project.id} className="focus-project" data-selected={selectedId === project.id}>
           <div className="focus-project-heading">
             <button ref={node => { projectButtonRefs.current[project.id] = node }} type="button" className="focus-project-disclosure" aria-expanded={open} aria-controls={`project-todos-${project.id}`} onClick={() => setExpanded(previous => open ? previous.filter(id => id !== project.id) : [...previous, project.id])}>
               <ChevronDown size={16} className={open ? '' : '-rotate-90'} aria-hidden="true" />
@@ -218,7 +252,7 @@ export default function ProjectList({ isVisible = true, showSelectionButtons = t
               </small>
               <small>{new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format((project.focusMinutes ?? 0) / 60)} h</small>
             </button>
-            {showSelectionButtons && <button type="button" className="focus-project-icon focus-timer-task" data-active={session?.workProjectId === project.id && !session?.taskRecordId} disabled={Boolean(session) || timerBusy || !startTask || saving || project.completed} aria-label={`${text('Start timer for project', 'Iniciar temporizador para proyecto')}: ${project.title}`} title={session ? text('Stop the current session before starting another task.', 'Detén la sesión actual antes de iniciar otra tarea.') : text('Select this project and start the timer', 'Seleccionar este proyecto e iniciar el temporizador')} onClick={() => { if (startTask) void startTask(project) }}><Play size={16} aria-hidden="true" /></button>}
+            {selectionButton(project)}
           </div>
           {renderTasks(project, todos, open)}
         </li>

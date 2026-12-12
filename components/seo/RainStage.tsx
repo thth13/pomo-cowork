@@ -2,20 +2,49 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, Droplets, Headphones, Pause, Volume2 } from 'lucide-react'
+import { useTimerScene } from '@/store/useTimerScene'
 import FocusStage from './FocusStage'
 import Rainfall from './Rainfall'
 
+// A scene can move between portal targets during client-side navigation.
+let player: HTMLAudioElement | undefined
+let release: number | undefined
+
 function RainAudio() {
-  const audio = useRef<HTMLAudioElement>(null)
+  const audio = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
   const [pending, setPending] = useState(false)
-  const [volume, setVolume] = useState(30)
+  const volume = useTimerScene(state => state.rain.volume)
   const [error, setError] = useState('')
   const request = useRef(0)
 
   useEffect(() => {
-    const element = audio.current
-    return () => { request.current += 1; element?.pause() }
+    window.clearTimeout(release)
+    if (!player) {
+      player = new Audio()
+      player.loop = true
+      player.preload = 'none'
+      player.src = '/audio/ambient/rain.mp3'
+    }
+    const element = player
+    audio.current = element
+    const sync = () => setPlaying(!element.paused)
+    const failed = () => { setPlaying(false); setError('Rain could not load. Check your connection and try again.') }
+    sync()
+    element.addEventListener('play', sync)
+    element.addEventListener('pause', sync)
+    element.addEventListener('error', failed)
+    return () => {
+      request.current += 1
+      audio.current = null
+      element.removeEventListener('play', sync)
+      element.removeEventListener('pause', sync)
+      element.removeEventListener('error', failed)
+      release = window.setTimeout(() => {
+        element.pause()
+        player = undefined
+      }, 500)
+    }
   }, [])
 
   const toggle = async () => {
@@ -36,10 +65,9 @@ function RainAudio() {
   }
 
   return <div className="rain-audio">
-    <audio ref={audio} src="/audio/ambient/rain.mp3" loop preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setError('Rain could not load. Check your connection and try again.') }} />
     <button type="button" onClick={toggle} disabled={pending} aria-pressed={playing}>
       {playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Headphones size={18} aria-hidden="true" />}
-      {pending ? 'Loading rain…' : playing ? 'Pause rain' : 'Play rain'}
+      <span>{pending ? 'Loading rain…' : playing ? 'Pause rain' : 'Play rain'}</span>
     </button>
     <label>
       <Volume2 size={16} aria-hidden="true" />
@@ -47,7 +75,7 @@ function RainAudio() {
         style={{ '--volume': `${volume}%` } as CSSProperties}
         onChange={event => {
           const value = Number(event.target.value)
-          setVolume(value)
+          useTimerScene.setState(state => ({ rain: { ...state.rain, volume: value } }))
           if (audio.current) audio.current.volume = value / 100
         }} />
     </label>
@@ -55,24 +83,27 @@ function RainAudio() {
   </div>
 }
 
-export default function RainStage({ children }: { children: ReactNode }) {
+export default function RainStage({ children, home, backdrop }: { backdrop?: ReactNode; children: ReactNode; home: boolean }) {
   const [motion, setMotion] = useState(false)
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const syncMotion = () => setMotion(!reduced.matches)
+    const syncMotion = () => setMotion(useTimerScene.getState().rain.motion ?? !reduced.matches)
     syncMotion()
     reduced.addEventListener('change', syncMotion)
     return () => reduced.removeEventListener('change', syncMotion)
   }, [])
 
-  return <FocusStage presentation="study" backdrop={motion && <Rainfall />} toolbarControls={<>
+  return <FocusStage presentation="study" backdrop={<>{backdrop}{motion && <Rainfall />}</>} toolbarControls={<>
     <RainAudio />
-    <a className="rain-guide-link" href="#study-guide" aria-label="Study guide">
+    {!home && <a className="rain-guide-link" href="#study-guide" aria-label="Study guide">
       <span>Study guide</span><ChevronDown size={17} aria-hidden="true" />
-    </a>
+    </a>}
     <button type="button" className="rain-motion" aria-label="Rain motion" role="switch" aria-checked={motion}
-      title={motion ? 'Turn off rain animation' : 'Turn on rain animation'} onClick={() => setMotion(value => !value)}>
+      title={motion ? 'Turn off rain animation' : 'Turn on rain animation'} onClick={() => {
+        useTimerScene.setState(state => ({ rain: { ...state.rain, motion: !motion } }))
+        setMotion(!motion)
+      }}>
       <Droplets size={18} aria-hidden="true" />
       <span>Rain motion</span>
       <i aria-hidden="true" />

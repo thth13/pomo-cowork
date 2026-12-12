@@ -5,14 +5,16 @@ import { Check, MessageCircle, Send, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { feedbackCopy } from '@/lib/i18n/feedback'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 
 const SEEN_KEY = 'feedback_widget_seen'
 const PROMPT_ANIM_MS = 300
 
 export default function FeedbackWidget() {
   const { user, isAuthenticated, isLoading } = useAuthStore()
+  const scene = useHomeTimerScene()
 
-  if (isLoading || !isAuthenticated || !user || user.isAnonymous) return null
+  if (scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
 
   return <FeedbackWidgetContent />
 }

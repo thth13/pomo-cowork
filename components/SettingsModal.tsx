@@ -8,6 +8,8 @@ import { useWorkspaceModeStore } from '@/store/useWorkspaceModeStore'
 import { memo, useId, useRef, useState } from 'react'
 import { useI18n } from '@/components/I18nProvider'
 import CommunityDialog from '@/components/CommunityDialog'
+import TimerStatsPositionPicker from './TimerStatsPositionPicker'
+import type { TimerStatsPosition } from '@/lib/focusPreferences'
 
 interface TimerSettingsForm {
   workDuration: number
@@ -17,6 +19,8 @@ interface TimerSettingsForm {
 }
 
 interface SettingsModalProps {
+  statsPosition?: TimerStatsPosition
+  onStatsPositionChange: (position: TimerStatsPosition) => void
   saveError?: string
   isOpen: boolean
   settings: TimerSettingsForm
@@ -33,6 +37,8 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal = memo(function SettingsModal({
+  statsPosition,
+  onStatsPositionChange,
   saveError,
   isOpen,
   settings,
@@ -138,6 +144,7 @@ export const SettingsModal = memo(function SettingsModal({
               </section>
             </>
           )}
+          {statsPosition && <TimerStatsPositionPicker value={statsPosition} onChange={onStatsPositionChange} disabled={isSaving} />}
           <section className="timer-settings-option timer-settings-daily-flow" aria-labelledby={dailyFlowLabelId}>
             <div className="timer-settings-option-copy">
               <div className="timer-settings-option-heading">

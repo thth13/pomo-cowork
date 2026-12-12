@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Check, ChevronDown, Coffee, Droplet, Pause, PenLine, Play, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { useLocalStudyTimer } from '@/hooks/useLocalStudyTimer'
+import type { TimerActionsProps } from '../TimerControls'
+import { useTimerStore } from '@/store/useTimerStore'
+import { useTimerScene } from '@/store/useTimerScene'
+import { SessionType } from '@/types'
+import type { StudyScene } from '@/lib/timerScenes'
+import SceneTools from '../SceneTools'
 import { localTimerConfig, type LocalTimerVariant } from '@/lib/localTimerConfig'
 import FocusStage from './FocusStage'
+import StudySubjects from './StudySubjects'
 import RainStage from './RainStage'
 import styles from './LocalStudyTimer.module.css'
 
@@ -28,7 +35,7 @@ function Scene({ variant }: { variant: Exclude<LocalTimerVariant, 'pastel' | 'ra
 }
 
 const validMinutes = (value: string) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 180
-const localNote = <p className={styles.localNote}>Only on this page · No saved sessions · Reloading or leaving resets this timer</p>
+const stopwatchNote = <p className={styles.localNote}>Only on this page · No saved sessions · Reloading or leaving resets this timer</p>
 
 type DurationProps = {
   presets: number[]
@@ -46,11 +53,14 @@ function DurationFields({ presets, focus, rest, locked, setDuration }: DurationP
       <label>Study minutes<input type="number" inputMode="numeric" min="1" max="180" step="1" value={focus} disabled={locked} aria-invalid={!validMinutes(focus)} aria-describedby="local-duration-help" onChange={event => setDuration(event.target.value, 'focus')} /></label>
       <label>Break minutes<input type="number" inputMode="numeric" min="1" max="180" step="1" value={rest} disabled={locked} aria-invalid={!validMinutes(rest)} aria-describedby="local-duration-help" onChange={event => setDuration(event.target.value, 'break')} /></label>
     </div>
-    <p id="local-duration-help" className={styles.help}>{!valid ? 'Enter whole minutes from 1 to 180 for both intervals.' : locked ? 'Reset the current interval to change its length.' : 'Choose your rhythm. Each interval starts with a click.'}</p>
+    <p id="local-duration-help" className={styles.help}>{!valid ? 'Enter whole minutes from 1 to 180 for both intervals.' : locked ? 'Reset the current interval to change its length.' : 'Choose your study and break lengths.'}</p>
   </div>
 }
 
-function TimerSettings({ scene, presets, focus, rest, locked, setDuration }: DurationProps & { scene: 'sunset' | 'rain' }) {
+function TimerSettings({ scene, presets, focus, rest, locked, apply }: Omit<DurationProps, 'setDuration'> & {
+  scene: 'sunset' | 'rain'
+  apply: (focus: string, rest: string) => void
+}) {
   const { name, caption } = localTimerConfig[scene === 'sunset' ? 'pastel' : 'rain']
   const dialog = useRef<HTMLDialogElement>(null)
   const [study, setStudy] = useState(focus)
@@ -69,8 +79,7 @@ function TimerSettings({ scene, presets, focus, rest, locked, setDuration }: Dur
       <form method="dialog" onSubmit={event => {
         if (!valid) { event.preventDefault(); return }
         if (locked) return
-        setDuration(study, 'focus')
-        setDuration(pause, 'break')
+        apply(study, pause)
       }}>
         <div className={`${scene}-settings-heading`}>
           <div>
@@ -82,83 +91,122 @@ function TimerSettings({ scene, presets, focus, rest, locked, setDuration }: Dur
         <DurationFields presets={presets} focus={study} rest={pause} locked={locked}
           setDuration={(value, kind) => kind === 'focus' ? setStudy(value) : setPause(value)} />
         <button type="submit" className={styles.primary} disabled={!valid}>{locked ? 'Done' : 'Apply'}</button>
-        {localNote}
+        <p className={styles.localNote}>Sessions count toward workspace history. Study notes stay in this tab.</p>
         <p className={`${scene}-caption`}>{caption}</p>
       </form>
     </dialog>
   </>
 }
 
-export default function LocalStudyTimer({ variant }: { variant: LocalTimerVariant }) {
-  const config = localTimerConfig[variant]
-  const countUp = variant === 'stopwatch'
-  const [phase, setPhase] = useState<'focus' | 'break'>('focus')
-  const [focus, setFocus] = useState(String(config.focus))
-  const [rest, setRest] = useState(String(config.rest))
-  const [intention, setIntention] = useState('')
+
+function clockTime(seconds: number) {
+  const hours = Math.floor(seconds / 3600)
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60]
+  if (hours) parts.unshift(hours)
+  return parts.map(value => String(value).padStart(2, '0')).join(':')
+}
+
+export default function LocalStudyTimer() {
+  const config = localTimerConfig.stopwatch
+  const timer = useLocalStudyTimer(0, true)
   const [rounds, setRounds] = useState(0)
-  const valid = validMinutes(focus) && validMinutes(rest)
-  const duration = Number(phase === 'focus' ? focus : rest) * 60
-  const timer = useLocalStudyTimer(countUp ? 0 : config.focus * 60, countUp)
   const running = timer.status === 'running'
+  const paused = timer.status === 'paused'
   const finished = timer.status === 'finished'
-  const locked = timer.status !== 'idle'
-  const counted = useRef(false)
+  const reset = () => timer.reset(0)
 
+  return <section id="focus-timer" className={`${styles.timer} ${styles.stopwatch}`} aria-labelledby="local-timer-heading" tabIndex={-1}>
+    <Scene variant="stopwatch" />
+    <aside className={styles.desk}>
+      <p className={styles.eyebrow}>{config.name}</p>
+      <h2 id="local-timer-heading">{config.caption}</h2>
+      <label className={styles.intention}>{config.prompt}<input maxLength={120} placeholder={config.placeholder} /></label>
+      <p className={styles.tip}>{config.tip}</p>
+      <p className={styles.rounds}><Check size={15} />{rounds} study {rounds === 1 ? 'session' : 'sessions'} completed here</p>
+    </aside>
+    <div className={styles.instrument}>
+      <p className={styles.phase}>Study stopwatch</p>
+      <div className={`${styles.digits} ${timer.seconds >= 3600 ? styles.longDigits : ''}`} role="timer" aria-label="Elapsed study time">{clockTime(timer.seconds)}</div>
+      <p className={styles.status} role="status">{finished ? 'Study session finished. Take a moment to reflect.' : paused ? 'Paused.' : 'Your time, at your pace.'}</p>
+      <div className={styles.actions}>
+        <button type="button" className={styles.primary} onClick={finished ? reset : running ? timer.pause : timer.start}>
+          {running ? <Pause size={17} /> : <Play size={17} />}
+          {finished ? 'New session' : running ? 'Pause' : paused ? 'Resume' : 'Start studying'}
+        </button>
+        <button type="button" onClick={reset} disabled={timer.status === 'idle'}>Reset</button>
+        {(running || paused) && <button type="button" onClick={() => { timer.finish(); setRounds(value => value + 1) }}>Finish</button>}
+      </div>
+      {stopwatchNote}
+      <noscript>Enable JavaScript to use the timer controls.</noscript>
+    </div>
+  </section>
+}
+
+interface StudyClockProps {
+  backdrop?: React.ReactNode
+  variant: StudyScene
+  actions: TimerActionsProps
+  seconds: number
+  progress: number
+  type: SessionType
+  changeMode: (type: SessionType) => void
+  apply: (focus: number, rest: number) => void
+  toggleTracker: () => void
+  home: boolean
+  hasSubject: boolean
+}
+
+export function StudyClock({ backdrop, variant, actions, seconds, progress: percent, type, changeMode, apply, toggleTracker, home, hasSubject }: StudyClockProps) {
+  const config = localTimerConfig[variant]
+  const notes = useTimerScene(state => state.notes)
+  const { currentSession, isRunning, isPaused, isStarting, isStopping, isPausing, isResuming } = actions
+  const { workDuration, shortBreak, completedSessions: rounds } = useTimerStore()
+  const tracking = type === SessionType.TIME_TRACKING
+  const phase = type === SessionType.WORK || tracking ? 'focus' : 'break'
+  const busy = isStarting || isStopping || isPausing || isResuming
+  const locked = Boolean(currentSession) || busy
+  const intention = notes[variant] ?? ''
+  const setIntention = (goal: string) => useTimerScene.setState({ notes: { ...notes, [variant]: goal } })
+  const [focus, setFocus] = useState(String(workDuration))
+  const [rest, setRest] = useState(String(shortBreak))
   useEffect(() => {
-    if (finished && phase === 'focus' && !counted.current) {
-      counted.current = true
-      setRounds(value => value + 1)
-    }
-  }, [finished, phase])
-
-  const reset = () => {
-    counted.current = false
-    timer.reset(countUp ? 0 : validMinutes(phase === 'focus' ? focus : rest) ? duration : (phase === 'focus' ? config.focus : config.rest) * 60)
-  }
-  const nextPhase = () => {
-    const next = phase === 'focus' ? 'break' : 'focus'
-    setPhase(next)
-    counted.current = false
-    timer.reset(Number(next === 'focus' ? focus : rest) * 60)
-  }
+    setFocus(String(workDuration))
+    setRest(String(shortBreak))
+  }, [workDuration, shortBreak])
+  const valid = validMinutes(focus) && validMinutes(rest)
+  const settings = { presets: config.presets, focus, rest, locked }
   const setDuration = (value: string, kind: 'focus' | 'break') => {
     if (kind === 'focus') setFocus(value)
     else setRest(value)
-    if (kind === phase && validMinutes(value)) timer.reset(Number(value) * 60)
+    const nextFocus = kind === 'focus' ? value : focus
+    const nextRest = kind === 'break' ? value : rest
+    if (validMinutes(nextFocus) && validMinutes(nextRest)) apply(Number(nextFocus), Number(nextRest))
   }
-  const hours = Math.floor(timer.seconds / 3600)
-  const minutes = Math.floor(timer.seconds / 60) % 60
-  const display = `${hours ? `${String(hours).padStart(2, '0')}:` : ''}${String(minutes).padStart(2, '0')}:${String(timer.seconds % 60).padStart(2, '0')}`
-  const status = finished ? (countUp ? 'Study session finished. Take a moment to reflect.' : phase === 'focus' ? 'Study complete. Your break is ready when you are.' : 'Break complete. Ready for another chapter?') : running ? (phase === 'focus' ? 'One thing at a time.' : 'Step away. Take a breath.') : timer.status === 'paused' ? 'Paused. Come back when you are ready.' : 'Your time, at your pace.'
-
-  const settings = { presets: config.presets, focus, rest, locked, setDuration }
+  const status = tracking ? 'Time tracker' : isPaused ? 'Paused.' : phase === 'break' ? 'Time for a break.' : isRunning ? 'One thing at a time.' : 'Your time, at your pace.'
   const goal = <input value={intention} maxLength={120} placeholder={config.placeholder} onChange={event => setIntention(event.target.value)} />
-  const completed = <p className={styles.rounds}><Check size={15} aria-hidden="true" />{rounds} {rounds === 1 ? 'study session' : 'study sessions'} completed here</p>
-  const digits = <div className={`${styles.digits}${hours ? ` ${styles.longDigits}` : ''}`} role="timer" aria-live="off" aria-label={countUp ? 'Elapsed study time' : 'Time remaining'}>{display}</div>
-  const progress = !countUp && <progress className={styles.progress} aria-label="Interval progress" max={valid && duration > 0 ? duration : 1} value={valid ? Math.max(0, duration - timer.seconds) : 0} />
-  const primary = finished
-    ? <button type="button" className={styles.primary} onClick={countUp ? reset : nextPhase}>
-      {countUp ? 'New session' : phase === 'focus' ? 'Prepare break' : 'Prepare study'}
+  const completed = <p className={styles.rounds}><Check size={15} aria-hidden="true" />{rounds} focus {rounds === 1 ? 'session' : 'sessions'} completed</p>
+  const digits = <div className={`${styles.digits} ${seconds >= 3600 ? styles.longDigits : ''}`} role="timer" aria-label={tracking ? 'Elapsed time' : 'Time remaining'}>{clockTime(seconds)}</div>
+  const progress = !tracking && <progress className={styles.progress} aria-label="Interval progress" max={100} value={percent} />
+  const primary = <button type="button" className={styles.primary}
+    disabled={busy || (!currentSession && !valid) || Boolean(currentSession && !isPaused && (!isRunning || currentSession.id.startsWith('temp_')))}
+    onClick={currentSession ? isPaused ? actions.onResume : actions.onPause : actions.onStart}>
+    {isRunning ? <Pause size={17} /> : <Play size={17} />}
+    {isRunning ? 'Pause' : isPaused ? 'Resume' : tracking ? 'Start tracking' : phase === 'break' ? 'Start break' : 'Start studying'}
+  </button>
+  const reset = actions.onStop
+  const modeSwitch = tracking ? <button type="button" disabled={locked} onClick={toggleTracker}>Pomodoro</button> : <>
+    <button type="button" aria-pressed={phase === 'focus'} disabled={locked} onClick={() => changeMode(SessionType.WORK)}>
+      <BookOpen size={17} aria-hidden="true" />Study
     </button>
-    : <button type="button" className={styles.primary} disabled={!countUp && !valid} onClick={running ? timer.pause : timer.start}>
-      {running ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-      {running ? 'Pause' : timer.status === 'paused' ? 'Resume' : phase === 'break' ? 'Start break' : 'Start studying'}
+    <button type="button" aria-pressed={phase === 'break'} disabled={locked} onClick={() => changeMode(SessionType.SHORT_BREAK)}>
+      <Coffee size={17} aria-hidden="true" />Break
     </button>
-  const scriptHint = <noscript><p>Enable JavaScript to use the timer controls.</p></noscript>
+  </>
 
   if (variant === 'pastel' || variant === 'rain') {
     const scene = variant === 'pastel' ? 'sunset' : 'rain'
-    const phaseLocked = running || timer.status === 'paused'
     const clock = <div className={`${scene}-clock`}>
-      <div className={`${scene}-modes`} role="group" aria-label="Timer mode">
-        <button type="button" aria-pressed={phase === 'focus'} title="Time to study" disabled={phaseLocked} onClick={() => phase === 'break' && nextPhase()}>
-          <BookOpen size={17} aria-hidden="true" />Study
-        </button>
-        <button type="button" aria-pressed={phase === 'break'} title="Time for a break" disabled={phaseLocked} onClick={() => phase === 'focus' && nextPhase()}>
-          <Coffee size={17} aria-hidden="true" />Break
-        </button>
-      </div>
+      <div className={`${scene}-modes`} role="group" aria-label="Timer mode">{modeSwitch}</div>
       {digits}
       <div className={`${scene}-track`} data-idle={!locked}>
         {progress}
@@ -167,31 +215,35 @@ export default function LocalStudyTimer({ variant }: { variant: LocalTimerVarian
         </svg>)}
       </div>
       <div className={`${scene}-actions`}>
-        <button className={`${scene}-icon`} type="button" onClick={reset} disabled={!locked} aria-label="Reset" title="Reset">
+        <button className={`${scene}-icon`} type="button" onClick={reset} disabled={!currentSession || busy} aria-label={tracking ? 'Stop' : 'Reset'} title={tracking ? 'Stop' : 'Reset'}>
           <RotateCcw size={19} aria-hidden="true" />
         </button>
         {primary}
-        <TimerSettings scene={scene} {...settings} />
+        {tracking ? <span className={styles.phase}>Tracker</span> : <TimerSettings scene={scene} {...settings} apply={(study, pause) => apply(Number(study), Number(pause))} />}
       </div>
-      <label className={`${scene}-goal`} title={config.tip}>
+      {scene === 'rain' && <label className="rain-goal" title={config.tip}>
         <PenLine size={16} aria-hidden="true" />
-        <span className={intention || scene === 'rain' ? styles.srOnly : 'sunset-prompt'}>{config.prompt}</span>
+        <span className={styles.srOnly}>{config.prompt}</span>
         {goal}
-      </label>
+      </label>}
       {scene === 'rain' && <div className="rain-summary">
-        <p role="status">{(finished || timer.status === 'paused') && status}</p>
+        <p role="status">{(phase === 'break' || isPaused) && status}</p>
         {rounds > 0 && completed}
       </div>}
-      {scriptHint}
+      <SceneTools tracking={tracking} toggleTracker={toggleTracker} sunset={scene === 'sunset'} nextStudy={phase === 'break'}
+        subject={scene === 'sunset' && !tracking && <StudySubjects
+          locked={phase === 'focus' && locked}
+          unassigned={type === SessionType.WORK && Boolean(currentSession) && !hasSubject}
+        />} />
     </div>
 
     return <section id="focus-timer" className={`${styles.timer} ${styles[variant]}`} aria-label={scene === 'rain' ? 'Rain timer' : 'Aesthetic study timer'} tabIndex={-1}>
-      {scene === 'rain' ? <RainStage>{clock}</RainStage> : <FocusStage presentation="study" toolbarControls={<>
+      {scene === 'rain' ? <RainStage home={home} backdrop={backdrop}>{clock}</RainStage> : <FocusStage presentation="study" backdrop={backdrop} toolbarControls={<>
         <div className="sunset-summary">
           <p role="status">{status}</p>
           {completed}
         </div>
-        <a className="sunset-guide-link" href="#study-guide">Study guide <ChevronDown size={16} aria-hidden="true" /></a>
+        {!home && <a className="sunset-guide-link" href="#study-guide">Study guide <ChevronDown size={16} aria-hidden="true" /></a>}
       </>}>{clock}</FocusStage>}
     </section>
   }
@@ -206,18 +258,17 @@ export default function LocalStudyTimer({ variant }: { variant: LocalTimerVarian
       {completed}
     </aside>
     <div className={styles.instrument}>
-      <p className={styles.phase}>{countUp ? 'Study stopwatch' : phase === 'focus' ? 'Time to study' : 'Time for a break'}</p>
+      <p className={styles.phase}>{tracking ? 'Time tracker' : phase === 'focus' ? 'Time to study' : 'Time for a break'}</p>
       {digits}
       {progress}
       <p className={styles.status} role="status">{status}</p>
       <div className={styles.actions}>
         {primary}
-        <button type="button" onClick={reset} disabled={!locked}><RotateCcw size={16} aria-hidden="true" />Reset</button>
-        {countUp && locked && !finished && <button type="button" onClick={timer.finish}><Check size={16} aria-hidden="true" />Finish</button>}
+        <button type="button" onClick={reset} disabled={!currentSession || busy}><RotateCcw size={16} aria-hidden="true" />{tracking ? 'Stop' : 'Reset'}</button>
       </div>
-      {!countUp && <DurationFields {...settings} />}
-      {localNote}
-      {scriptHint}
+      <div className={styles.actions} role="group" aria-label="Timer mode">{modeSwitch}</div>
+      {!tracking && <DurationFields {...settings} setDuration={setDuration} />}
+      <SceneTools tracking={tracking} toggleTracker={toggleTracker} />
     </div>
   </section>
 }

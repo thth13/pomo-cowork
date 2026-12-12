@@ -5,6 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { PanelsTopLeft } from 'lucide-react'
 import ToolPanelPositionPicker from './ToolPanelPositionPicker'
+import TimerStatsPositionPicker from './TimerStatsPositionPicker'
+import { timerStatsPatch, timerStatsPosition } from '@/lib/focusPreferences'
 import { useI18n } from './I18nProvider'
 import { useToolPanelVisibility } from '@/hooks/useToolVisibility'
 import { gardenCopy } from '@/lib/i18n/garden'
@@ -83,5 +85,7 @@ export default function FocusPreferencesSettings({ toolsOnly = false }: { toolsO
       </div>
     </div>
     <ToolPanelPositionPicker value={toolPanel.position} onChange={toolPanel.setPosition} disabled={!toolPanel.hydrated} />
+    <TimerStatsPositionPicker preview value={timerStatsPosition(preferences)}
+      onChange={position => void preferences.update(timerStatsPatch(position))} disabled={toolPanel.visibilityBusy} />
   </section>
 }

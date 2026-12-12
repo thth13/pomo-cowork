@@ -2,13 +2,19 @@
 
 import { useEffect, useId, useLayoutEffect, useState, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
-import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
+import { useAuthStore } from '@/store/useAuthStore'
 import { useTimerStore } from '@/store/useTimerStore'
+import { timerStatsPosition } from '@/lib/focusPreferences'
 import { hasStartedTimerBefore } from '@/lib/timerOnboarding'
 // import { BODY_DOUBLING_VIDEO_PATH } from '@/lib/bodyDoublingPath'
 import ToolPanelPositionPicker from '@/components/ToolPanelPositionPicker'
 import CommunityDialog from '@/components/CommunityDialog'
 import { useToolPanelVisibility, useToolVisibility, type ToolPanelPosition } from '@/hooks/useToolVisibility'
+import { useTimerScene, savedScene } from '@/store/useTimerScene'
+import { isTimerScene } from '@/lib/timerScenes'
+import HomeTimerScene from './HomeTimerScene'
+import SceneCoworking from './SceneCoworking'
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import Navbar from '@/components/Navbar'
 import PomodoroTimer from '@/components/PomodoroTimer'
 import DailyFlow from '@/components/DailyFlow'
@@ -41,10 +47,9 @@ import WorkspaceWindow from '@/components/WorkspaceWindow'
 import { ChristmasPanelGarland } from '@/components/ChristmasEffects'
 import { getRank } from '@/lib/ranks'
 import { HOME_TITLE, ES_HOME_TITLE } from '@/lib/homeSeo'
-import { hasActiveProAccess } from '@/lib/proAccess'
+import { useWorkspaceAudio } from '@/components/WorkspaceAudio'
 import FocusSounds from '@/components/FocusSounds'
 import FocusMusicPlayer from '@/components/FocusMusicPlayer'
-import { useAmbientSounds } from '@/hooks/useAmbientSounds'
 import { ambientSoundsCopy } from '@/lib/i18n/ambientSounds'
 import ResetWrappedNotificationButton from '@/components/wrapped/ResetWrappedNotificationButton'
 import SiteLoader from '@/components/SiteLoader'
@@ -135,6 +140,9 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const isHome = children == null
   const offline = useFocusPreferencesStore(state => state.offline)
   const minimalTimerEnabled = useFocusPreferencesStore(state => isHome && state.minimalTimer)
+  const scene = useHomeTimerScene()
+  const themed = isHome && scene !== null
+  const statsInCorner = useFocusPreferencesStore(timerStatsPosition) === 'corner' && !minimalTimerEnabled && !themed
   const minimalTimerVisible = useFocusPreferencesStore(state => state.minimalTimerVisible)
   const setMinimalTimerVisible = useFocusPreferencesStore(state => state.setMinimalTimerVisible)
   const { user, isAuthenticated, isLoading, checkAuth } = useAuthStore()
@@ -142,7 +150,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const { t, language } = useI18n()
   const copy = gardenCopy[language]
   const { mode, setMode } = useWorkspaceModeStore()
-  const ambientMixer = useAmbientSounds(useAuthStore(state => hasActiveProAccess(premiumProfile(state))))
+  const ambientMixer = useWorkspaceAudio()
   const [mounted, setMounted] = useState(false)
   const [workingCollapsed, setWorkingCollapsed] = useState(false)
   const [pendingHints, setPendingHints] = useState<HintId[]>([])
@@ -203,6 +211,17 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
 
   useEffect(() => {
     const url = new URL(window.location.href)
+    if (isHome) {
+      const requested = url.searchParams.get('scene')
+      if (isTimerScene(requested)) {
+        useTimerScene.getState().select(requested)
+        setMode('timer')
+        url.searchParams.delete('scene')
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+      } else {
+        useTimerScene.setState({ scene: savedScene() })
+      }
+    }
     if (isHome && url.searchParams.get('mode') === 'daily-flow') {
       setMode('daily-flow')
       url.searchParams.delete('mode')
@@ -375,7 +394,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
 
   const showGuestHints = !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
 
-  const visibleHints = pendingHints.filter(step => (step !== 'working' || !offline) && (step !== 'tools' || toolPanel.visible))
+  const visibleHints = pendingHints.filter(step => (step !== 'working' || (!offline && !themed)) && (step !== 'tools' || toolPanel.visible))
   const activeHint = showGuestHints ? visibleHints[0] : undefined
 
   useEffect(() => {
@@ -392,6 +411,32 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
     media.addEventListener('change', sync)
     return () => media.removeEventListener('change', sync)
   }, [])
+
+  useLayoutEffect(() => {
+    if (!isHome || !statsInCorner || workspaceLoading || !toolPanel.visible || toolPanel.position !== 'left') return
+    const dock = document.querySelector<HTMLElement>('.workspace-dock[data-position="left"]')
+    const page = dock?.closest<HTMLElement>('.workspace-page')
+    if (!dock || !page) return
+
+    const placeStats = () => {
+      const bounds = dock.getBoundingClientRect()
+      // Allow for the two-line session result and a small gap below the dock.
+      if (bounds.bottom > window.innerHeight - 56) {
+        page.style.setProperty('--stats-dock-offset', `${bounds.right + 6}px`)
+      } else {
+        page.style.removeProperty('--stats-dock-offset')
+      }
+    }
+    placeStats()
+    const observer = new ResizeObserver(placeStats)
+    observer.observe(dock)
+    window.addEventListener('resize', placeStats)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', placeStats)
+      page.style.removeProperty('--stats-dock-offset')
+    }
+  }, [isHome, statsInCorner, workspaceLoading, toolPanel.visible, toolPanel.position])
 
   useLayoutEffect(() => {
     if (!toolSettingsAnchor || !horizontalDock) return
@@ -506,7 +551,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
 
   return (
     <div className={isHome ? 'workspace-page garden-page' : 'workspace-page tool-page-workspace'} aria-busy={workspaceLoading && isHome} data-tool-position={toolPanel.visible ? toolPanel.position : undefined} data-tool-settings-anchor={toolSettingsAnchor ? toolPanel.position : undefined}>
-      {isHome && <ResetWrappedNotificationButton />}
+      {isHome && !themed && <ResetWrappedNotificationButton />}
       {workspaceLoading && isHome ? (
         <SiteLoader />
       ) : (
@@ -521,7 +566,9 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
                 onDismiss={dismissTour} />
             ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
-          {children ?? <div className="focus-page-layout" data-offline={offline}>
+          {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer}
+            idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />
+            : children ?? <div className="focus-page-layout" data-offline={offline}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
               {mode === 'daily-flow'
                 ? <DailyFlow onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
@@ -566,6 +613,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             {/* <PocketGarden /> */}
           </div>}
 
+          {themed && <SceneCoworking scene={scene} />}
           {toolPanel.visible && <div className="workspace-dock-anchor">
             <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
               <div className="workspace-dock-heading">

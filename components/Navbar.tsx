@@ -1,5 +1,7 @@
 'use client'
 
+import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
+import { useTimerScene } from '@/store/useTimerScene'
 import { currentHomeHref } from '@/lib/homeNavigation'
 
 import { userProfileHref } from '@/lib/userProfile'
@@ -78,6 +80,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   const { totalOnlineCount, isConnected, isChecking } = useConnectionStore()
   const { t, language } = useI18n()
   const pathname = usePathname()
+  const homeScene = useHomeTimerScene()
   const connectionStatusClass = isChecking
     ? 'bg-yellow-400'
     : isConnected
@@ -759,6 +762,14 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
 
             {/* User Menu Items */}
             <div className="workspace-menu-settings">
+              {homeScene && <button type="button" className="workspace-menu-item" onClick={() => {
+                handleMobileLinkClick()
+                useTimerScene.getState().select('classic')
+                compactTriggerRef.current?.focus()
+              }}>
+                <Sprout size={16} aria-hidden="true" />
+                <span className="workspace-menu-label">{language === 'es' ? 'Volver a Classic' : 'Back to Classic'}</span>
+              </button>}
               {isAuthenticated && user && <Link prefetch={false}
                 href={userProfileHref(user)}
                 onClick={handleMobileLinkClick}

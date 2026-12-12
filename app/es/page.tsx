@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export default function SpanishHomePage() {
   return (
     <main className="pomodoro-home garden-page" lang="es">
-      <WorkspaceBackground />
+      <WorkspaceBackground home />
       <div id="temporizador">
         <HomeWorkspace overview={<p className="pomodoro-overview">Organiza tus sesiones de estudio y trabajo con descansos. <a href="#como-funciona">Consulta la guía del temporizador Pomodoro.</a></p>} />
       </div>

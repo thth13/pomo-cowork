@@ -61,6 +61,16 @@ type BasicStatisticsData = Omit<StatisticsData, 'access' | 'summary' | 'details'
 export type DashboardStatisticsData = (StatisticsData | BasicStatisticsData) & { overview: FocusOverviewData }
 const emptyDay = (date: string): FocusDay => ({ date, minutes: 0, sessions: 0, completed: 0 })
 
+export function currentFocusStreak(daily: ReadonlyMap<string, unknown>, today: string) {
+  let streak = 0
+  let cursor = daily.has(today) ? today : shiftDate(today, -1)
+  while (daily.has(cursor)) {
+    streak++
+    cursor = shiftDate(cursor, -1)
+  }
+  return streak
+}
+
 export function summarizeWeek(days: FocusDay[]): FocusWeek {
   const minutes = days.reduce((sum, day) => sum + day.minutes, 0)
   const sessions = days.reduce((sum, day) => sum + day.sessions, 0)
@@ -186,9 +196,7 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     if (key < monday) previousLongestStreak = Math.max(previousLongestStreak, run)
     lastDate = key
   }
-  let currentStreak = 0
-  let cursor = daily.has(today) ? today : shiftDate(today, -1)
-  while (daily.has(cursor)) { currentStreak++; cursor = shiftDate(cursor, -1) }
+  const currentStreak = currentFocusStreak(daily, today)
   const base = { source: 'sessions' as const, generatedAt: now.toISOString(), timezone, today, weekStart: monday }
   const summary = { totalMinutes, totalSessions, completedSessions, currentStreak, today: daily.get(today) ?? emptyDay(today),
     recentWindowMinutes, latestSession, rank: getRankProgress(experience) }

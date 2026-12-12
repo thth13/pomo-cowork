@@ -6,17 +6,27 @@ import { useI18n } from '@/components/I18nProvider'
 import { gardenCopy } from '@/lib/i18n/garden'
 
 interface GuestSignupModalProps {
+  minutes?: number
   open: boolean
   onClose: () => void
   onSignUp: () => void
 }
 
-export default function GuestSignupModal({ open, onClose, onSignUp }: GuestSignupModalProps) {
+export default function GuestSignupModal({ minutes, open, onClose, onSignUp }: GuestSignupModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
   const { language, t } = useI18n()
-  const copy = gardenCopy[language].guestSignup
+  const defaults = gardenCopy[language].guestSignup
+  const copy = !minutes ? defaults : language === 'es' ? {
+    ...defaults, title: `¡Sesión completada! · ${minutes} min`,
+    description: 'Crea una cuenta gratis para conservar esta sesión, ver tu progreso y estudiar en compañía.',
+    action: 'Guardar mi progreso gratis',
+  } : {
+    ...defaults, title: `Session complete · ${minutes} min`,
+    description: 'Create a free account to keep this session, track your progress and study with others.',
+    action: 'Save my progress for free',
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current

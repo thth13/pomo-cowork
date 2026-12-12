@@ -1,4 +1,4 @@
-/* These five page-local palettes intentionally do not read or write workspace themes. */
+/* Each scene owns its palette on the landing page and in the workspace. */
 .page, .timer {
   --local-paper: #fbf6fc;
   --local-soft: #e7d9ee;
@@ -201,3 +201,5 @@
   .timer button { border: 1px solid ButtonText; }
   .presets button[aria-pressed='true'] { outline: 2px solid Highlight; }
 }
+
+.actions button[aria-pressed="true"] { background: var(--local-soft); border-color: var(--local-accent); font-weight: 600; }

@@ -1,7 +1,7 @@
 export type LocalTimerVariant = 'pastel' | 'cozy' | 'rain' | 'anime' | 'stopwatch'
 
 export const localTimerConfig = {
-  pastel: { name: 'The sunset desk', caption: 'A little space to learn.', focus: 25, rest: 5, presets: [15, 25, 50], prompt: 'One thing to learn', placeholder: 'Understand one new idea', tip: 'Close your notes at the end. What can you explain from memory?' },
+  pastel: { name: 'The sunset desk', caption: 'A little space to learn.', focus: 25, rest: 5, presets: [15, 25, 50], prompt: 'Private note', placeholder: 'Where did you leave off?', tip: 'Close your notes at the end. What can you explain from memory?' },
   cozy: { name: 'The quiet corner', caption: 'Get comfortable. Begin small.', focus: 25, rest: 5, presets: [15, 25, 45], prompt: 'On the desk today', placeholder: 'Read a chapter with a cup of tea', tip: 'Put your book, notes, and a drink within reach before you begin.' },
   rain: { name: 'Rain timer', caption: 'Let the outside world wait.', focus: 50, rest: 10, presets: [25, 50, 60], prompt: 'Study goal', placeholder: 'What are you working on?', tip: 'Write down one task for this session.' },
   anime: { name: 'Between episodes', caption: 'A chapter now. An episode later.', focus: 40, rest: 20, presets: [40, 50, 60], prompt: 'Before the next episode', placeholder: 'Finish the practice questions', tip: 'Choose your episode before you study. Keep autoplay off during the break.' },

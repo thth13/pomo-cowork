@@ -78,7 +78,7 @@ and clear on success or failure. Shared mutation locking still prevents duplicat
 | Companion feedback | PocketGarden | Local, stable role=status region; no overlay or focus stealing |
 | Companion state | usePetStore | Local browser persistence; localStorage failures fall back to memory with visible notice |
 | Theme | DocumentHtml | Fixed light mode |
-| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal with keyboard-operable Backgrounds, Themes, Special Themes and Timer font tabs. The dialog opens on Backgrounds. Site themes apply immediately across all routes. Christmas Night, Christmas Parcel, Pocket Garden (default), Graphite and Glass are free and appear in that order in Themes. Both Christmas themes include a wallpaper and pausable snowfall. Christmas Parcel adds static snowdrifts and its wrapping paper is also available in Christmas Wallpaper. White appears immediately after Glass. White and all subsequent themes require active Pro. In Special Themes, Pocket Garden Night is free. Studio, Brutalism, Neobrutalism, Windows 95, Deep Survey and Moonrise require active Pro, including their bundled backgrounds. Locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
+| Timer appearance | AppearanceSettings, AppearanceProvider, WorkspaceBackground, useAppearanceStore | Native modal with keyboard-operable Backgrounds, Themes, Special Themes and Timer font tabs. The dialog opens on Backgrounds. In Classic on the homepage, Workspace style is the last tab. Themed home timers show a wallpaper gallery and offer Back to Classic in the main menu. Site themes apply immediately across all routes. Christmas Night, Christmas Parcel, Pocket Garden (default), Graphite and Glass are free and appear in that order in Themes. Both Christmas themes include a wallpaper and pausable snowfall. Christmas Parcel adds static snowdrifts and its wrapping paper is also available in Christmas Wallpaper. White appears immediately after Glass. White and all subsequent themes require active Pro. In Special Themes, Pocket Garden Night is free. Studio, Brutalism, Neobrutalism, Windows 95, Deep Survey and Moonrise require active Pro, including their bundled backgrounds. Locked choices use the shared paywall. Selection, restoration and access sync enforce the entitlement; inactive premium preferences fall back to Pocket Garden for the site theme and Pixel for the timer font without erasing the saved choice. The early page bootstrap applies only free themes until auth is verified. Existing browser storage, cross-tab restoration, reset and unavailable-storage feedback cover style selection; missing or invalid theme and font values fall back to Pocket Garden and Pixel. Root data-window-design reaches portalled windows without remounting their content. Images apply and persist after loading; shared timer digit style with Pixel first, and optional image/video scenery |
 | Background access | AppearanceSettings, useAppearanceStore, lib/appearance.ts | The free background list in DESIGN.md applies to selection, restoration and initial page load. Locked choices open the shared paywall. Without active Pro, a saved premium background falls back to the Pocket Garden grid while preserving the saved preference. |
 | Statistics Select/Listbox | Native select in app/stats/page.tsx | OS-owned popup for the finite annual heatmap year range; browser geometry and keyboard behavior accepted |
 | Locale | I18nProvider | English and Spanish, including new companion copy |
@@ -111,7 +111,7 @@ reuse journal primitives. Cards link to existing public project and author route
 ## Guest registration invitation
 
 PomodoroTimer counts completed WORK sessions for guests, excluding breaks and cancelled
-timers. GuestSignupModal appears once after the second completion per browser, with
+timers. GuestSignupModal appears once after the first saved focus session in a themed timer or the second completion in Classic, with
 deduplicated session IDs in `pomo:guest-signup-prompt:v1` and an in-memory fallback.
 Its native modal dialog owns focus containment, background isolation and Escape dismissal;
 existing pixel tokens own presentation. The registration action closes the invitation
@@ -533,14 +533,14 @@ save failures keep the dialog and draft available with localized feedback.
 
 ## Ambient audio
 
-`useAmbientSounds` is owned once by HomeWorkspace, independent of timer state and
+`WorkspaceAudio` owns one `useAmbientSounds` mixer across Aesthetic and home, independent of timer state and
 panel visibility. AmbientAudio owns one lazy AudioContext, a cached decoded buffer per requested
 track and one looping AudioBufferSourceNode per playing track. Decoded PCM gets a
 two-second wrap crossfade after trimming 50ms from each edge; looping runs on the
 audio clock without JavaScript timers. GainNodes provide independent volume and a
 250ms fade-in; stopping pauses immediately. Generation
 checks ignore superseded fetch/decode/resume results. Each sound key toggles independently; closing the
-panel preserves playback; workspace unmount aborts pending fetches, disconnects nodes, clears buffers and closes
+panel preserves playback. Leaving the audio scope aborts pending fetches, disconnects nodes, clears buffers and closes
 the AudioContext. OS/browser suspension stops sources and exposes explicit resume.
 Browser-local preferences restore validated selections and levels without autoplay.
 Play saved mix is the explicit resume gesture. Source/playback failures are inline

@@ -26,8 +26,16 @@ export default function FocusStage({ children, presentation, backdrop, toolbarCo
       setExpanded(active)
       if (!active) trigger.current?.focus()
     }
+    const leave = () => {
+      if (document.fullscreenElement === stage.current) void document.exitFullscreen().catch(() => {})
+      setExpanded(false)
+    }
+    document.addEventListener('pomo:leave-stage', leave)
     document.addEventListener('fullscreenchange', change)
-    return () => { document.removeEventListener('fullscreenchange', change) }
+    return () => {
+      document.removeEventListener('pomo:leave-stage', leave)
+      document.removeEventListener('fullscreenchange', change)
+    }
   }, [])
 
   useEffect(() => {
