@@ -771,7 +771,8 @@ clearing it or pressing All time restores totals. `useAdminData` owns loading,
 timeout, cancellation, errors, retry and stale-response protection. Verification
 of runtime behavior remains user-owned; no build, project start or tsc is run.
 
-`app/admin/page.tsx` owns the admin shell and hash navigation. Overview, referrals,
+`components/admin/AdminShell.tsx` owns the shared admin navigation and headings.
+`app/admin/page.tsx` handles the original hash sections. Overview, referrals,
 users, support, and events are separately addressable sections; browser history
 restores selection. Existing `paywallPage` links still open activity, and pagination
 preserves `#events`. Referral, Premium, and support panels remain mounted when
@@ -782,6 +783,30 @@ request cancellation, error recovery and the shared CommunityDialog confirmation
 API permission and mutation policies remain owned by `app/api/admin` and
 `lib/admin.ts`. Overview counts reuse those responses; unavailable counts show a
 dash, and Refresh overview retries loading. No new billing or authorization rules.
+
+## Administration retention
+
+`/admin/retention` uses the same guarded layout. `/admin#retention` opens that
+route too. The read-only `/api/admin/retention` endpoint checks `authorizeAdmin`
+and returns only aggregates from a repeatable-read snapshot. The date filter
+defaults to 56 complete Kyiv days and allows up to 180. The URL preserves
+`start`, `end` and the current profile group in `audience`.
+
+The first successful focus completion in saved history is D0. Completed work
+and completed or manually stopped trackers with positive recorded time qualify.
+The filter selects D0 dates. Returns can fall after the filter ends, through
+yesterday. Each profile counts once per completion day. Exact days, 2+ and 3+
+days in D0–6, and any return in D7–13 each require their full window. The
+preceding comparison period uses matching observable entry dates per metric.
+Daily and Monday-based weekly totals use summed numerators and denominators.
+
+New profile activation separately groups by profile creation and observes
+the first seven calendar days, including profiles without a timer. Weekly
+activity covers everyone during the seven days through the selected end date
+and the seven days before them. A reactivated user focused before both windows
+and skipped the earlier one. Guest upgrades preserve history and move into
+Registered. Room and project links on successful sessions and authored messages
+on D0 define overlapping groups. The timer-only baseline has none of these.
 
 ## Administration community data
 

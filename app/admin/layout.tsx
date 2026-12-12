@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAdminLiveMetrics } from '@/hooks/useSocket'
 import { useAuthStore } from '@/store/useAuthStore'
+import './admin.css'
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { token, isLoading } = useAuthStore()
