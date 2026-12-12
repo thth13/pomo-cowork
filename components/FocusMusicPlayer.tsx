@@ -8,6 +8,7 @@ import { useI18n } from '@/components/I18nProvider'
 import { useFitWindowToContent } from '@/components/WorkspaceWindow'
 import { focusPlaylists } from '@/lib/focusMusic'
 import { parseMusicPlaylistLink, type MusicPlaylistLink } from '@/lib/musicPlaylistLink'
+import MusicEmbed, { type ReportTrack } from './MusicEmbed'
 import styles from './FocusMusicPlayer.module.css'
 
 const playlist = focusPlaylists[0]
@@ -15,7 +16,7 @@ const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Ma
 const VOLUME_KEY = 'pomo:music:volume:v1'
 const PLAYLIST_KEY = 'pomo:music:playlist:v1'
 
-export default function FocusMusicPlayer() {
+export default function FocusMusicPlayer({ onTrack }: { onTrack: ReportTrack }) {
   const { language } = useI18n()
   const fitWindowToContent = useFitWindowToContent()
   const es = language === 'es'
@@ -51,15 +52,10 @@ export default function FocusMusicPlayer() {
   return (
     <div className={styles.player} data-no-translate>
       {external ? (
-        <div className={styles.embedArea} data-provider={external.provider}>
-          <iframe className={styles.embed} key={external.embedUrl} src={external.embedUrl}
-            width="100%" height={external.provider === 'Spotify' ? 152 : undefined}
-            title={es ? `Playlist de ${external.provider}` : `${external.provider} playlist`}
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
-        </div>
+        <MusicEmbed key={external.url} link={external} onTrack={onTrack}
+          label={es ? `Playlist de ${external.provider}` : `${external.provider} playlist`} />
       ) : (
-        <div className={styles.playback}><DeepFocusPlayer /></div>
+        <div className={styles.playback}><DeepFocusPlayer onTrack={onTrack} /></div>
       )}
       <form className={styles.playlistForm} noValidate onSubmit={event => {
         event.preventDefault()
@@ -92,7 +88,7 @@ export default function FocusMusicPlayer() {
   )
 }
 
-function DeepFocusPlayer() {
+function DeepFocusPlayer({ onTrack }: { onTrack: ReportTrack }) {
   const { language } = useI18n()
   const copy = language === 'es'
     ? { play: 'Reproducir', pause: 'Pausar', previous: 'Anterior', next: 'Siguiente', seek: 'Posición', volume: 'Volumen', loading: 'Cargando música', error: 'No se pudo reproducir la pista. Inténtalo de nuevo.', retry: 'Reintentar', credits: 'Créditos musicales', tracks: 'Pistas' }
@@ -113,6 +109,12 @@ function DeepFocusPlayer() {
   const [duration, setDuration] = useState<number>(playlist.tracks[0].duration)
   const [volume, setVolume] = useState(60)
   const track = playlist.tracks[index]
+
+  useEffect(() => {
+    if (!playing) return
+    onTrack({ provider: 'Deep Focus', title: track.title })
+    return () => onTrack(null)
+  }, [playing, track, onTrack])
 
   useEffect(() => {
     if (!volumeOpen) return
@@ -207,7 +209,6 @@ function DeepFocusPlayer() {
         ref={audioRef}
         src={track.src}
         preload="none"
-        onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onWaiting={() => { if (wantsPlayback.current) setLoading(true) }}
         onPlaying={() => { setPlaying(true); setLoading(false) }}

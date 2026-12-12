@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { sceneForPath } from '@/lib/timerScenes'
+import { isFirstVisitScene, sceneForPath } from '@/lib/timerScenes'
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
 import { useI18n } from '@/components/I18nProvider'
@@ -12,5 +12,5 @@ export default function HomeLink(props: Omit<ComponentProps<typeof Link>, 'href'
   const { language } = useI18n()
   const scene = sceneForPath(usePathname())
   const home = homeHref(language)
-  return <Link {...props} href={scene ? `${home}?scene=${scene}` : home} />
+  return <Link {...props} href={scene && !isFirstVisitScene(scene) ? `${home}?scene=${scene}` : home} />
 }

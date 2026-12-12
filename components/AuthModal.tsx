@@ -1,6 +1,6 @@
 'use client'
 
-import { sceneForPath } from '@/lib/timerScenes'
+import { isFirstVisitScene, sceneForPath } from '@/lib/timerScenes'
 import { useTimerScene } from '@/store/useTimerScene'
 
 import Link from 'next/link'
@@ -175,7 +175,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', invi
     // Сохраняем anonymous ID перед редиректом
     const anonymousId = localStorage.getItem('anonymous_user_id')
     const scene = sceneForPath(window.location.pathname)
-    if (scene) useTimerScene.getState().select(scene)
+    if (scene && !isFirstVisitScene(scene)) useTimerScene.getState().select(scene)
     sessionStorage.setItem('google_auth_anonymous_id', anonymousId ?? '')
 
     // OAuth 2.0 redirect flow

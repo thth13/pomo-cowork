@@ -94,7 +94,7 @@
 }
 .embedArea[data-provider='YouTube'] { aspect-ratio: 16 / 9; }
 
-.embed {
+.embedArea iframe {
   position: absolute;
   inset: 0;
   display: block;
@@ -422,3 +422,54 @@
   .tracks { scrollbar-color: auto; }
   .tracks::-webkit-scrollbar-thumb { background: CanvasText; }
 }
+
+.indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: min(360px, 92%);
+  margin: 12px auto 0;
+  padding: 6px 12px;
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  border: 1px solid var(--pixel-line);
+  border-radius: var(--theme-control-radius, 4px);
+  font-size: 13px;
+  cursor: pointer;
+}
+.indicator:hover { box-shadow: 2px 2px 0 var(--pixel-shadow); }
+.indicator span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.indicator svg, .indicator small { flex: none; }
+.indicator small { opacity: .75; }
+.indicator[data-floating] {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom) + var(--mobile-dock-bottom-space, 0px));
+  left: 16px;
+  z-index: 35;
+}
+
+:global(#workspace-music[data-minimized]):has(.player) {
+  inset: auto 12px calc(12px + env(safe-area-inset-bottom) + var(--mobile-dock-bottom-space, 0px)) auto !important;
+  width: min(320px, calc(100vw - 24px)) !important;
+  height: auto !important;
+  margin: 0;
+}
+:global(#workspace-music[data-minimized]):has(.player) :global(.workspace-window-heading),
+:global(#workspace-music[data-minimized]):has(.player) :global(.workspace-window-resize),
+:global(#workspace-music[data-minimized]) .playlistForm { display: none; }
+:global(#workspace-music[data-minimized]):has(.player) :global(.workspace-window-restore) {
+  padding: 5px 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  text-align: right;
+  cursor: pointer;
+}
+:global(#workspace-music[data-minimized]):has(.player) :global(.workspace-window-content) { flex: none; }
+:global(#workspace-music[data-minimized]) .embedArea { min-height: 200px; }

@@ -36,12 +36,13 @@ interface WorkspaceWindowProps {
   layer: number
   onActivate: () => void
   onClose: () => void
+  minimized?: { restore: () => void; label: string }
   children: ReactNode
   headerAction?: ReactNode
   variant?: 'default' | 'timer'
 }
 
-export default function WorkspaceWindow({ id, tool, title, open, layer, onActivate, onClose, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
+export default function WorkspaceWindow({ id, tool, title, open, layer, onActivate, onClose, minimized, children, headerAction, variant = 'default' }: WorkspaceWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null)
   const handleRef = useRef<HTMLButtonElement>(null)
   const geometryRef = useRef<WindowGeometry>({ position: null, size: null, mobileOffset: null })
@@ -230,7 +231,8 @@ export default function WorkspaceWindow({ id, tool, title, open, layer, onActiva
       id={id}
       role="dialog"
       aria-labelledby={`${id}-title`}
-      hidden={!open}
+      hidden={!open && !minimized}
+      data-minimized={!!minimized || undefined}
       className="workspace-window"
       data-window-variant={variant}
       data-resized={size ? "true" : undefined}
@@ -290,6 +292,7 @@ export default function WorkspaceWindow({ id, tool, title, open, layer, onActiva
           <X size={16} aria-hidden="true" />
         </button>
       </div>
+      {minimized && <button type="button" className="workspace-window-restore" onClick={minimized.restore} title={minimized.label} data-no-translate>↗ {minimized.label}</button>}
       <div className="workspace-window-content">
         <FitWindowToContentContext.Provider value={fitToContent}>{children}</FitWindowToContentContext.Provider>
       </div>

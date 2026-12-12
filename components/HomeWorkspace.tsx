@@ -38,7 +38,7 @@ import { dailyGoalCopy } from '@/lib/i18n/dailyGoal'
 import { useI18n } from '@/components/I18nProvider'
 // import PocketGarden from '@/components/PocketGarden'
 import { gardenCopy } from '@/lib/i18n/garden'
-import { EyeOff, SlidersHorizontal, Timer, ChevronRight, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Music2, EyeOff, SlidersHorizontal, Timer, ChevronRight, UserPlus, UsersRound, Wrench, X, type LucideIcon } from 'lucide-react'
 import { workspaceToolIcons } from '@/lib/workspaceToolIcons'
 // import { Video } from 'lucide-react'
 import Habits from '@/components/Habits'
@@ -49,6 +49,8 @@ import { getRank } from '@/lib/ranks'
 import { HOME_TITLE, ES_HOME_TITLE } from '@/lib/homeSeo'
 import { useWorkspaceAudio } from '@/components/WorkspaceAudio'
 import FocusSounds from '@/components/FocusSounds'
+import type { PlayingTrack } from './MusicEmbed'
+import musicStyles from './FocusMusicPlayer.module.css'
 import FocusMusicPlayer from '@/components/FocusMusicPlayer'
 import { ambientSoundsCopy } from '@/lib/i18n/ambientSounds'
 import ResetWrappedNotificationButton from '@/components/wrapped/ResetWrappedNotificationButton'
@@ -184,6 +186,24 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   const [openPanels, setOpenPanels] = useState<PanelId[]>([])
   const [panelOrder, setPanelOrder] = useState<PanelId[]>([])
   const bringToFront = (id: PanelId) => setPanelOrder((current) => [...current.filter((panel) => panel !== id), id])
+  const [track, setTrack] = useState<PlayingTrack | null>(null)
+  const musicClosed = !openPanels.includes('music')
+  const restoreMusic = () => {
+    setOpenPanels(current => current.includes('music') ? current : [...current, 'music'])
+    bringToFront('music')
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('#workspace-music .workspace-window-handle')?.focus({ preventScroll: true }))
+  }
+  const showUnderTimer = !themed && isHome && !minimalTimerEnabled && mode !== 'daily-flow'
+  const miniVideo = musicClosed && track?.provider === 'YouTube'
+  const nowPlaying = musicClosed && track && (showUnderTimer || !miniVideo) && (
+    <button type="button" className={musicStyles.indicator} data-floating={!showUnderTimer || undefined}
+      aria-controls="workspace-music" aria-haspopup="dialog" onClick={restoreMusic}
+      title={[track.provider, track.title].filter(Boolean).join(' · ')} data-no-translate>
+      <Music2 size={15} aria-hidden="true" />
+      <span>{track.title || track.provider}</span>
+      {track.title && <small>{track.provider}</small>}
+    </button>
+  )
   const closePanel = (id: PanelId) => {
     if (document.getElementById(`workspace-${id}`)?.contains(document.activeElement)) {
       const mobile = !horizontalDock && window.matchMedia('(max-width: 719px)').matches
@@ -566,6 +586,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
                 onDismiss={dismissTour} />
             ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
+          {!showUnderTimer && nowPlaying}
           {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer}
             idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />
             : children ?? <div className="focus-page-layout" data-offline={offline}>
@@ -573,6 +594,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
               {mode === 'daily-flow'
                 ? <DailyFlow onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
                 : <PomodoroTimer showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
+              {showUnderTimer && nowPlaying}
             </section>
             {!offline && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={t.activeSessions.title}>
               <RoomSwitch />
@@ -663,6 +685,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
           Retain visited bodies so closing a window preserves drafts. */}
       {panels.map(({ id, title }) => workspaceLoading && id !== 'about' ? null : (
         <WorkspaceWindow key={id} id={`workspace-${id}`} tool={id} title={title} open={openPanels.includes(id) && (id !== 'about' || !isAuthenticated)} layer={Math.max(0, panelOrder.indexOf(id))} onActivate={() => bringToFront(id)} onClose={() => closePanel(id)}
+          minimized={id === 'music' && miniVideo ? { restore: restoreMusic, label: track.title || 'YouTube' } : undefined}
           headerAction={id === 'tasks' ? (
             <Link href="/projects" prefetch={false} className="workspace-window-header-link">
               <span>{language === 'es' ? 'Gestionar proyectos' : 'Manage projects'}</span>
@@ -670,7 +693,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             </Link>
           ) : undefined}>
           {id === 'stats' && openPanels.includes(id) && <WorkspaceStats />}
-          {id !== 'stats' && (id === 'about' || openPanels.includes(id) || panelOrder.includes(id)) && (id === 'notes' ? <WorkspaceNotes key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} /> : id === 'calendar' ? <WorkspaceCalendar key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} isVisible={openPanels.includes(id)} /> : id === 'goal' ? <DailyGoal isVisible={openPanels.includes(id)} /> : id === 'music' ? (openPanels.includes(id) ? <FocusMusicPlayer /> : null) : id === 'sounds' ? <FocusSounds mixer={ambientMixer} /> : id === 'about' ? overview : id === 'habits' ? <Habits compact isVisible={openPanels.includes(id)} /> : id === 'tasks' ? <TaskList ref={taskListRef} isVisible={openPanels.includes(id)} /> : id === 'chat' ? <Chat isVisible={openPanels.includes('chat')} /> : id === 'progress' ? <TodayContribution isVisible={openPanels.includes(id)} /> : <WorkHistory isVisible={openPanels.includes(id)} />)}
+          {id !== 'stats' && (id === 'about' || openPanels.includes(id) || panelOrder.includes(id)) && (id === 'notes' ? <WorkspaceNotes key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} /> : id === 'calendar' ? <WorkspaceCalendar key={user?.id ?? 'guest'} owner={user?.id ?? 'guest'} isVisible={openPanels.includes(id)} /> : id === 'goal' ? <DailyGoal isVisible={openPanels.includes(id)} /> : id === 'music' ? <FocusMusicPlayer onTrack={setTrack} /> : id === 'sounds' ? <FocusSounds mixer={ambientMixer} /> : id === 'about' ? overview : id === 'habits' ? <Habits compact isVisible={openPanels.includes(id)} /> : id === 'tasks' ? <TaskList ref={taskListRef} isVisible={openPanels.includes(id)} /> : id === 'chat' ? <Chat isVisible={openPanels.includes('chat')} /> : id === 'progress' ? <TodayContribution isVisible={openPanels.includes(id)} /> : <WorkHistory isVisible={openPanels.includes(id)} />)}
         </WorkspaceWindow>
       ))}
     </div>

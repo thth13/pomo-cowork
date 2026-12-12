@@ -20,6 +20,10 @@ export function sceneForPath(path: string) {
   return routes[path.replace(/\/$/, '')] ?? null
 }
 
+export function isFirstVisitScene(scene: TimerScene | null) {
+  return scene === 'aesthetic' || scene === 'pastel' || scene === 'rain'
+}
+
 export function isTimerScene(value: unknown): value is TimerScene {
   return typeof value === 'string' && Object.hasOwn(sceneLabels, value)
 }

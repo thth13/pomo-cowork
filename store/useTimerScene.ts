@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { isTimerScene, type TimerScene, type StudyScene } from '@/lib/timerScenes'
+import { isFirstVisitScene, sceneForPath, isTimerScene, type TimerScene, type StudyScene } from '@/lib/timerScenes'
 import { localTimerConfig } from '@/lib/localTimerConfig'
 
 export function newSubject(name: string) {
@@ -16,6 +16,14 @@ export function freshStudyDesk() {
 }
 
 const storageKey = 'pomo:timer-scene:v1'
+export function rememberFirstVisitScene(path: string) {
+  const scene = sceneForPath(path)
+  if (!isFirstVisitScene(scene)) return
+  try {
+    if (localStorage.getItem(storageKey) === null) useTimerScene.getState().select(scene)
+  } catch { /* Leave the workspace unchanged if storage is unavailable. */ }
+}
+
 export function savedScene(): TimerScene {
   try {
     const saved = localStorage.getItem(storageKey)

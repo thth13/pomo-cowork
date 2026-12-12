@@ -2,7 +2,23 @@
 
 import { useEffect, useRef } from 'react'
 import { useAuthStore } from '@/store/useAuthStore'
-import { getOrCreateAnonymousId } from '@/lib/anonymousUser'
+import { rememberFirstVisitScene } from '@/store/useTimerScene'
+import { hasStartedTimerBefore } from '@/lib/timerOnboarding'
+import { getAnonymousId, getOrCreateAnonymousId } from '@/lib/anonymousUser'
+
+// Check before guest services allocate an ID. Every entry page counts, even
+// when it has no timer, so a later landing page cannot change the workspace.
+function isFirstGuestVisit() {
+  try {
+    const key = 'pomo:visited:v1'
+    if (localStorage.getItem(key) !== null) return false
+    localStorage.setItem(key, '1')
+    return !localStorage.getItem('token') && !getAnonymousId() && !hasStartedTimerBefore()
+      && localStorage.getItem('pomo:workspace-mode:v1') === null
+  } catch {
+    return false
+  }
+}
 
 type VisitorNavigator = Navigator & {
   deviceMemory?: number
@@ -33,14 +49,23 @@ export default function GuestVisitTracker() {
   const isLoading = useAuthStore(state => state.isLoading)
   const token = useAuthStore(state => state.token)
   const landingPage = useRef<string | null>(null)
+  const firstGuestVisit = useRef(false)
   const visitorId = useRef<string | null>(null)
   const details = useRef<ReturnType<typeof collectDetails> | null>(null)
 
   useEffect(() => {
-    landingPage.current ??= window.location.pathname
+    if (landingPage.current === null) {
+      landingPage.current = window.location.pathname
+      firstGuestVisit.current = isFirstGuestVisit()
+    }
     // Preserve the entry snapshot while auth resolves and across network retries.
     details.current ??= collectDetails()
     if (isLoading) return
+    if (firstGuestVisit.current) {
+      firstGuestVisit.current = false
+      const auth = useAuthStore.getState()
+      if (!auth.user && !auth.token && !auth.isAuthenticated) rememberFirstVisitScene(landingPage.current)
+    }
     let disposed = false
     const timers: number[] = []
     const track = async (attempt = 0) => {
