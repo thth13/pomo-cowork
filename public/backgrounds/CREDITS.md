@@ -70,6 +70,20 @@ WebP wallpapers and 192px previews are served locally from `aesthetic/`.
 | `desert-dusk.webp`, `desert-dusk-thumb.webp` | ruedi häberli | [Sand dunes in soft light](https://unsplash.com/photos/soft-sand-dunes-with-gentle-curves-under-soft-light-mAFOFX6iEus) |
 | `quiet-coast.webp`, `quiet-coast-thumb.webp` | John Towner | [Rocky coast in fog](https://unsplash.com/photos/rocky-coastline-shrouded-in-fog-with-blurred-waves-NfO6E5iQPAU) |
 
+## Aesthetic Study Timer illustrations
+
+OpenAI ImageGen created the sunset lake for `/aesthetic-study-timer` on 2026-12-11.
+The portrait illustration uses the landscape as its reference. Both files are local
+WebP assets in `aesthetic/` — `sunset-lake.webp` (1672 × 941) and
+`sunset-lake-portrait.webp` (852 × 1846).
+
+## Rain Timer photograph
+
+Masahiro Miyagi photographed [a wet city street at night in Japan](https://unsplash.com/photos/a-wet-city-street-at-night-with-neon-signs-uZA3P4sA3tM).
+The two [Unsplash License](https://unsplash.com/license) crops are served locally
+as `aesthetic/rainy-street.webp` (2048 × 1440) and
+`aesthetic/rainy-street-portrait.webp` (828 × 1472).
+
 ## Christmas Night wallpaper
 
 - Photographer: Maxim Tolchinskiy

@@ -1,0 +1,349 @@
+/* The desk and reading area share a palette, independent of workspace scenery. */
+.seo-shell:has(> #seo-content[data-local-timer="pastel"]) {
+  --sunset-gutter: clamp(16px, 4vw, 64px);
+  --sunset-face: var(--font-timer-cormorant), Georgia, serif;
+  --pixel-ink: #35263f;
+  --pixel-paper: #fffaf7;
+  --pixel-line: #e8d9dc;
+  padding-inline: 0;
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  color-scheme: light;
+}
+
+.seo-shell:has(> [data-local-timer="pastel"] .is-expanded) { z-index: 1500; }
+
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  max-width: none;
+  padding: max(18px, env(safe-area-inset-top)) max(var(--sunset-gutter), env(safe-area-inset-right)) 0 max(var(--sunset-gutter), env(safe-area-inset-left));
+  border: 0;
+}
+
+.seo-shell:has(> [data-local-timer="pastel"]) .seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 clamp(27px, 2.5vw, 36px)/1 var(--sunset-face);
+  letter-spacing: -.05em;
+  white-space: nowrap;
+}
+
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav {
+  gap: clamp(16px, 2.5vw, 40px);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav a:last-child {
+  padding-inline: 18px;
+  border-radius: 50px;
+  border: 1px solid rgb(53 38 63 / 30%);
+  background: rgb(255 250 247 / 24%);
+}
+
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav a:last-child:hover {
+  text-decoration: none;
+  background: rgb(255 250 247 / 48%);
+}
+
+#seo-content[data-local-timer="pastel"] {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Keep the controls against the clear sky above the shoreline. */
+[data-local-timer="pastel"] #focus-timer .seo-focus-stage {
+  --clock-size: clamp(84px, min(35vw, 23svh), 228px);
+  --action-size: clamp(48px, 6.5svh, 56px);
+  --sunset-image: url('/backgrounds/aesthetic/sunset-lake.webp');
+  --sunset-glass: rgb(255 250 247 / 34%);
+  --sunset-edge: rgb(255 250 247 / 58%);
+  --sunset-light: #fffaf4;
+  --toolbar-shade: 70px;
+  display: grid;
+  grid-template: minmax(min-content, 1fr) auto auto / minmax(0, 1fr);
+  min-height: 100svh;
+  padding: max(88px, calc(72px + env(safe-area-inset-top))) max(var(--sunset-gutter), env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(var(--sunset-gutter), env(safe-area-inset-left));
+  color: var(--local-ink);
+  background:
+    linear-gradient(to top, rgb(30 19 48 / 83%), rgb(30 19 48 / 60%) var(--toolbar-shade), transparent min(168px, 25%)),
+    var(--sunset-image) center bottom / cover no-repeat,
+    linear-gradient(#c3b2e4, #ffc4b1 78%, #654667);
+}
+
+[data-local-timer="pastel"] #focus-timer .seo-focus-stage:is(:fullscreen, .is-expanded) {
+  min-height: 0;
+  padding-top: max(18px, env(safe-area-inset-top));
+  overscroll-behavior: contain;
+}
+
+.sunset-clock {
+  grid-row: 1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 12px 12svh;
+  text-align: center;
+}
+
+.sunset-modes, .sunset-actions, .sunset-goal, .sunset-guide-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sunset-modes {
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--sunset-edge);
+  background: var(--sunset-glass);
+}
+
+#focus-timer .sunset-modes button {
+  width: clamp(100px, 19vw, 120px);
+  border: 0;
+  font-weight: 500;
+  font-size: 14px;
+  background: transparent;
+  opacity: 1;
+}
+
+#focus-timer .sunset-modes button[aria-pressed="false"]:hover:not(:disabled) { background: var(--sunset-glass); }
+#focus-timer .sunset-modes button[aria-pressed="true"] {
+  background: var(--local-paper);
+  box-shadow: 0 2px 8px rgb(63 30 74 / 9%);
+}
+
+.sunset-track {
+  position: relative;
+  width: min(60vw, 34svh, 320px);
+  display: grid;
+  place-items: center;
+  height: 16px;
+  margin-bottom: clamp(16px, 3svh, 32px);
+}
+
+.sunset-track[data-idle="true"] progress {
+  mask-image: linear-gradient(90deg, transparent, black 25%, black calc(50% - 14px), transparent calc(50% - 12px), transparent calc(50% + 12px), black calc(50% + 14px), black 75%, transparent);
+}
+.sunset-track svg { position: absolute; width: 16px; height: 16px; }
+
+.sunset-actions { gap: clamp(8px, 1.5vw, 16px); }
+#focus-timer .sunset-icon {
+  width: var(--action-size);
+  height: var(--action-size);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--sunset-glass);
+  border-color: var(--sunset-edge);
+}
+#focus-timer .sunset-icon:hover:not(:disabled) { background: var(--local-paper); }
+
+.sunset-goal {
+  position: relative;
+  gap: 9px;
+  margin-top: clamp(12px, 2svh, 22px);
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 14px;
+  cursor: text;
+  max-width: 100%;
+}
+.sunset-goal svg { flex: none; }
+.sunset-prompt { font-size: 15px; border-bottom: 1px dashed rgb(53 38 63 / 42%); }
+.sunset-goal:focus-within .sunset-prompt { position: absolute; clip-path: inset(50%); }
+.sunset-goal:hover, .sunset-goal:focus-within { background: var(--sunset-glass); }
+#focus-timer .sunset-goal input {
+  width: min(65vw, 320px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+#focus-timer .sunset-goal:not(:focus-within) .sunset-prompt + input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+#focus-timer .sunset-goal input:not(:placeholder-shown):not(:focus) { field-sizing: content; width: auto; max-width: min(65vw, 320px); }
+#focus-timer .sunset-goal input::placeholder { color: var(--local-ink); }
+#focus-timer .sunset-goal input:focus { outline: none; }
+.sunset-goal:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* The shared fullscreen stage takes the settings and goal with it. */
+[data-local-timer="pastel"] .seo-stage-message {
+  grid-row: 2;
+  justify-self: center;
+  min-height: 0;
+  margin: 0;
+  color: var(--sunset-light);
+  text-align: center;
+}
+[data-local-timer="pastel"] .seo-stage-message:not(:empty) {
+  background: var(--local-ink);
+  padding: 6px 14px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+[data-local-timer="pastel"] .seo-stage-toolbar {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--sunset-light);
+  font-size: 13px;
+  text-shadow: 0 1px 6px rgb(30 19 48 / 50%);
+}
+.sunset-summary > p:first-child { font: 500 20px/1.12 var(--sunset-face); text-wrap: balance; }
+.sunset-guide-link { min-height: 44px; gap: 6px; }
+:is(.is-expanded, :fullscreen) .sunset-guide-link { display: none; }
+[data-local-timer="pastel"] #focus-timer .seo-stage-toolbar > .seo-button {
+  grid-column: 3;
+  justify-self: end;
+  padding: 8px 15px;
+  background: rgb(38 23 51 / 30%);
+  color: inherit;
+  font-weight: 500;
+  border-color: rgb(255 250 247 / 46%);
+}
+[data-local-timer="pastel"] #focus-timer .seo-stage-toolbar > .seo-button:hover { background: rgb(38 23 51 / 60%); }
+[data-local-timer="pastel"] #focus-timer .seo-stage-toolbar :is(a, button):focus-visible { outline-color: var(--sunset-light); }
+
+.sunset-settings {
+  margin: auto;
+  padding: clamp(18px, 5vw, 32px);
+  width: min(410px, calc(100vw - 28px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--sunset-edge);
+  border-radius: 26px;
+  background: var(--local-paper);
+  box-shadow: 0 24px 90px rgb(43 17 46 / 22%);
+  color: var(--local-ink);
+  text-align: center;
+}
+.sunset-settings::backdrop {
+  background: rgb(45 25 56 / 32%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.sunset-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  margin-bottom: 22px;
+}
+#sunset-settings-heading { font: 500 34px/1.1 var(--sunset-face); letter-spacing: -.035em; }
+#focus-timer .sunset-settings-heading button { width: 44px; height: 44px; background: var(--local-soft); }
+.sunset-settings form > button { margin-top: 16px; width: 100%; }
+.sunset-caption { margin-top: 12px; font: 500 20px/1.2 var(--sunset-face); }
+
+/* The entire guide stays in the document below the clock. */
+#seo-content[data-local-timer="pastel"] > :is(.seo-hero, .seo-guide, .seo-section, .seo-advantage, .seo-final),
+.seo-shell:has(> [data-local-timer="pastel"]) > .seo-footer {
+  width: min(100% - 2 * var(--sunset-gutter), 65rem);
+  margin-inline: auto;
+}
+[data-local-timer="pastel"] #study-guide { padding-block: clamp(52px, 7vw, 90px) 16px; }
+[data-local-timer="pastel"] #study-guide h1 { font-size: clamp(40px, 5vw, 66px); font-weight: 500; }
+[data-local-timer="pastel"] :is(.seo-guide, .seo-section, .seo-final, .seo-advantage) h2 {
+  font: 500 clamp(30px, 3vw, 40px)/1.1 var(--sunset-face);
+}
+#seo-content[data-local-timer="pastel"] :is(.seo-steps, .seo-advantage) {
+  border: 0;
+  background: var(--local-soft);
+  border-radius: 22px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage { --sunset-image: url('/backgrounds/aesthetic/sunset-lake-portrait.webp'); }
+}
+@media (min-aspect-ratio: 2/1) {
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage { background-position: center 78%; }
+}
+@media (min-width: 640px) {
+  body:has(.feedback-widget) [data-local-timer="pastel"] .seo-focus-stage:not(:fullscreen):not(.is-expanded) .seo-stage-toolbar {
+    padding-right: max(0px, 94px - var(--sunset-gutter));
+  }
+}
+@media (max-width: 660px) {
+  .seo-shell:has(> [data-local-timer="pastel"]) > .seo-header {
+    flex-direction: column;
+    align-items: center;
+    padding-top: max(14px, env(safe-area-inset-top));
+    gap: 6px;
+  }
+  .seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav {
+    width: min(100%, 410px);
+    justify-content: space-between;
+    gap: 4px;
+    font-size: clamp(12px, 3.25vw, 13px);
+  }
+  .seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav a:last-child { padding-inline: 8px; gap: 3px; }
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage:not(.is-expanded):not(:fullscreen) { padding-top: max(110px, calc(96px + env(safe-area-inset-top))); }
+  .sunset-clock { padding-bottom: 9svh; }
+  [data-local-timer="pastel"] .seo-stage-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+  .sunset-summary > p:first-child { font-size: 17px; }
+  [data-local-timer="pastel"] #focus-timer .seo-stage-toolbar > .seo-button { width: 44px; padding: 0; }
+  [data-local-timer="pastel"] #focus-timer .seo-stage-toolbar > .seo-button span { display: none; }
+}
+@media (max-width: 460px) {
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage { --toolbar-shade: 92px; }
+  .sunset-guide-link { width: 44px; font-size: 0; gap: 0; }
+  .sunset-guide-link svg { width: 22px; height: 22px; }
+}
+@media (max-height: 560px) {
+  .sunset-clock { padding-bottom: 4svh; }
+  .sunset-goal { margin-top: 4px; }
+  .sunset-track { margin-bottom: 10px; }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .seo-shell:has(> [data-local-timer="pastel"]) > .seo-header {
+    flex-direction: row;
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+  .seo-shell:has(> [data-local-timer="pastel"]) > .seo-header nav { width: auto; gap: 12px; }
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage {
+    --action-size: 44px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage:not(.is-expanded):not(:fullscreen) { padding-top: max(54px, calc(50px + env(safe-area-inset-top))); }
+  .sunset-clock { padding-block: 0 12px; }
+  .sunset-modes { padding: 1px; }
+  .sunset-track { margin-bottom: 4px; }
+  .sunset-goal { margin-top: 0; background: rgb(255 250 247 / 65%); }
+}
+@media (forced-colors: active) {
+  [data-local-timer="pastel"] #focus-timer .seo-focus-stage {
+    --sunset-light: CanvasText;
+    --sunset-glass: Canvas;
+    --sunset-edge: ButtonText;
+    background: Canvas;
+  }
+  #focus-timer .sunset-modes button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  #focus-timer .sunset-modes button { border: 1px solid ButtonText; }
+  .sunset-track[data-idle="true"] progress { mask-image: none; }
+  .sunset-track svg { display: none; }
+}

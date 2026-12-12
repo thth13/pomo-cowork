@@ -21,6 +21,7 @@ type AppearanceCategory = (typeof appearanceCategories)[number]
 const categoryIcons = { windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, timerStyle: Timer, font: Type }
 
 function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
+  if (id === 'moonrise') return 'backgrounds'
   if (CHRISTMAS_BACKGROUND_IDS.some(christmasId => christmasId === id)) return 'christmasWallpapers'
   const design = getBundledBackgroundTheme(id)
   if (!design) return 'backgrounds'
@@ -233,7 +234,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               <div className="appearance-window-designs appearance-special-themes">
                 {SPECIAL_WINDOW_DESIGNS.map(renderTheme)}
               </div>
-              {mediaCategory === 'specialThemes' && mediaFeedback}
+              {mediaTheme && isSpecialWindowDesign(mediaTheme) && mediaFeedback}
               {playbackCategory === 'specialThemes' && playbackOptions}
             </fieldset>
           </div>

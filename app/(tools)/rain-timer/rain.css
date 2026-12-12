@@ -1,0 +1,347 @@
+/* The photo, animation and controls all stay inside the fullscreen boundary. */
+.seo-shell:has(> #seo-content[data-local-timer="rain"]) {
+  --rain-gutter: clamp(16px, 4vw, 64px);
+  --rain-edge: rgb(206 240 255 / 28%);
+  --rain-glass: rgb(5 24 39 / 64%);
+  --rain-hover: rgb(34 75 92 / 88%);
+  --pixel-paper: #081923;
+  --pixel-ink: #f0faff;
+  --pixel-line: #325266;
+  padding-inline: 0;
+  background: var(--pixel-paper);
+  color: var(--pixel-ink);
+  color-scheme: dark;
+}
+.seo-shell:has(> [data-local-timer="rain"] .is-expanded) { z-index: 1500; }
+.seo-shell:has(> [data-local-timer="rain"]) > .seo-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  max-width: none;
+  padding: max(22px, env(safe-area-inset-top)) max(var(--rain-gutter), env(safe-area-inset-right)) 0 max(var(--rain-gutter), env(safe-area-inset-left));
+  border: 0;
+  text-shadow: 0 2px 6px #00101c;
+}
+.seo-shell:has(> [data-local-timer="rain"]) .seo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font: 500 23px/1.2 var(--font-timer-space), sans-serif;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+.seo-shell:has(> [data-local-timer="rain"]) .seo-brand svg { color: #a1e9ee; }
+.seo-shell:has(> [data-local-timer="rain"]) .seo-header nav {
+  gap: clamp(14px, 2.5vw, 38px);
+  font-weight: 500;
+}
+.seo-shell:has(> [data-local-timer="rain"]) .seo-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+.seo-shell:has(> [data-local-timer="rain"]) .seo-header nav a:last-child {
+  padding-inline: 18px;
+  background: var(--rain-glass);
+  border: 1px solid var(--rain-edge);
+  border-radius: 99px;
+}
+.seo-shell:has(> [data-local-timer="rain"]) .seo-header nav a:last-child:hover {
+  text-decoration: none;
+  background: var(--rain-hover);
+}
+
+#seo-content[data-local-timer="rain"] {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+[data-local-timer="rain"] #focus-timer .seo-focus-stage {
+  --clock-size: clamp(76px, min(32vw, 22svh), 220px);
+  --action-size: clamp(48px, 6.6svh, 56px);
+  --track-color: rgb(221 247 255 / 42%);
+  --street: url('/backgrounds/aesthetic/rainy-street.webp');
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(min-content, 1fr) auto auto / minmax(0, 1fr);
+  min-height: 100svh;
+  padding: max(92px, calc(76px + env(safe-area-inset-top))) max(var(--rain-gutter), env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(var(--rain-gutter), env(safe-area-inset-left));
+  background: var(--local-paper) var(--street) center / cover no-repeat;
+  color: var(--local-ink);
+}
+[data-local-timer="rain"] #focus-timer .seo-focus-stage:is(:fullscreen, .is-expanded) {
+  min-height: 0;
+  padding-top: max(24px, env(safe-area-inset-top));
+  overscroll-behavior: contain;
+}
+.rainfall, [data-local-timer="rain"] .seo-focus-stage::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -2;
+}
+[data-local-timer="rain"] .seo-focus-stage::before {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(rgb(1 12 25 / 78%), rgb(1 12 25 / 13%) 23%, rgb(1 12 25 / 8%) 72%, rgb(2 16 27 / 90%)),
+    radial-gradient(ellipse at center, rgb(2 17 30 / 77%), rgb(3 19 33 / 52%) 32%, transparent 70%);
+}
+
+.rain-clock {
+  grid-row: 1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 24px 6svh;
+  text-align: center;
+}
+.rain-modes, .rain-actions, .rain-goal, .rain-audio, .rain-audio label, .rain-guide-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rain-modes, .rain-audio, #focus-timer .rain-icon,
+[data-local-timer="rain"] #focus-timer .seo-stage-toolbar > button {
+  background: var(--rain-glass);
+  border: 1px solid var(--rain-edge);
+  border-radius: 99px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.rain-modes { padding: 4px; margin-bottom: clamp(16px, 3svh, 32px); }
+#focus-timer .rain-modes button {
+  min-width: clamp(100px, 18vw, 118px);
+  font-weight: 500;
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  opacity: 1;
+}
+#focus-timer .rain-modes button:hover:not(:disabled) { background: var(--rain-hover); }
+#focus-timer .rain-modes button[aria-pressed="true"] {
+  background: rgb(171 234 255 / 19%);
+  border-color: var(--rain-edge);
+  color: #cefbff;
+  box-shadow: inset 0 1px 6px rgb(181 238 255 / 10%);
+}
+.rain-track {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(68vw, 40svh, 372px);
+  height: 18px;
+  margin: clamp(8px, 1.8svh, 20px) 0 clamp(20px, 3svh, 32px);
+}
+.rain-track progress { border-radius: 4px; overflow: hidden; }
+.rain-track[data-idle="true"] progress {
+  mask-image: linear-gradient(90deg, transparent, black 28%, black calc(50% - 16px), transparent calc(50% - 12px), transparent calc(50% + 12px), black calc(50% + 16px), black 72%, transparent);
+}
+.rain-track svg { position: absolute; color: var(--local-accent); filter: drop-shadow(0 0 7px #71e7fb); }
+.rain-actions { gap: clamp(10px, 1.4vw, 16px); }
+#focus-timer .rain-icon { width: var(--action-size); height: var(--action-size); padding: 0; }
+#focus-timer .rain-icon:hover:not(:disabled),
+[data-local-timer="rain"] #focus-timer .seo-stage-toolbar > button:hover { background: var(--rain-hover); }
+.rain-goal {
+  gap: 9px;
+  margin-top: clamp(14px, 2.5svh, 26px);
+  max-width: 100%;
+  padding-inline: 14px;
+  border-radius: 12px;
+  cursor: text;
+  text-shadow: 0 1px 5px #00101c;
+}
+.rain-goal svg { flex: none; }
+.rain-goal:is(:hover, :focus-within) { background: var(--rain-glass); }
+.rain-goal:focus-within { outline: 2px solid currentColor; }
+#focus-timer .rain-goal input {
+  width: min(65vw, 320px);
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  text-shadow: inherit;
+}
+#focus-timer .rain-goal input:placeholder-shown:not(:focus) { width: min(65vw, 12.5em); }
+#focus-timer .rain-goal input::placeholder { color: var(--local-ink); }
+.rain-summary { font-size: 14px; line-height: 1.6; text-wrap: balance; text-shadow: 0 1px 5px #00101c; }
+.rain-summary p { justify-content: center; }
+.rain-summary p:not(:empty) { margin-top: 8px; }
+
+/* Sound, motion and fullscreen remain independently usable during a session. */
+[data-local-timer="rain"] .seo-stage-message {
+  grid-row: 2;
+  min-height: 0;
+  margin: 0;
+  text-align: center;
+  color: inherit;
+}
+[data-local-timer="rain"] .seo-stage-message:not(:empty) { padding-bottom: 12px; }
+[data-local-timer="rain"] .seo-stage-toolbar {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: 46px 1fr auto 1fr 46px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.rain-audio {
+  grid-column: 1 / 3;
+  justify-self: start;
+  position: relative;
+  padding: 2px 18px 2px 2px;
+}
+#focus-timer .rain-audio button {
+  border: 0;
+  font-weight: 500;
+  background: transparent;
+}
+#focus-timer .rain-audio button:hover { background: var(--rain-hover); }
+#focus-timer .rain-audio button[aria-pressed="true"] { color: var(--local-accent); }
+.rain-audio label { gap: 10px; }
+.rain-audio label::before { content: ''; height: 18px; border-left: 1px solid var(--rain-edge); }
+.rain-audio input {
+  width: clamp(78px, 8vw, 116px);
+  height: 44px;
+  cursor: pointer;
+  appearance: none;
+  background: linear-gradient(to right, var(--local-accent) var(--volume), var(--rain-edge) var(--volume)) center / 100% 3px no-repeat;
+}
+.rain-audio input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--local-ink); }
+.rain-audio input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--local-ink); }
+.rain-audio p:not(:empty) {
+  position: absolute;
+  inset: auto 0 calc(100% + 10px);
+  padding: 8px 14px;
+  background: var(--local-paper);
+  border-radius: 14px;
+}
+.rain-guide-link { grid-column: 3; gap: 6px; min-height: 44px; text-shadow: 0 1px 6px #00101c; }
+:is(:fullscreen, .is-expanded) .rain-guide-link { display: none; }
+[data-local-timer="rain"] #focus-timer .seo-stage-toolbar > button { min-height: 46px; padding: 0; color: inherit; }
+[data-local-timer="rain"] #focus-timer .seo-stage-toolbar .rain-motion { grid-column: 4; padding-inline: 14px; justify-self: end; }
+.rain-motion i { width: 29px; padding: 3px; border-radius: 18px; background: var(--rain-edge); }
+.rain-motion i::before { content: ''; display: block; width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
+.rain-motion[aria-checked="true"] i { background: var(--local-accent); color: var(--local-paper); }
+.rain-motion[aria-checked="true"] i::before { margin-left: auto; }
+[data-local-timer="rain"] .seo-stage-toolbar .seo-button { grid-column: 5; width: 46px; }
+[data-local-timer="rain"] .seo-stage-toolbar .seo-button span { display: none; }
+
+.rain-settings {
+  margin: auto;
+  width: min(410px, 100vw - 28px);
+  max-height: calc(100dvh - 32px);
+  padding: clamp(18px, 5vw, 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--local-ink);
+  background: var(--local-paper);
+  border: 1px solid var(--rain-edge);
+  border-radius: 26px;
+}
+.rain-settings::backdrop { background: rgb(1 12 25 / 68%); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rain-settings-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; text-align: left; }
+#rain-settings-heading { font: 500 28px/1.2 var(--local-display); letter-spacing: -.04em; }
+#focus-timer .rain-settings-heading button { width: 44px; height: 44px; }
+.rain-settings form > button { margin-top: 16px; width: 100%; }
+.rain-caption { margin-top: 16px; color: var(--local-accent); font-size: 14px; }
+
+#seo-content[data-local-timer="rain"] > :is(.seo-hero, .seo-guide, .seo-section, .seo-advantage, .seo-final),
+.seo-shell:has(> [data-local-timer="rain"]) > .seo-footer {
+  width: min(100% - 2 * var(--rain-gutter), 65rem);
+  margin-inline: auto;
+}
+#seo-content[data-local-timer="rain"] .seo-hero { padding-block: clamp(48px, 6vw, 84px) 12px; }
+#seo-content[data-local-timer="rain"] .seo-hero h1 { font-size: clamp(34px, 4vw, 56px); font-weight: 500; }
+[data-local-timer="rain"] h2 { font-family: var(--local-display); }
+#seo-content[data-local-timer="rain"] :is(.seo-steps, .seo-advantage) {
+  background: var(--local-soft);
+  border-radius: 20px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (max-aspect-ratio: 3/4) {
+  [data-local-timer="rain"] #focus-timer .seo-focus-stage { --street: url('/backgrounds/aesthetic/rainy-street-portrait.webp'); }
+}
+@media (min-width: 640px) {
+  body:has(.feedback-widget) [data-local-timer="rain"] .seo-focus-stage:not(:fullscreen):not(.is-expanded) .seo-stage-toolbar {
+    padding-right: max(0px, 88px + env(safe-area-inset-right) - var(--rain-gutter));
+  }
+}
+@media (max-width: 800px) {
+  [data-local-timer="rain"] .seo-stage-toolbar { grid-template-columns: auto auto 1fr auto 46px; gap: 8px; }
+  .rain-motion span { display: none; }
+  .rain-audio input { width: 76px; }
+}
+@media (max-width: 660px) {
+  .seo-shell:has(> [data-local-timer="rain"]) > .seo-header {
+    flex-direction: column;
+    align-items: center;
+    padding-top: max(14px, env(safe-area-inset-top));
+    gap: 6px;
+  }
+  .seo-shell:has(> [data-local-timer="rain"]) .seo-header nav {
+    width: min(100%, 410px);
+    justify-content: space-between;
+    gap: 4px;
+    font-size: clamp(12px, 3.25vw, 13px);
+  }
+  .seo-shell:has(> [data-local-timer="rain"]) .seo-header nav a:last-child { padding-inline: 8px; gap: 3px; }
+  [data-local-timer="rain"] #focus-timer .seo-focus-stage:not(.is-expanded):not(:fullscreen) {
+    padding-top: max(106px, calc(94px + env(safe-area-inset-top)));
+  }
+  [data-local-timer="rain"] #focus-timer .seo-focus-stage { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  [data-local-timer="rain"] .seo-stage-toolbar { grid-template-columns: auto 1fr auto auto 46px; }
+  .rain-guide-link { min-width: 44px; }
+  .rain-guide-link span { display: none; }
+  .rain-clock { padding-block: 20px 4svh; }
+  .rain-goal, .rain-summary:has(p:not(:empty)) { background: var(--rain-glass); }
+  .rain-summary:has(p:not(:empty)) { margin-top: 10px; padding: 0 12px 8px; border-radius: 12px; }
+  .rain-audio label svg { display: none; }
+}
+@media (max-width: 500px) {
+  [data-local-timer="rain"] .seo-stage-toolbar {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto auto;
+    gap: 10px 6px;
+  }
+  .rain-audio { grid-column: 1 / -1; justify-self: center; }
+  .rain-audio label svg { display: block; }
+  .rain-audio input { width: min(26vw, 105px); }
+  .rain-guide-link { grid-column: 2; grid-row: 2; }
+  .rain-guide-link span { display: inline; }
+  [data-local-timer="rain"] #focus-timer .seo-stage-toolbar .rain-motion { grid-column: 1; grid-row: 2; justify-self: start; padding-inline: 10px; }
+  [data-local-timer="rain"] .seo-stage-toolbar .seo-button { grid-column: 3; grid-row: 2; justify-self: end; }
+}
+@media (max-height: 650px) {
+  .rain-clock { padding-block: 8px 12px; }
+  .rain-track { margin: 4px 0 10px; }
+  .rain-modes { margin-bottom: 10px; }
+  .rain-goal { margin-top: 8px; }
+}
+@media (max-height: 480px) and (min-width: 661px) {
+  .seo-shell:has(> [data-local-timer="rain"]) > .seo-header { padding-top: max(4px, env(safe-area-inset-top)); }
+  [data-local-timer="rain"] #focus-timer .seo-focus-stage {
+    padding-block: max(50px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  }
+  .rain-clock { padding-block: 4px; }
+  .rain-modes, .rain-track { margin-block: 2px; }
+  .rain-goal { margin-top: 2px; }
+}
+@media (forced-colors: active) {
+  [data-local-timer="rain"] #focus-timer .seo-focus-stage { background: Canvas; }
+  [data-local-timer="rain"] .seo-focus-stage::before, .rainfall, #focus-timer .rain-motion, .rain-track svg { display: none; }
+  #focus-timer .rain-modes button { border-color: ButtonText; }
+  #focus-timer .rain-modes button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .rain-audio input { appearance: auto; }
+}

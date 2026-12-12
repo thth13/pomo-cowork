@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { authorizeAdmin } from '@/lib/adminRequest'
 import { prisma } from '@/lib/db'
-import { ACTIVITY_EXCLUDED_USERNAME, isWorkspaceTool, workspaceToolNames, type ActivityHistory, type ActivityPerson, type WorkspaceTool } from '@/lib/workspaceActivity'
+import { ACTIVITY_EXCLUDED_USERNAME, isWorkspaceTool, menuPages, workspaceToolNames, type ActivityHistory, type ActivityPerson, type WorkspaceTool } from '@/lib/workspaceActivity'
 
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -22,19 +22,6 @@ function pagination(total: number, requested: number) {
   return { page: Math.min(requested, Math.max(1, Math.ceil(total / pageSize))), pageSize, total }
 }
 
-// Exact menu destinations. Timer has a localized URL and profiles have a URL per person.
-const menuPages = [
-  { path: '/', name: 'Timer' },
-  { path: '/projects', name: 'Projects' },
-  { path: '/projects/public', name: 'Blogs' },
-  { path: '/rooms', name: 'Rooms' },
-  { path: '/leaderboard', name: 'Leaderboard' },
-  { path: '/statistics', name: 'Statistics' },
-  { path: '/habits', name: 'Habits' },
-  { path: '/profile', name: 'Profile' },
-  { path: '/settings', name: 'Settings' },
-]
-
 async function menuPageVisits() {
   const counts = await prisma.$queryRaw<{ path: string; visits: bigint }[]>`
     SELECT path, COUNT(*) AS visits FROM (
@@ -53,20 +40,33 @@ async function menuPageVisits() {
   return { pages: pages.sort((a, b) => b.count - a.count) }
 }
 
-async function liveTools(tx: Transaction, tool: WorkspaceTool | null, requested: number) {
-  const now = new Date()
-  const openTools = Prisma.sql`FROM workspace_tool_visits v WHERE v."closedAt" IS NULL AND ${hasProfile} AND NOT EXISTS (
+const toolVisits = Prisma.sql`FROM workspace_tool_visits v WHERE ${hasProfile} AND NOT EXISTS (
     SELECT 1 FROM users u WHERE u.id = COALESCE(v."userId", v."visitorId") AND lower(u.username) = ${ACTIVITY_EXCLUDED_USERNAME}
   )`
+
+function sortedToolCounts(totals: { tool: WorkspaceTool; count: number | bigint }[]) {
+  const byTool = new Map(totals.map(row => [row.tool, Number(row.count)] as const))
+  return (Object.keys(workspaceToolNames) as WorkspaceTool[])
+    .map(tool => ({ tool, count: byTool.get(tool) ?? 0 }))
+    .sort((a, b) => b.count - a.count || workspaceToolNames[a.tool].localeCompare(workspaceToolNames[b.tool], 'en'))
+}
+
+async function toolOpenCounts() {
+  const totals = await prisma.$queryRaw<{ tool: WorkspaceTool; count: bigint }[]>`
+    SELECT tool, COUNT(*) AS count ${toolVisits} GROUP BY tool
+  `
+  return { view: 'open-counts', counts: sortedToolCounts(totals) }
+}
+
+async function liveTools(tx: Transaction, tool: WorkspaceTool | null, requested: number) {
+  const now = new Date()
+  const openTools = Prisma.sql`${toolVisits} AND v."closedAt" IS NULL`
   const totals = await tx.$queryRaw<{ tool: WorkspaceTool; count: number }[]>`
     SELECT tool, COUNT(DISTINCT COALESCE("userId", "visitorId"))::int AS count
     ${openTools} GROUP BY tool
   `
-  const byTool = new Map(totals.map(row => [row.tool, row.count] as const))
-  const counts = (Object.keys(workspaceToolNames) as WorkspaceTool[])
-    .map(tool => ({ tool, count: byTool.get(tool) ?? 0 }))
-    .sort((a, b) => b.count - a.count || workspaceToolNames[a.tool].localeCompare(workspaceToolNames[b.tool], 'en'))
-  const paging = pagination(tool ? byTool.get(tool) ?? 0 : 0, requested)
+  const counts = sortedToolCounts(totals)
+  const paging = pagination(tool ? counts.find(row => row.tool === tool)?.count ?? 0 : 0, requested)
   const people = paging.total ? await tx.$queryRaw<(ActivityPerson & { lastSeenAt: Date })[]>`
     SELECT ${personColumns}, v."lastSeenAt" FROM (
       SELECT DISTINCT ON (COALESCE("userId", "visitorId")) "userId", "visitorId", "lastSeenAt"
@@ -165,6 +165,7 @@ export async function GET(request: NextRequest) {
     if (denied) return denied
     const params = request.nextUrl.searchParams
     const view = params.get('view') ?? 'pages'
+    if (view === 'open-counts') return NextResponse.json(await toolOpenCounts(), { headers })
     if (view === 'menu-pages') return NextResponse.json(await menuPageVisits(), { headers })
     const tool = params.get('tool')
     const action = params.get('action') ?? 'all'

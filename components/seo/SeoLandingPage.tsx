@@ -50,7 +50,9 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
   const groupStudy = slug === 'group-study-timer'
   const fullscreenTimerPage = slug === 'fullscreen-timer'
   const aestheticTimerPage = slug === 'aesthetic-timer'
-  const timerFirst = fullscreenTimerPage || aestheticTimerPage
+  const photoDesk = page.localTimer === 'pastel' || page.localTimer === 'rain'
+  const timerFirst = fullscreenTimerPage || aestheticTimerPage || photoDesk
+  const showHeroActions = !page.compactWorkspace && !fullscreenTimerPage && !aestheticTimerPage
   const workspace = page.localTimer ? (
     <LocalStudyTimer key={slug} variant={page.localTimer} />
   ) : (
@@ -104,21 +106,21 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
         ],
       }} />
       {timerFirst && workspace}
-      <header className="seo-hero">
+      <header className="seo-hero" id={photoDesk ? 'study-guide' : undefined}>
         {languagePaths && <nav aria-label={language === 'es' ? 'Idioma' : 'Language'}>
           <Link href={languagePaths.en} hrefLang="en" lang="en" aria-current={language === 'en' ? 'page' : undefined}>English</Link>
           {' · '}
           <Link href={languagePaths.es} hrefLang="es" lang="es" aria-current={language === 'es' ? 'page' : undefined}>Español</Link>
         </nav>}
-        {!page.compactWorkspace && !timerFirst && <p className="seo-eyebrow">Pomo Cowork · {language === 'es' ? page.social ? 'Tiempo en compañía' : 'Una tarea a la vez' : page.social ? 'Time together' : 'Make time for one thing'}</p>}
+        {showHeroActions && <p className="seo-eyebrow">Pomo Cowork · {language === 'es' ? page.social ? 'Tiempo en compañía' : 'Una tarea a la vez' : page.social ? 'Time together' : 'Make time for one thing'}</p>}
         {!aestheticTimerPage && <h1>{page.heading}</h1>}
         {page.intro && <p className="seo-intro">{page.intro}</p>}
         {bodyDoubling && <div className="seo-doubling-actions">
           <a className="seo-button seo-video-start" href={BODY_DOUBLING_VIDEO_PATH}><Video size={19} aria-hidden="true" />Start a video session with friends</a>
           <Link className="seo-text-link" href="/rooms?create=1">Create your own room</Link>
         </div>}
-        {!page.compactWorkspace && !timerFirst && <div className="seo-hero-actions">
-          <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">↓</span></a>
+        {showHeroActions && <div className="seo-hero-actions">
+          <a className="seo-button" href="#focus-timer">{page.cta} <span aria-hidden="true">{photoDesk ? '↑' : '↓'}</span></a>
           {page.social && !page.compactWorkspace && <Link className="seo-text-link" href="/rooms">{language === 'es' ? 'Encuentra una sala para tu grupo' : 'Find a room for your group'}</Link>}
         </div>}
       </header>

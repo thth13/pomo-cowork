@@ -1,4 +1,5 @@
 import SeoLandingPage, { getSeoMetadata } from '@/components/seo/SeoLandingPage'
+import './rain.css'
 
 export const metadata = getSeoMetadata('rain-timer')
 

@@ -1446,18 +1446,20 @@ as requested, instead of the shared workspace timer. `LocalStudyTimer.module.css
 owns their semantic `--local-*` tokens and maps them to the editorial shell's pixel
 roles locally. Pastel uses lavender paper (#fbf6fc), plum ink (#40364f), and sunset
 peach (#edc0a4); cozy uses reading-paper (#f7f4e8) and green ink (#354539); rain uses
-blue-night (#1b303d) and mist ink (#e6f1f4); anime uses lavender (#f5f2fc) and violet
+night blue (#081923) with pale cyan (#a1e9ee). Anime uses lavender (#f5f2fc) and violet
 ink (#39355b); the stopwatch uses notebook blue (#edf4f4) and teal ink (#26494e).
 These are intentional fixed scenes in either site theme, not saved appearance settings.
 Scenery contrast sampling and translucent editorial styling exclude their main element.
-Forced colors restores system colors. Existing outer header/footer retain site styling.
+Forced colors restores system colors.
 
-Georgia carries the sunset, cozy and rain display; Trebuchet carries Animedoro;
-Courier carries the stopwatch, with inherited Inter for labels and prose. No fonts
-or image downloads are added. Original inline SVG/CSS scenes are decorative and
-static: sunset hills, tea/books, a rain window, mountains, and a ruled notebook.
-Sunset and Animedoro center the clock above a landscape; cozy/rain split the desk
-note and instrument; the stopwatch uses a ruled journal. All stack on narrow screens.
+Rain centers light Inter digits over Masahiro Miyagi’s photograph of a wet street
+in Japan. The header and footer follow the night palette. The two local WebP crops
+are credited in `public/backgrounds/CREDITS.md`. `RainStage` keeps sound, motion
+and fullscreen controls together. `Rainfall` draws falling drops and ripples behind
+the clock, stops drawing offscreen and starts disabled with reduced motion.
+The sunset desk centers its Cormorant Garamond clock over a still lake illustration.
+The cozy desk pairs a note with its Georgia clock. Animedoro uses Trebuchet over
+mountains, and the stopwatch uses Courier on a ruled notebook.
 
 `useLocalStudyTimer` is the per-mount timing owner for these five tools: timestamp
 arithmetic with millisecond pause preservation, idle/running/paused/finished states,
@@ -2856,12 +2858,17 @@ The Pro Brutalism theme pairs warm newsprint with black framing and hard offset 
 Windows 95 uses a teal desktop, navy title bars and beveled gray controls.
 Its timer alone uses a title bar with the mode and controls aligned in a single row.
 Pocket Garden Night is free under Special Themes. Studio, Brutalism,
-Neobrutalism, Windows 95 and Deep Survey require Pro. Selecting an unlocked
+Neobrutalism, Windows 95, Deep Survey and Moonrise require Pro. Selecting an unlocked
 card applies its matching background. Each card previews the background behind the
 matching window. The cards form a two-column grid on desktop and stack as compact
-rows at narrow widths. The Backgrounds gallery excludes these bundled IDs.
+rows at narrow widths. Of these special themes, only Moonrise also offers its wallpaper separately in Backgrounds as Picton at dusk (Pro).
 Existing saved IDs remain valid. Pocket Garden stays in Themes and its daylight
 grid remains available in Backgrounds.
+
+## Moonrise
+
+Moonrise pairs plum panels and peach controls with [Picton Sunset by Leyvaine Davids](https://unsplash.com/photos/mountains-and-lake-at-dusk-with-purple-sky-ymyUCy5t_SY) ([Unsplash License](https://unsplash.com/license)).
+The workspace and preview use local WebP files in `public/backgrounds/images`.
 
 ## Deep Survey
 

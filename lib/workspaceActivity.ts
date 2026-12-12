@@ -6,8 +6,21 @@ export function shouldRecordPageVisit(pathname: string) {
   return pathname !== '/admin' && pathname !== '/admin/'
 }
 
+// Exact menu destinations. Timer has a localized URL and profiles have a URL per person.
+export const menuPages = [
+  { path: '/', name: 'Timer' },
+  { path: '/projects', name: 'Projects' },
+  { path: '/projects/public', name: 'Blogs' },
+  { path: '/rooms', name: 'Rooms' },
+  { path: '/leaderboard', name: 'Leaderboard' },
+  { path: '/statistics', name: 'Statistics' },
+  { path: '/habits', name: 'Habits' },
+  { path: '/profile', name: 'Profile' },
+  { path: '/settings', name: 'Settings' },
+] as const
+
 export interface MenuPageVisitSummary {
-  pages: { name: string; count: number }[]
+  pages: { name: typeof menuPages[number]['name']; count: number }[]
 }
 
 export const workspaceToolNames = { ...gardenCopy.en.toolLabels, timer: 'Minimal timer' }
@@ -41,9 +54,14 @@ export interface ActivityHistory {
   rows: (ActivityPerson & { id: string; action: 'visited' | 'opened' | 'closed'; pagePath: string; tool: WorkspaceTool | null; occurredAt: string })[]
 }
 
+export interface ToolOpenCounts {
+  view: 'open-counts'
+  counts: { tool: WorkspaceTool; count: number }[]
+}
+
 export interface LiveToolActivity extends ActivityPagination {
   view: 'live'
-  counts: { tool: WorkspaceTool; count: number }[]
+  counts: ToolOpenCounts['counts']
   people: (ActivityPerson & { lastSeenAt: string })[]
   updatedAt: string
 }

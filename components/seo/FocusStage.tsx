@@ -6,7 +6,7 @@ import { useI18n } from '@/components/I18nProvider'
 
 interface FocusStageProps {
   children: ReactNode
-  presentation?: 'aesthetic' | 'fullscreen'
+  presentation?: 'aesthetic' | 'fullscreen' | 'study'
   backdrop?: ReactNode
   toolbarControls?: ReactNode
 }
@@ -78,21 +78,22 @@ export default function FocusStage({ children, presentation, backdrop, toolbarCo
   }
 
   const aesthetic = presentation === 'aesthetic'
+  const toolbarBelow = aesthetic || presentation === 'study'
   const fullscreenLabel = expanded ? (es ? 'Salir de pantalla completa' : 'Exit fullscreen') : (es ? 'Pantalla completa' : 'Fullscreen')
   const FullscreenIcon = expanded ? Minimize2 : Maximize2
   const toolbar = <div className="seo-stage-toolbar">
     {toolbarControls}
     <button ref={trigger} type="button" className="seo-button" aria-pressed={expanded} onClick={toggle}
-      aria-label={aesthetic ? fullscreenLabel : undefined} title={aesthetic ? fullscreenLabel : undefined}>
+      aria-label={toolbarBelow ? fullscreenLabel : undefined} title={toolbarBelow ? fullscreenLabel : undefined}>
       {presentation ? <><FullscreenIcon size={17} strokeWidth={1.65} aria-hidden="true" /><span>{fullscreenLabel}</span></> : fullscreenLabel}
     </button>
   </div>
 
   return <div ref={stage} data-focus-stage role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined} aria-label={expanded ? (es ? 'Temporizador en pantalla completa' : 'Fullscreen timer') : undefined} className={`seo-focus-stage${aesthetic ? ' seo-focus-stage-aesthetic' : ''}${expanded ? ' is-expanded' : ''}`}>
     {backdrop}
-    {!aesthetic && toolbar}
+    {!toolbarBelow && toolbar}
     <p className="seo-stage-message" role="status">{message}</p>
     {children}
-    {aesthetic && toolbar}
+    {toolbarBelow && toolbar}
   </div>
 }
