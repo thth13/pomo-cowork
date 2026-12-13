@@ -29,7 +29,7 @@ export const PaywallModal = ({ onClose, description, feature }: PaywallModalProp
   const planGroupId = useId()
   const [activationError, setActivationError] = useState<string | null>(null)
   const { isAuthenticated, token, checkAuth, user } = useAuthStore()
-  const { t: { paywall: copy } } = useI18n()
+  const { language, t: { paywall: copy } } = useI18n()
   const paywallTranslationsRef = useRef(copy)
   const hasLoggedOpen = useRef(false)
   paywallTranslationsRef.current = copy
@@ -133,6 +133,7 @@ export const PaywallModal = ({ onClose, description, feature }: PaywallModalProp
       // Release the native dialog's top layer before Paddle mounts its overlay.
       flushSync(() => setIsCheckoutOpen(true))
       paddle.Checkout.open({
+        settings: { locale: language },
         transactionId: data.transactionId,
         customer: user?.email ? { email: user.email } : undefined,
       })

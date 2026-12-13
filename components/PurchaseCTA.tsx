@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { initializePaddle, Paddle, CheckoutEventNames, Environments } from '@paddle/paddle-js'
 import AuthModal from '@/components/AuthModal'
+import { useI18n } from '@/components/I18nProvider'
 import { useAuthStore } from '@/store/useAuthStore'
 
 interface PurchaseCTAProps {
@@ -16,6 +17,7 @@ interface PurchaseCTAProps {
 
 export default function PurchaseCTA({ priceLabel, planName, planId }: PurchaseCTAProps) {
   const { isAuthenticated, isLoading, token, checkAuth, user } = useAuthStore()
+  const { language } = useI18n()
   const router = useRouter()
   const [paddle, setPaddle] = useState<Paddle | undefined>()
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
@@ -126,6 +128,7 @@ export default function PurchaseCTA({ priceLabel, planName, planId }: PurchaseCT
       const data = await res.json()
       if (!res.ok || !data.transactionId) throw new Error(data.error ?? 'Checkout failed')
       paddle.Checkout.open({
+        settings: { locale: language },
         transactionId: data.transactionId,
         customer: user?.email ? { email: user.email } : undefined,
       })
