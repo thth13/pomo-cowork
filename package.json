@@ -10,6 +10,8 @@
     "start": "next start",
     "lint": "next lint",
     "prisma:migrate": "prisma migrate deploy",
+    "prisma:migrate:dev": "prisma migrate deploy",
+    "prisma:migrate:prod": "node --env-file=.env scripts/migrate-prod.mjs",
     "achievements:backfill": "tsx scripts/backfill-achievements.ts",
     "achievements:test": "tsx --test lib/achievements/engine.test.ts"
   },

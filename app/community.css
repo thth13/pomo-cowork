@@ -373,23 +373,95 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
 .daily-goal-targets:disabled .daily-goal-preset { opacity: .5; cursor: not-allowed; }
 .daily-goal-dialog input:focus-visible { outline: 2px solid var(--pixel-ink); outline-offset: 3px; }
 @media (forced-colors: active) { .daily-goal-preset[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; } }
-.paywall-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
-.paywall-features { min-width: 0; padding: 24px 24px 0 0; }
-.paywall-plans legend { margin: 0 0 16px; font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--pixel-ink); }
-.paywall-features-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.paywall-features-heading h3 { margin: 0; color: var(--pixel-ink); font-size: 17px; font-weight: 650; line-height: 1.4; letter-spacing: -.025em; }
-.paywall-features-heading p { margin-top: 4px; color: var(--pixel-muted); font-size: 11px; line-height: 1.6; }
-.paywall-features-badge { flex: none; padding: 6px 7px; border: 1px solid var(--pixel-line); border-radius: var(--theme-control-radius, 2px); color: var(--pixel-tomato-ink); background: var(--pixel-tomato-soft); font-family: var(--font-pixel); font-size: 8px; line-height: 1.5; }
-.paywall-features ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.paywall-features li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 6px 10px; border-bottom: 1px solid var(--pixel-line); color: var(--pixel-ink); font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.paywall-features li:last-child { border-bottom-color: transparent; }
-.paywall-feature-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: var(--pixel-growth); }
-.paywall-purchase { min-width: 0; padding: 24px 0 0 24px; border-left: 1px solid var(--pixel-line); }
+/* Only the purchase dialog gets the illustrated header and split layout. */
+.community-dialog.pro-offer {
+  width: min(812px, calc(100vw - 24px));
+  --offer-padding: clamp(18px, 3vw, 28px);
+  --offer-rule: color-mix(in srgb, var(--pixel-line) 60%, transparent);
+}
+.pro-offer .community-dialog-heading {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  padding: 22px 64px 22px var(--offer-padding);
+  background-color: var(--pixel-screen);
+  background-image:
+    linear-gradient(to right, transparent, var(--pixel-screen) 42%),
+    linear-gradient(color-mix(in srgb, var(--pixel-growth) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--pixel-growth) 9%, transparent) 1px, transparent 1px);
+  background-size: auto, 16px 16px, 16px 16px;
+}
+.pro-offer .community-dialog-heading::before {
+  content: '';
+  flex: none;
+  width: 68px;
+  height: 68px;
+  background: url('/mascot/sprout.svg') center / contain no-repeat;
+}
+.pro-offer .community-dialog-heading h2 {
+  font-family: inherit;
+  font-size: clamp(22px, 3.5vw, 29px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.pro-offer .community-dialog-heading p { font-size: 14px; line-height: 1.45; color: var(--pixel-ink); text-wrap: pretty; }
+.pro-offer .community-dialog-body { padding: 0; }
+.paywall-columns {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  grid-template-areas: "features purchase";
+  overflow-wrap: anywhere;
+}
+.paywall-features, .paywall-purchase { min-width: 0; padding: 24px var(--offer-padding); }
+.paywall-features {
+  grid-area: features;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--pixel-screen) 30%, transparent);
+  border-right: 1px solid var(--offer-rule);
+}
+.paywall-plans legend, .paywall-features h3 {
+  margin: 0 0 16px;
+  padding: 0;
+  color: var(--pixel-ink);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -.025em;
+}
+.paywall-features ul { display: grid; flex: 1; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.paywall-features li { display: flex; gap: 12px; font-size: 14px; line-height: 1.4; }
+.paywall-feature-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--theme-control-radius, 2px);
+  background: var(--pixel-screen);
+  color: var(--pixel-growth);
+}
+.paywall-features strong { font-weight: 650; letter-spacing: -.015em; }
+.paywall-features p { margin: 2px 0 0; color: var(--pixel-muted); font-size: 12px; line-height: 1.5; }
+.paywall-features .paywall-support {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--offer-rule);
+}
+.paywall-support svg { flex: none; color: var(--pixel-tomato-ink); }
+.paywall-purchase { grid-area: purchase; }
 .paywall-plans { min-width: 0; margin: 0; padding: 0; border: 0; }
 .paywall-plan {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 84px;
   padding: 14px;
   border: 1px solid var(--pixel-line);
   border-radius: var(--theme-panel-radius, 3px);
@@ -397,21 +469,44 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 .paywall-plan + .paywall-plan { margin-top: 10px; }
-.paywall-plan:hover { background: var(--pixel-screen); }
-.paywall-plan:active { background: var(--pixel-shadow); }
-.paywall-plan:has(input:checked) { border-color: var(--pixel-tomato-ink); background: var(--pixel-tomato-soft); box-shadow: inset 3px 0 0 var(--pixel-tomato-ink); }
+.paywall-plan:hover { background: var(--pixel-screen); border-color: var(--pixel-muted); }
+.paywall-plan:has(input:checked) {
+  border-color: var(--pixel-tomato-ink);
+  background: var(--pixel-tomato-soft);
+  box-shadow: inset 0 0 0 1px var(--pixel-tomato-ink);
+}
 .paywall-plan:has(input:focus-visible) { outline: 2px solid var(--pixel-ink); outline-offset: 3px; }
 .paywall-plan:has(input:disabled) { cursor: not-allowed; opacity: .65; }
-.paywall-plan input { flex: none; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--pixel-tomato-ink); cursor: inherit; }
-.paywall-plan-content { display: block; flex: 1; min-width: 0; }
-.paywall-plan-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1.6; }
-.paywall-best-value { padding: 2px 6px; border: 1px solid var(--pixel-line); border-radius: var(--theme-control-radius, 2px); color: var(--pixel-tomato-ink); font-size: 10px; font-weight: 500; }
-.paywall-price { display: block; margin-top: 8px; font-size: 26px; font-weight: 600; letter-spacing: -.04em; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.paywall-billing { display: block; margin-top: 6px; color: var(--pixel-muted); font-size: 11px; line-height: 1.7; }
-.paywall-checkout { width: 100%; min-height: 46px; margin-top: 16px; cursor: pointer; }
+.paywall-plan input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--pixel-tomato-ink); cursor: inherit; }
+.paywall-plan-content { flex: 1 1 116px; min-width: 0; }
+.paywall-plan-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 15px; font-weight: 650; line-height: 1.4; }
+.paywall-saving {
+  padding: 2px 6px;
+  border-radius: var(--theme-control-radius, 2px);
+  background: var(--pixel-tomato);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+.paywall-billing { display: block; margin-top: 4px; color: var(--pixel-muted); font-size: 12px; line-height: 1.5; }
+.paywall-plan:has(input:checked) .paywall-billing { color: var(--pixel-ink); }
+.paywall-price { margin-left: auto; font-size: 12px; font-weight: 500; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.paywall-price strong { font-size: 24px; font-weight: 700; letter-spacing: -.045em; }
+.paywall-renewal { margin-top: 16px; font-size: 13px; line-height: 1.55; text-align: center; text-wrap: balance; }
+.paywall-renewal strong { display: block; font-weight: 600; }
+.community-button.paywall-checkout {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff;
+  cursor: pointer;
+}
 .paywall-checkout svg { flex: none; }
 .paywall-spinner { animation: community-spin .8s linear infinite; }
-.paywall-terms { margin-top: 14px; color: var(--pixel-muted); font-size: 10px; line-height: 1.8; text-align: center; }
+.paywall-secure { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; font-weight: 500; }
+.paywall-terms { margin-top: 10px; color: var(--pixel-muted); font-size: 11px; line-height: 1.6; text-align: center; text-wrap: pretty; }
 .paywall-terms a { text-decoration: underline; text-underline-offset: 3px; }
 .paywall-terms a:hover { color: var(--pixel-ink); }
 .paywall-terms a:active { color: var(--pixel-tomato-ink); }
@@ -423,12 +518,32 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
   .paywall-dialog .community-dialog-body { padding: 0 18px 18px; }
   .premium-grant-dialog .community-dialog-body { padding-top: 18px; }
   :is(.room-invite-dialog, .room-settings-dialog, .room-leave-dialog) .community-dialog-body { padding-top: 18px; }
-  .paywall-columns { grid-template-columns: minmax(0, 1fr); }
-  .paywall-features { padding: 18px 0; }
-  .paywall-features ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-  .paywall-features li { align-items: flex-start; gap: 7px; padding-inline: 6px; font-size: 12px; }
-  .paywall-feature-icon { width: 22px; height: 22px; }
-  .paywall-purchase { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--pixel-line); }
+}
+@media (max-width: 719px) {
+  .community-dialog.pro-offer { width: min(490px, calc(100vw - 20px)); --offer-padding: clamp(14px, 4.5vw, 22px); }
+  .pro-offer .community-dialog-heading { gap: 12px; padding: 16px 50px 16px var(--offer-padding); }
+  .pro-offer .community-dialog-heading::before { width: 42px; height: 42px; }
+  .pro-offer .community-dialog-heading p { font-size: 13px; }
+  .pro-offer .community-dialog-body { padding: 0; }
+  .paywall-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "purchase" "features"; }
+  .paywall-features, .paywall-purchase { padding-block: 18px; }
+  .paywall-features { border-right: 0; border-top: 1px solid var(--offer-rule); }
+  .paywall-plans legend, .paywall-features h3 { margin-bottom: 12px; }
+  .paywall-plan { min-height: 74px; padding: 12px; gap: 6px 8px; }
+  .paywall-price strong { font-size: 22px; }
+  .paywall-renewal { margin-top: 12px; }
+}
+@media (max-width: 420px), (max-height: 520px) {
+  .pro-offer .community-dialog-heading::before { display: none; }
+  .pro-offer .community-dialog-heading h2 { font-size: 20px; }
+}
+@media (max-width: 359px) {
+  .paywall-plan-content { flex-basis: 94px; }
+  .paywall-price strong { font-size: 20px; }
+}
+@media (max-height: 520px) {
+  .pro-offer .community-dialog-heading { padding-block: 12px; }
+  .pro-offer .community-dialog-heading p { margin-top: 2px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .paywall-plan { transition: none; }
@@ -437,7 +552,8 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
 @media (forced-colors: active) {
   .paywall-dialog { --pixel-paper: Canvas; --pixel-screen: Canvas; --pixel-ink: CanvasText; --pixel-muted: CanvasText; --pixel-line: ButtonText; --pixel-shadow: transparent; --pixel-tomato-soft: Canvas; --pixel-tomato-ink: Highlight; --pixel-growth: CanvasText; }
   .paywall-plan:has(input:checked) { outline: 2px solid Highlight; outline-offset: -3px; }
-  .paywall-checkout { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  .community-button.paywall-checkout { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+  .paywall-saving { border: 1px solid ButtonText; }
 }
 .community-dialog.kofi-support-dialog { --pixel-paper: #fff; --pixel-ink: #25252b; --pixel-muted: #71717a; --pixel-line: #ececf0; --pixel-screen: #f4f4f5; --pixel-shadow: #e9e9ec; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: hidden; background: #fff; color: #25252b; color-scheme: light; border: 0; border-radius: 12px; box-shadow: 0 24px 80px rgb(0 0 0 / 24%), 0 4px 16px rgb(0 0 0 / 10%); }
 .kofi-support-dialog::backdrop { background: rgb(0 0 0 / 45%); }

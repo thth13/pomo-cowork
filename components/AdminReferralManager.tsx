@@ -1,9 +1,10 @@
 'use client'
 
 import { userProfileHref } from '@/lib/userProfile'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store/useAuthStore'
 import NotificationToast from '@/components/NotificationToast'
+import CommunityDialog from '@/components/CommunityDialog'
 import type {
   ReferralLink,
   ReferralPurchaseEntry,
@@ -27,7 +28,8 @@ interface ProUserEntry {
   username: string
   email: string
   avatarUrl?: string | null
-  proExpiresAt?: string | null
+  proExpiresAt: string | null
+  managedByPaddle: boolean
   createdAt: string
   lastSeenAt?: string | null
 }
@@ -40,7 +42,7 @@ const getBaseUrl = () => {
 export type AdminSection = 'activity' | 'conversions' | 'overview' | 'metrics' | 'user-counts' | 'referrals' | 'users' | 'support' | 'events' | 'directory' | 'chat' | 'wall' | 'habits' | 'beep' | 'beep-events' | 'visitors' | 'updates'
 
 export default function AdminReferralManager({ section = 'referrals' }: { section?: AdminSection }) {
-  const { isAuthenticated, isLoading, checkAuth } = useAuthStore()
+  const { isAuthenticated, isLoading, checkAuth, token } = useAuthStore()
   const [referralsLoading, setReferralsLoading] = useState(false)
   const [loaded, setLoaded] = useState({ referrals: false, users: false, support: false })
   const [items, setItems] = useState<ReferralLink[]>([])
@@ -63,6 +65,11 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
   const [premiumUsername, setPremiumUsername] = useState('')
   const [premiumMessage, setPremiumMessage] = useState('')
   const [isGrantingPremium, setIsGrantingPremium] = useState(false)
+  const [revokeTarget, setRevokeTarget] = useState<ProUserEntry | null>(null)
+  const [revoking, setRevoking] = useState(false)
+  const [revokeError, setRevokeError] = useState('')
+  const revokeRequest = useRef<AbortController | null>(null)
+  const refreshProUsers = useRef<HTMLButtonElement>(null)
   const [toastMessage, setToastMessage] = useState('')
   const [toastType, setToastType] = useState<'success' | 'error' | 'info' | 'warning'>('info')
   const [showToast, setShowToast] = useState(false)
@@ -160,10 +167,9 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
     }
   }, [isAuthenticated])
 
-  const fetchProUsers = async () => {
+  const fetchProUsers = useCallback(async () => {
     setProUsersLoading(true)
     try {
-      const token = localStorage.getItem('token')
       const response = await fetch('/api/admin/pro-users', {
         headers: {
           Authorization: token ? `Bearer ${token}` : '',
@@ -185,16 +191,67 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
     } finally {
       setProUsersLoading(false)
     }
-  }
+  }, [token])
 
   useEffect(() => {
     if (isAuthenticated) {
       void fetchProUsers()
     }
-  }, [isAuthenticated])
+    setRevokeTarget(null)
+    setRevoking(false)
+    return () => {
+      revokeRequest.current?.abort()
+      revokeRequest.current = null
+    }
+  }, [isAuthenticated, fetchProUsers])
+
+  useEffect(() => {
+    if (section !== 'users' && !revoking) setRevokeTarget(null)
+  }, [section, revoking])
+
+  const handleRevokePremium = async () => {
+    if (!revokeTarget || !token || revokeRequest.current || isGrantingPremium) return
+    const controller = new AbortController()
+    revokeRequest.current = controller
+    const timeout = window.setTimeout(() => controller.abort(), 15000)
+    setRevoking(true)
+    setRevokeError('')
+    try {
+      const response = await fetch('/api/admin/pro-users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId: revokeTarget.id, proExpiresAt: revokeTarget.proExpiresAt }),
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+        throw new Error(body?.error ?? 'Could not revoke Premium. Please try again.')
+      }
+      if (revokeRequest.current !== controller) return
+      setProUsers(current => current.filter(entry => entry.id !== revokeTarget.id))
+      setRevokeTarget(null)
+      setToastType('success')
+      setToastMessage(`Premium revoked for ${revokeTarget.username}.`)
+      setShowToast(true)
+      if (useAuthStore.getState().user?.id === revokeTarget.id) void checkAuth()
+      requestAnimationFrame(() => refreshProUsers.current?.focus({ preventScroll: true }))
+    } catch (error) {
+      if (revokeRequest.current === controller) {
+        setRevokeError(controller.signal.aborted || !(error instanceof Error)
+          ? 'Could not confirm the change. Refresh the list to check access.'
+          : error.message)
+      }
+    } finally {
+      window.clearTimeout(timeout)
+      if (revokeRequest.current === controller) {
+        revokeRequest.current = null
+        setRevoking(false)
+      }
+    }
+  }
 
   const handleGrantPremium = async () => {
-    if (isGrantingPremium) {
+    if (isGrantingPremium || revokeTarget || proUsersLoading) {
       return
     }
 
@@ -477,9 +534,9 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
           <div className="admin-panel-heading"><h2>Workspace management</h2><p>Manage growth, membership, and community feedback.</p><button type="button" className="admin-refresh" disabled={referralsLoading || proUsersLoading || supportLoading} onClick={() => { void fetchItems(); void fetchProUsers(); void fetchSupportMessages() }}>Refresh overview</button></div>
           {[
             { href: '#referrals', icon: Link2, title: 'Referral campaigns', description: 'Create links and review clicks, signups, and purchases.' },
-            { href: '#users', icon: Crown, title: 'Premium membership', description: 'Review active Pro accounts and grant Premium access.' },
+            { href: '#users', icon: Crown, title: 'Premium membership', description: 'Review active Pro accounts and grant or revoke Premium access.' },
             { href: '#support', icon: MessageSquare, title: 'Community support', description: 'Read messages and open the sender’s profile.' },
-            { href: '#events', icon: MousePointer2, title: 'Paywall activity', description: 'Review paywall opens, checkout clicks, and support clicks.' },
+            { href: '#events', icon: MousePointer2, title: 'Paywall activity', description: 'Review Upgrade clicks, paywall opens, checkout clicks, and support clicks.' },
           ].map(({ href, icon: Icon, title, description }) => (
             <a className="admin-shortcut" href={href} key={href}><span className="admin-shortcut-icon"><Icon size={20} aria-hidden="true" /></span><span><strong>{title}</strong><span>{description}</span></span><ArrowUpRight size={18} aria-hidden="true" /></a>
           ))}
@@ -798,10 +855,16 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
           <div>
             <h2 className="text-lg font-semibold text-[var(--admin-ink)]">Pro users</h2>
             <p className="mt-1 text-xs text-[var(--admin-muted)]">
-              Grant one month of Premium by username.
+              Grant one month by username or revoke access from the list below. Paddle subscriptions are managed separately.
             </p>
           </div>
-          <span className="text-xs text-[var(--admin-muted)]">{proUsers.length} total</span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[var(--admin-muted)]">{proUsers.length} total</span>
+            <button ref={refreshProUsers} type="button" className="community-button"
+              disabled={proUsersLoading || isGrantingPremium || revoking} onClick={() => void fetchProUsers()}>
+              Refresh
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
@@ -841,7 +904,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
           <button
             type="button"
             onClick={() => void handleGrantPremium()}
-            disabled={isGrantingPremium || !premiumUsername.trim() || !premiumMessage.trim()}
+            disabled={isGrantingPremium || proUsersLoading || revoking || !premiumUsername.trim() || !premiumMessage.trim()}
             className="inline-flex items-center justify-center rounded-xl bg-[var(--admin-accent)] px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--admin-accent-hover)] disabled:cursor-not-allowed disabled:bg-amber-300"
           >
             {isGrantingPremium ? 'Granting...' : 'Grant Premium for 1 month'}
@@ -855,12 +918,11 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
             <div className="text-sm text-[var(--admin-muted)]">No active pro users yet.</div>
           ) : (
             proUsers.map((entry) => (
-              <Link
+              <div
                 key={entry.id}
-                href={userProfileHref(entry)}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)] px-4 py-3 text-sm text-[var(--admin-secondary)] shadow-sm transition hover:border-amber-200 hover:bg-amber-50/50"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)] px-4 py-3 text-sm text-[var(--admin-secondary)] shadow-sm"
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <Link href={userProfileHref(entry)} className="flex min-w-0 items-center gap-3 hover:underline">
                   {entry.avatarUrl ? (
                     <Image
                       src={entry.avatarUrl}
@@ -886,21 +948,46 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                       </p>
                     ) : null}
                   </div>
-                </div>
-                <div className="flex items-center gap-3 text-right">
+                </Link>
+                <div className="flex flex-wrap items-center gap-3 text-right">
                   <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
                     Pro
                   </span>
                   <span className="text-[11px] text-[var(--admin-muted)]">
                     {entry.proExpiresAt ? `Active until ${formatShortDate(entry.proExpiresAt)}` : 'No expiry'}
                   </span>
+                  {entry.managedByPaddle ? (
+                    <span className="text-xs text-[var(--admin-muted)]">Managed by Paddle</span>
+                  ) : (
+                    <button type="button" className="community-button text-red-600 disabled:opacity-50"
+                      aria-haspopup="dialog" aria-label={`Revoke Premium for ${entry.username}`}
+                      disabled={revoking || isGrantingPremium}
+                      onClick={() => { setRevokeError(''); setRevokeTarget(entry) }}>
+                      Revoke Premium
+                    </button>
+                  )}
                 </div>
-              </Link>
+              </div>
             ))
           )}
         </div>
       </div>
 
+      <CommunityDialog open={!!revokeTarget && section === 'users'} variant="project-action"
+        title="Revoke Premium?" busy={revoking} onClose={() => setRevokeTarget(null)}
+        description="This account will lose Premium access immediately. Its projects, notes and activity will be kept.">
+        {revokeTarget && <p className="break-words text-sm">
+          <strong>{revokeTarget.username}</strong> · {revokeTarget.email}<br />
+          {revokeTarget.proExpiresAt ? `Active until ${formatShortDate(revokeTarget.proExpiresAt)}` : 'No expiry'}
+        </p>}
+        {revokeError && <p className="mt-3 text-sm text-red-600" role="alert">{revokeError}</p>}
+        <div className="mt-4 flex flex-wrap justify-end gap-3">
+          <button type="button" className="community-button" disabled={revoking} onClick={() => setRevokeTarget(null)}>Cancel</button>
+          <button type="button" className="community-button text-red-600" disabled={revoking || !token} onClick={() => void handleRevokePremium()}>
+            {revoking ? 'Revoking…' : 'Revoke Premium'}
+          </button>
+        </div>
+      </CommunityDialog>
       </section>
       <section hidden={section !== 'support'} aria-label="Support messages">
       <div className="rounded-2xl border border-[var(--admin-line)] bg-[var(--admin-surface)] p-6 shadow-sm backdrop-blur">

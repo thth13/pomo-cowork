@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { isAdminUser } from '@/lib/admin'
+import { GET_PRO_CLICK } from '@/lib/paywallEventTypes'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,10 +51,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid page' }, { status: 400 })
     }
 
+    const filter = request.nextUrl.searchParams.get('event')
+    if (filter !== null && filter !== GET_PRO_CLICK) {
+      return NextResponse.json({ error: 'Invalid event filter' }, { status: 400 })
+    }
+
     const pageSize = 50
-    const total = await prisma.paywallEvent.count()
+    // Merge guest clicks with a later linked account for the count only.
+    const [getPro] = await prisma.$queryRaw<{ clicks: number; uniqueVisitors: number; unidentified: number }[]>`
+      SELECT COUNT(*)::int AS clicks,
+        COUNT(DISTINCT COALESCE(e."userId", v."userId", e."visitorId"))::int AS "uniqueVisitors",
+        COUNT(*) FILTER (WHERE e."userId" IS NULL AND e."visitorId" IS NULL)::int AS unidentified
+      FROM paywall_events e
+      LEFT JOIN visitor_identities v ON v.id = e."visitorId"
+      WHERE e.event = ${GET_PRO_CLICK}
+    `
+    const total = filter ? getPro.clicks : await prisma.paywallEvent.count()
     const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / pageSize)))
     const events = await prisma.paywallEvent.findMany({
+      where: filter ? { event: GET_PRO_CLICK } : undefined,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -69,7 +85,7 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    return NextResponse.json({ events, page, pageSize, total }, {
+    return NextResponse.json({ events, page, pageSize, total, getPro }, {
       headers: { 'Cache-Control': 'private, no-store' },
     })
   } catch (error) {

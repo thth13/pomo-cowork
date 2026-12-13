@@ -85,7 +85,7 @@ export default function FocusSounds({ mixer }: { mixer: AmbientMixer }) {
           onChange={event => mixer.setMaster(Number(event.target.value))} />
         <output aria-hidden="true">{mixer.preferences.master}%</output>
       </footer>
-      {paywallTrigger && createPortal(<PaywallModal onClose={() => {
+      {paywallTrigger && createPortal(<PaywallModal feature="sounds" onClose={() => {
         setPaywallTrigger(null)
         requestAnimationFrame(() => paywallTrigger.focus({ preventScroll: true }))
       }} />, document.body)}

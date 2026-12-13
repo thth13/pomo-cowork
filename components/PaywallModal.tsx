@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, BarChart3, CalendarCheck, Clock3, Crown, FileText, Heart, Image as ImageIcon, Loader2, Timer, Users } from 'lucide-react'
+import { ArrowRight, BarChart3, CalendarCheck, Heart, Image as ImageIcon, Loader2, Lock, Timer, Users } from 'lucide-react'
 import { createPortal, flushSync } from 'react-dom'
 import CommunityDialog from '@/components/CommunityDialog'
 import Link from 'next/link'
@@ -10,13 +10,17 @@ import { useAuthStore } from '@/store/useAuthStore'
 import AuthModal from '@/components/AuthModal'
 import { useI18n } from '@/components/I18nProvider'
 import { logPaywallEvent } from '@/lib/paywallEvents'
+import { hasActiveProAccess } from '@/lib/proAccess'
+import { proPricing } from '@/lib/proPricing'
+import { premiumAmbientIds } from '@/lib/premiumAmbientSounds'
 
 interface PaywallModalProps {
   onClose: () => void
   description?: string
+  feature?: 'statistics' | 'rooms' | 'appearance' | 'sounds' | 'notes' | 'tracker'
 }
 
-export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
+export const PaywallModal = ({ onClose, description, feature }: PaywallModalProps) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('yearly')
   const [paddle, setPaddle] = useState<Paddle | undefined>()
   const [isProcessing, setIsProcessing] = useState(false)
@@ -25,10 +29,13 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
   const planGroupId = useId()
   const [activationError, setActivationError] = useState<string | null>(null)
   const { isAuthenticated, token, checkAuth, user } = useAuthStore()
-  const { t } = useI18n()
-  const paywallTranslationsRef = useRef(t.paywall)
+  const { t: { paywall: copy } } = useI18n()
+  const paywallTranslationsRef = useRef(copy)
   const hasLoggedOpen = useRef(false)
-  paywallTranslationsRef.current = t.paywall
+  paywallTranslationsRef.current = copy
+  const needsAccount = !isAuthenticated || Boolean(user?.isAnonymous)
+  const showSpinner = isProcessing || (!needsAccount && !paddle && !activationError)
+  const renewal = selectedPlan === 'yearly' ? copy.yearlyRenewal : copy.monthlyRenewal
 
   useEffect(() => {
     if (hasLoggedOpen.current) return
@@ -37,15 +44,11 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
   }, [])
 
   const features = [
-    { id: 'backgrounds', label: t.paywall.premiumBackgrounds, icon: ImageIcon },
-    { id: 'habits', label: t.paywall.unlimitedHabits, icon: CalendarCheck },
-    { id: 'notes', label: t.paywall.multipleNotes, icon: FileText },
-    { id: 'rooms', label: t.paywall.createPrivateRooms, icon: Users },
-    { id: 'statistics', label: t.paywall.advancedStatistics, icon: BarChart3 },
-    { id: 'time-entry', label: t.paywall.manualTimeEntry, icon: Clock3 },
-    { id: 'tracker', label: t.paywall.timeTrackerMode, icon: Timer },
-    { id: 'badge', label: t.paywall.proBadge, icon: Crown },
-    { id: 'project', label: t.paywall.supportProject, icon: Heart },
+    { icon: BarChart3, title: copy.insights, detail: copy.insightsDetail },
+    { icon: CalendarCheck, title: copy.routines, detail: copy.routinesDetail },
+    { icon: ImageIcon, title: copy.workspace, detail: copy.workspaceDetail.replace('{count}', String(premiumAmbientIds.length)) },
+    { icon: Users, title: copy.createPrivateRooms, detail: copy.roomsDetail },
+    { icon: Timer, title: copy.tracking, detail: copy.trackingDetail },
   ]
 
   const activateTransaction = async (transactionId: string, authToken: string) => {
@@ -107,7 +110,7 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
 
   const handleCheckout = async () => {
     void logPaywallEvent('paywall_checkout_click', selectedPlan)
-    if (!isAuthenticated) {
+    if (needsAccount) {
       setIsAuthModalOpen(true)
       return
     }
@@ -136,7 +139,7 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
     } catch (err) {
       console.error('Paddle checkout error:', err)
       setIsCheckoutOpen(false)
-      setActivationError(t.paywall.checkoutError)
+      setActivationError(copy.checkoutError)
     } finally {
       setIsProcessing(false)
     }
@@ -147,34 +150,17 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
       <CommunityDialog
         open={!isAuthModalOpen && !isCheckoutOpen}
         variant="upgrade-pro"
-        title={t.paywall.title}
-        description={description ?? t.paywall.subtitle}
+        className="pro-offer"
+        title={copy.trialTitle}
+        description={description ?? copy.intro[feature ?? 'default']}
         busy={isProcessing}
         dismissOnBackdrop
         onClose={onClose}
       >
         <div className="paywall-columns">
-          <section className="paywall-features" aria-labelledby={`${planGroupId}-features`}>
-            <div className="paywall-features-heading">
-              <div>
-                <h3 id={`${planGroupId}-features`}>{t.paywall.whatsIncluded}</h3>
-                <p>{t.paywall.includedInBothPlans}</p>
-              </div>
-              <span className="paywall-features-badge" aria-hidden="true">PRO</span>
-            </div>
-            <ul>
-              {features.map(({ id, label, icon: Icon }) => (
-                <li key={id}>
-                  <span className="paywall-feature-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.7} /></span>
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <div className="paywall-purchase">
             <fieldset className="paywall-plans" disabled={isProcessing}>
-              <legend>{t.paywall.choosePlan}</legend>
+              <legend>{copy.choosePlan}</legend>
               {(['yearly', 'monthly'] as const).map(plan => (
                 <label key={plan} className="paywall-plan">
                   <input
@@ -186,41 +172,66 @@ export const PaywallModal = ({ onClose, description }: PaywallModalProps) => {
                   />
                   <span className="paywall-plan-content">
                     <span className="paywall-plan-heading">
-                      <span>{plan === 'yearly' ? t.paywall.yearlyPlan : t.paywall.monthlyPlan}</span>
-                      {plan === 'yearly' && <span className="paywall-best-value">{t.paywall.bestValue}</span>}
+                      {plan === 'yearly' ? copy.yearlyPlan : copy.monthlyPlan}
+                      {plan === 'yearly' && <span className="paywall-saving">{copy.save.replace('{percent}', String(proPricing.yearlySavingsPercent))}</span>}
                     </span>
-                    <strong className="paywall-price">{plan === 'yearly' ? '$49.99' : '$4.99'}</strong>
-                    <span className="paywall-billing">{plan === 'yearly' ? t.paywall.yearlyBilling : t.paywall.monthlyBilling}</span>
+                    <span className="paywall-billing">
+                      {plan === 'yearly' ? copy.yearlyBilling.replace('{price}', proPricing.yearly) : copy.monthlyBilling}
+                    </span>
+                  </span>
+                  <span className="paywall-price">
+                    <strong>{plan === 'yearly' ? proPricing.yearlyPerMonth : proPricing.monthly}</strong>{copy.perMonth}
                   </span>
                 </label>
               ))}
             </fieldset>
 
+            <p className="paywall-renewal" id={`${planGroupId}-renewal`} aria-live="polite" aria-atomic="true">
+              {renewal.replace('{price}', proPricing[selectedPlan])}{' '}<strong>{copy.cancel}</strong>
+            </p>
             <button
               type="button"
               onClick={handleCheckout}
-              disabled={isProcessing || (isAuthenticated && !paddle)}
-              aria-busy={isProcessing}
+              disabled={isProcessing || (!needsAccount && !paddle)}
+              aria-busy={showSpinner}
+              aria-describedby={`${planGroupId}-renewal`}
               className="community-button community-button-primary paywall-checkout"
             >
-              {isProcessing ? <Loader2 size={16} className="paywall-spinner" aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
-              <span>{isProcessing ? t.paywall.loading : t.paywall.checkout}</span>
+              <span>{showSpinner ? copy.loading : needsAccount ? copy.register : copy.checkout}</span>
+              {showSpinner ? <Loader2 size={18} className="paywall-spinner" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
             </button>
 
             {activationError && <p className="paywall-error" role="alert">{activationError}</p>}
 
+            <p className="paywall-secure"><Lock size={13} aria-hidden="true" />{copy.secure}</p>
             <p className="paywall-terms">
-              {t.paywall.agreePrefix}{' '}
-              <Link href="/terms">{t.paywall.terms}</Link>{' '}
-              {t.paywall.and}{' '}
-              <Link href="/privacy">{t.paywall.privacyPolicy}</Link>.
+              {copy.eligibility}{' '}{copy.agreePrefix}{' '}
+              <Link href="/terms">{copy.terms}</Link>{' '}
+              {copy.and}{' '}
+              <Link href="/privacy">{copy.privacyPolicy}</Link>.
             </p>
           </div>
+
+          <section className="paywall-features" aria-labelledby={`${planGroupId}-features`}>
+            <h3 id={`${planGroupId}-features`}>{copy.includedInBothPlans}</h3>
+            <ul>
+              {features.map(({ title, detail, icon: Icon }) => (
+                <li key={title}>
+                  <span className="paywall-feature-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
+                  <div><strong>{title}</strong><p>{detail}</p></div>
+                </li>
+              ))}
+            </ul>
+            <p className="paywall-support"><Heart size={15} aria-hidden="true" />{copy.supportProject}</p>
+          </section>
         </div>
       </CommunityDialog>
 
       {isAuthModalOpen && createPortal(
-        <AuthModal isOpen onClose={() => setIsAuthModalOpen(false)} />,
+        <AuthModal isOpen initialMode="register" onClose={() => {
+          if (hasActiveProAccess(useAuthStore.getState().user)) onClose()
+          else setIsAuthModalOpen(false)
+        }} />,
         document.body,
       )}
     </>

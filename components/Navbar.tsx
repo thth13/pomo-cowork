@@ -6,9 +6,14 @@ import { currentHomeHref } from '@/lib/homeNavigation'
 
 import { userProfileHref } from '@/lib/userProfile'
 import { useCallback, useEffect, useMemo, useRef, useState, useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useAuthStore } from '@/store/useAuthStore'
+import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
+import { hasActiveProAccess } from '@/lib/proAccess'
+import { logPaywallEvent } from '@/lib/paywallEvents'
+import { GET_PRO_CLICK } from '@/lib/paywallEventTypes'
 import AuthModal from './AuthModal'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
@@ -36,6 +41,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 
 const NOTIFICATIONS_REFRESH_MS = 5 * 60 * 1000
+const PaywallModal = dynamic(() => import('./PaywallModal').then(module => module.PaywallModal))
 
 export default function Navbar({ compact = false, workspaceActions, navigationHint }: {
   compact?: boolean
@@ -47,6 +53,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   const [isAccountPreviewOpen, setIsAccountPreviewOpen] = useState(false)
   const compactTriggerRef = useRef<HTMLButtonElement>(null)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
+  const [isPaywallOpen, setIsPaywallOpen] = useState(false)
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login')
   useEffect(() => {
     if (!compact) return
@@ -74,7 +81,10 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   const notificationsRef = useRef<HTMLDivElement | null>(null)
   const mobileNotificationsRef = useRef<HTMLDivElement | null>(null)
   const router = useRouter()
-  const { user, isAuthenticated, logout, token } = useAuthStore()
+  const auth = useAuthStore()
+  const { user, isAuthenticated, logout, token } = auth
+  const isPro = hasActiveProAccess(premiumProfile(auth))
+  const showUpgrade = compact && !auth.isLoading && isAuthenticated && Boolean(user) && !user?.isAnonymous && !isPro
   const notificationsOwnerRef = useRef(token)
   notificationsOwnerRef.current = token
   const { setCurrentRoom } = useRoomStore()
@@ -88,6 +98,10 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
       ? 'bg-green-400'
       : 'bg-red-500'
   
+  useEffect(() => {
+    if (!showUpgrade) setIsPaywallOpen(false)
+  }, [showUpgrade])
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -382,7 +396,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
     <div className="workspace-account-details">
       <div className="workspace-account-name">
         <strong>{user.username}</strong>
-        {user.isPro && (!user.proExpiresAt || new Date(user.proExpiresAt) > new Date()) && (
+        {isPro && (
           <span className="workspace-account-pro"><Crown size={12} aria-hidden="true" />Pro</span>
         )}
       </div>
@@ -423,6 +437,25 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
           }
         } : undefined}
       >
+        {showUpgrade && (
+          <button
+            type="button"
+            className="workspace-upgrade"
+            aria-haspopup="dialog"
+            aria-label={t.nav.upgrade}
+            title={t.paywall.title}
+            onClick={() => {
+              void logPaywallEvent(GET_PRO_CLICK)
+              setIsMobileMenuOpen(false)
+              setIsNotificationsOpen(false)
+              setIsAccountPreviewOpen(false)
+              setIsPaywallOpen(true)
+            }}
+          >
+            <Crown size={16} strokeWidth={2} aria-hidden="true" />
+            <span>{t.nav.upgrade}</span>
+          </button>
+        )}
         {compact && (
           <div className="workspace-navigation-control">
             <div
@@ -485,7 +518,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
             )}
           </div>
         )}
-        {compact && !isMobileMenuOpen && !isNotificationsOpen && !isAuthModalOpen && !(isAuthenticated && isAccountPreviewOpen) && navigationHint}
+        {compact && !isMobileMenuOpen && !isNotificationsOpen && !isAuthModalOpen && !isPaywallOpen && !(isAuthenticated && isAccountPreviewOpen) && navigationHint}
         {!compact && <div className="flex items-center justify-between max-w-7xl mx-auto">
           <Link prefetch={false} href={language === 'es' ? '/es' : '/'} className="flex items-center space-x-2 md:space-x-3">
             <div className="w-10 h-10 bg-rose-100 dark:bg-rose-500/20 rounded-xl flex items-center justify-center">
@@ -576,7 +609,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                           </span>
                         )}
                       </RankAvatarFrame>
-                          {user.isPro && (!user.proExpiresAt || new Date(user.proExpiresAt) > new Date()) && (
+                      {isPro && (
                         <span className="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 shadow-lg w-5 h-5">
                           <Crown className="w-3 h-3" />
                         </span>
@@ -706,7 +739,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                       </span>
                     )}
                   </RankAvatarFrame>
-                  {user.isPro && (!user.proExpiresAt || new Date(user.proExpiresAt) > new Date()) && (
+                  {isPro && (
                     <span className="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 shadow-lg w-5 h-5">
                       <Crown className="w-3 h-3" />
                     </span>
@@ -787,6 +820,10 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
         )}
       </header>
 
+      {showUpgrade && isPaywallOpen && createPortal(
+        <PaywallModal onClose={() => setIsPaywallOpen(false)} />,
+        document.body,
+      )}
       <AuthModal
         isOpen={isAuthModalOpen}
         initialMode={authInitialMode}

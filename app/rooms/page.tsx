@@ -282,7 +282,7 @@ export default function RoomsPage() {
           </div>
         </form>
       </CommunityDialog>
-      {isPaywallOpen && <PaywallModal onClose={() => setIsPaywallOpen(false)} />}
+      {isPaywallOpen && <PaywallModal feature="rooms" onClose={() => setIsPaywallOpen(false)} />}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} initialMode="register" />
     </div>
   )

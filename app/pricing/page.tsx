@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
+import { proPricing } from '@/lib/proPricing'
 import PricingPlanCta from '../../components/PricingPlanCta'
 
 interface PricingPlan {
@@ -38,7 +39,7 @@ const plans: PricingPlan[] = [
   {
     id: 'pro-yearly',
     name: 'Pro',
-    price: '$49.99',
+    price: proPricing.yearly,
     cadence: 'per year',
     description: 'Best value for individuals who want full power.',
     badge: 'Best value',
@@ -59,7 +60,7 @@ const plans: PricingPlan[] = [
   {
     id: 'pro-monthly',
     name: 'Pro Monthly',
-    price: '$4.99',
+    price: proPricing.monthly,
     cadence: 'per month',
     description: 'Full Pro features with flexible billing.',
     cta: {

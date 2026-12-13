@@ -90,6 +90,6 @@ export default function StatisticsDashboard() {
       </> : null}
     <div className="insight-resource-links"><Link href="/ranks" className="insight-text-link">{ranksCopy[language].link}<ArrowUpRight size={15} aria-hidden="true" /></Link><Link href="/journal/monthly" className="insight-text-link">{copy.monthlyWrapped}<ArrowUpRight size={15} aria-hidden="true" /></Link><Link href="/stats" className="insight-text-link">{copy.classic}<ArrowUpRight size={15} aria-hidden="true" /></Link></div>
     <AuthModal isOpen={showAuth} onClose={() => setShowAuth(false)} />
-    {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
+    {showPaywall && <PaywallModal feature="statistics" onClose={() => setShowPaywall(false)} />}
   </main>
 }

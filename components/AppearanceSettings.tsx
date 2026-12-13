@@ -331,7 +331,7 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
           </footer>
         </dialog>
       )}
-      {showPaywall && createPortal(<PaywallModal onClose={() => {
+      {showPaywall && createPortal(<PaywallModal feature="appearance" onClose={() => {
         setShowPaywall(false)
         triggerRef.current?.focus({ preventScroll: true })
       }} />, document.body)}

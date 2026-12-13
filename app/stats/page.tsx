@@ -1290,7 +1290,7 @@ export default function StatsPage() {
         </motion.div> */}
 
       </main>
-      {!isPro && showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
+      {!isPro && showPaywall && <PaywallModal feature="statistics" onClose={() => setShowPaywall(false)} />}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} initialMode="register" />
     </div>
   )

@@ -1543,7 +1543,7 @@ export function PomodoroTimerRuntime({ target, returnHref, studyScene, sceneBack
         isProMember={isProMember}
       />
 
-      {isPaywallOpen && <PaywallModal onClose={() => setIsPaywallOpen(false)} />}
+      {isPaywallOpen && <PaywallModal feature="tracker" onClose={() => setIsPaywallOpen(false)} />}
       <GuestSignupModal
         minutes={guestMinutes}
         open={isGuestSignupOpen && (!isAuthenticated || Boolean(user?.isAnonymous)) && !isAuthModalOpen}

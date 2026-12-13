@@ -14,6 +14,7 @@ import './announcements.css'
 
 interface Inbox {
   items: { id: string; offer: boolean }[]
+  accountHasPro?: boolean
   guestAccess: ReturnType<typeof useAuthStore.getState>['guestAccess']
 }
 
@@ -65,7 +66,17 @@ function AnnouncementInbox({ identity, token, timerVisible }: { identity: string
     const response = await fetch('/api/announcements', { headers: premiumHeaders(identity), cache: 'no-store' })
     if (!response.ok) throw new Error('Unable to load announcements')
     return response.json()
-  }, { refreshInterval: 300000 })
+  }, {
+    refreshInterval: 300000,
+    onSuccess(inbox) {
+      // Reuse the existing access check to pick up admin changes in an open tab.
+      const auth = useAuthStore.getState()
+      if (token && token === auth.token && typeof inbox.accountHasPro === 'boolean'
+        && inbox.accountHasPro !== hasActiveProAccess(auth.user)) {
+        void auth.checkAuth()
+      }
+    },
+  })
   useEffect(() => {
     if (!token && data && !useAuthStore.getState().token) useAuthStore.setState({ guestAccess: data.guestAccess })
   }, [data, token])

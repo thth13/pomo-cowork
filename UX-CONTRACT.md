@@ -663,10 +663,19 @@ the `paywallPage` URL parameter preserves navigation. Refresh and retry share th
 Refresh control. Loading, empty, error, expired-session and forbidden states are
 inline; requests abort on account/page changes and time out after 15 seconds.
 Account identity comes from the verified event token, never a client-supplied user ID.
-Registered accounts show username, email and ID; anonymous accounts show username
-and ID; missing/deleted accounts are unknown. Times explicitly use Europe/Kyiv and copy
+Registered accounts show username, email and ID. Anonymous accounts show username
+and ID. Unauthenticated clicks without profiles show Guest. Deleted registered
+accounts show Unknown user. Times explicitly use Europe/Kyiv and copy
 follows English/Spanish. The table scrolls horizontally on narrow screens and
 reuses existing admin utilities and community buttons without changing tokens.
+
+The compact Navbar shows Upgrade only for signed-in registered accounts without active Pro after
+auth loads. Its click records `navbar_get_pro_click` independently of the shared
+modal's `paywall_open`. The Paywall activity filter uses `paywallEvent` and resets
+pagination. All-time click and unique visitor counts cover all pages. Unique visitors
+use verified account IDs or existing guest browser IDs, resolving linked visits to
+the same account for counting only. Unidentified clicks count toward total clicks.
+Apply migration `20261213200000_paywall_click_visitors` before deploying.
 
 Each event has a Delete action, authorized by the same admin check in the DELETE
 handler. CommunityDialog's project-action variant confirms the event's user,
@@ -704,6 +713,13 @@ admin authorization and the existing one-month extension rule. AdminReferralMana
 accepts a username and a required message (up to 2000 characters) below it. A grant
 and its PREMIUM_GRANTED notification persist in one database transaction. An already
 lifetime-Pro account receives no new grant or notification.
+
+Pro users offers Revoke Premium with confirmation by username, email and expiry.
+DELETE checks admin access and the displayed expiry before clearing Pro. Linked
+Paddle subscriptions and future scheduled cancellations stay under billing control.
+Revocation marks pending grant notifications read in the same transaction and
+preserves user content. The existing announcement refresh detects access changes
+in open tabs and refreshes account state when necessary.
 
 PremiumGrantModal is mounted globally for registered accounts and uses CommunityDialog
 for focus containment, Escape and close behavior. Its `premium-grant` variant reuses

@@ -51,15 +51,63 @@ export async function GET(request: NextRequest) {
         email: true,
         avatarUrl: true,
         proExpiresAt: true,
+        paddleSubscriptionId: true,
+        paddleCancelAt: true,
         createdAt: true,
         lastSeenAt: true,
       },
     })
 
-    return NextResponse.json(users)
+    return NextResponse.json(users.map(({ paddleSubscriptionId, paddleCancelAt, ...user }) => ({
+      ...user,
+      managedByPaddle: paddleSubscriptionId !== null || (paddleCancelAt !== null && paddleCancelAt > now),
+    })), { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
     console.error('Failed to load pro users', error)
     return NextResponse.json({ error: 'Failed to load pro users' }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const adminResult = await getAdminUser(request)
+    if (adminResult.error) return adminResult.error
+
+    const body = await request.json().catch(() => null)
+    const userId = typeof body?.userId === 'string' ? body.userId.trim() : ''
+    const expiry = body?.proExpiresAt
+    if (!userId || (expiry !== null && (typeof expiry !== 'string' || !Number.isFinite(Date.parse(expiry))))) {
+      return NextResponse.json({ error: 'Select a Premium account to revoke.' }, { status: 400 })
+    }
+
+    const now = new Date()
+    const revoked = await prisma.$transaction(async tx => {
+      // Check the displayed entitlement at write time so a renewal wins over a stale dialog.
+      const result = await tx.user.updateMany({
+        where: {
+          id: userId,
+          isPro: true,
+          proExpiresAt: expiry === null ? null : new Date(expiry),
+          paddleSubscriptionId: null,
+          OR: [{ paddleCancelAt: null }, { paddleCancelAt: { lte: now } }],
+        },
+        data: { isPro: false, proExpiresAt: null },
+      })
+      if (!result.count) return false
+      await tx.notification.updateMany({
+        where: { userId, type: 'PREMIUM_GRANTED', readAt: null },
+        data: { readAt: now },
+      })
+      return true
+    })
+
+    if (!revoked) {
+      return NextResponse.json({ error: 'Premium changed or is managed by Paddle. Refresh the list before trying again.' }, { status: 409 })
+    }
+    return new NextResponse(null, { status: 204 })
+  } catch (error) {
+    console.error('Failed to revoke Premium', error)
+    return NextResponse.json({ error: 'Could not revoke Premium. Please try again.' }, { status: 500 })
   }
 }
 
@@ -120,7 +168,8 @@ export async function POST(request: NextRequest) {
 
     const updatedUser = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({
-        where: { id: user.id },
+        // A grant calculated before a concurrent revocation must not restore the old balance.
+        where: { id: user.id, isPro: user.isPro, proExpiresAt: user.proExpiresAt },
         data: {
           isPro: true,
           proExpiresAt,
@@ -151,6 +200,9 @@ export async function POST(request: NextRequest) {
       user: updatedUser,
     })
   } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Premium changed. Refresh the list before granting access.' }, { status: 409 })
+    }
     console.error('Failed to grant pro access', error)
     return NextResponse.json({ error: 'Failed to grant pro access' }, { status: 500 })
   }

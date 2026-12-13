@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
   const pro = hasActiveProAccess(viewer.user)
   const authorizedGuest = viewer.guest && pro && await premiumRequestUserId(request)
   return json({ items: rows.map(({ id }) => ({ id, offer: !pro && Boolean(announcements[id]?.offer) })),
+    accountHasPro: viewer.guest ? undefined : pro,
     guestAccess: authorizedGuest ? { id: viewer.id, isPro: true, proExpiresAt: viewer.user?.proExpiresAt } : null })
 }
 

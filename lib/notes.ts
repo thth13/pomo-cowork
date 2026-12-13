@@ -1,7 +1,6 @@
 import type { JSONContent } from '@tiptap/react'
 
 export const FREE_NOTES_LIMIT = 1
-export const MAX_WORKSPACE_NOTES = 200
 
 export interface WorkspaceNote {
   id: string
@@ -66,7 +65,7 @@ export function isWorkspaceNote(value: unknown): value is WorkspaceNote {
 }
 
 export function isNotesCollection(value: unknown): value is WorkspaceNote[] {
-  return Array.isArray(value) && value.length <= MAX_WORKSPACE_NOTES && value.every(isWorkspaceNote) &&
+  return Array.isArray(value) && value.every(isWorkspaceNote) &&
     new Set(value.map(note => note.id)).size === value.length
 }
 
@@ -87,6 +86,6 @@ export function readLegacyNotes(owner: string): WorkspaceNote[] {
       if (!isWorkspaceNote(note) || seen.has(note.id)) return false
       seen.add(note.id)
       return true
-    }).slice(0, MAX_WORKSPACE_NOTES)
+    })
   } catch { return [] }
 }

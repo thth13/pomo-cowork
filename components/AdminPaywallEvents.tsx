@@ -6,11 +6,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useI18n } from '@/components/I18nProvider'
 import { userProfileHref } from '@/lib/userProfile'
+import { GET_PRO_CLICK, type PaywallEventName } from '@/lib/paywallEventTypes'
 import CommunityDialog from '@/components/CommunityDialog'
 
 interface PaywallEventEntry {
   id: string
-  event: 'paywall_open' | 'paywall_checkout_click' | 'support_pomo_click'
+  event: PaywallEventName
   plan: 'monthly' | 'yearly' | null
   pagePath: string
   isAuthenticated: boolean
@@ -20,6 +21,7 @@ interface PaywallEventEntry {
 }
 
 interface EventPage {
+  getPro: { clicks: number; uniqueVisitors: number; unidentified: number }
   events: PaywallEventEntry[]
   page: number
   pageSize: number
@@ -30,9 +32,10 @@ const buttonClass = 'community-button cursor-pointer focus-visible:outline focus
 
 export default function AdminPaywallEvents() {
   const token = useAuthStore(state => state.token)
-  const { language } = useI18n()
+  const { language, t } = useI18n()
   const es = language === 'es'
   const eventLabels: Record<PaywallEventEntry['event'], string> = {
+    [GET_PRO_CLICK]: es ? `Clic en ${t.nav.upgrade} (barra superior)` : `Clicked ${t.nav.upgrade} (top bar)`,
     paywall_open: es ? 'Abrió la ventana' : 'Opened modal',
     paywall_checkout_click: es ? 'Clic en continuar al pago' : 'Clicked Continue to checkout',
     support_pomo_click: es ? 'Clic en Support Pomo Cowork' : 'Clicked Support Pomo Cowork',
@@ -40,6 +43,7 @@ export default function AdminPaywallEvents() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const clicksOnly = searchParams.get('paywallEvent') === GET_PRO_CLICK
   const rawPage = Number(searchParams.get('paywallPage') ?? 1)
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
   const [data, setData] = useState<EventPage | null>(null)
@@ -131,7 +135,9 @@ export default function AdminPaywallEvents() {
           setError('auth')
           return
         }
-        const response = await fetch(`/api/admin/paywall-events?page=${page}`, {
+        const params = new URLSearchParams({ page: String(page) })
+        if (clicksOnly) params.set('event', GET_PRO_CLICK)
+        const response = await fetch(`/api/admin/paywall-events?${params}`, {
           headers: { Authorization: `Bearer ${authToken}` },
           cache: 'no-store',
           signal: controller.signal,
@@ -156,10 +162,12 @@ export default function AdminPaywallEvents() {
       window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [token, page, revision])
+  }, [token, page, clicksOnly, revision])
 
-  function goToPage(nextPage: number) {
+  function goToPage(nextPage: number, onlyGetPro = clicksOnly) {
     const params = new URLSearchParams(searchParams.toString())
+    if (onlyGetPro) params.set('paywallEvent', GET_PRO_CLICK)
+    else params.delete('paywallEvent')
     params.set('paywallPage', String(nextPage))
     router.replace(`${pathname}?${params}#events`, { scroll: false })
   }
@@ -178,7 +186,7 @@ export default function AdminPaywallEvents() {
             {es ? 'Actividad de Upgrade to Pro y Support Pomo' : 'Upgrade to Pro and Support Pomo activity'}
           </h2>
           <p className="text-xs text-[var(--admin-muted)]">
-            {es ? 'Aperturas, clics en el pago y en Support Pomo, del más reciente al más antiguo.' : 'Modal opens, checkout clicks and Support Pomo clicks, newest first.'}
+            {es ? `Los clics en ${t.nav.upgrade} y las aperturas de la ventana se registran por separado.` : `${t.nav.upgrade} clicks and modal opens are recorded separately.`}
           </p>
         </div>
         <button ref={refreshButton} type="button" className={buttonClass} disabled={loading || deleting} onClick={() => setRevision(value => value + 1)}>
@@ -186,6 +194,27 @@ export default function AdminPaywallEvents() {
         </button>
       </div>
 
+      <div className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)] p-4">
+        <h3 className="text-sm font-semibold">{t.nav.upgrade} · {es ? 'Barra superior · Todo el historial' : 'Top bar · All time'}</h3>
+        <dl className="my-3 flex flex-wrap gap-x-10 gap-y-2" aria-busy={loading}>
+          <div>
+            <dt className="text-xs text-[var(--admin-muted)]">{es ? 'Visitantes únicos' : 'Unique visitors'}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{data?.getPro.uniqueVisitors.toLocaleString(language) ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--admin-muted)]">{es ? 'Clics totales' : 'Total clicks'}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{data?.getPro.clicks.toLocaleString(language) ?? '—'}</dd>
+          </div>
+        </dl>
+        <p className="text-xs text-[var(--admin-muted)]">
+          {es ? 'Se cuenta una vez cada cuenta o navegador invitado. Los clics sin identificador solo se suman al total.' : 'Each account or guest browser counts once. Clicks without an ID only count toward total clicks.'}
+          {!!data?.getPro.unidentified && ` ${es ? 'Sin identificador' : 'Without ID'} · ${data.getPro.unidentified}`}
+        </p>
+      </div>
+      <div className="admin-data-filters flex-wrap" role="group" aria-label={es ? 'Filtrar eventos' : 'Filter events'}>
+        <button type="button" aria-pressed={!clicksOnly} disabled={deleting} onClick={() => goToPage(1, false)}>{es ? 'Todos los eventos' : 'All events'}</button>
+        <button type="button" aria-pressed={clicksOnly} disabled={deleting} onClick={() => goToPage(1, true)}>{es ? `Clics en ${t.nav.upgrade}` : `${t.nav.upgrade} clicks`}</button>
+      </div>
       <div role="status" className="text-sm text-[var(--admin-secondary)]">
         {deleted && (es ? 'Evento eliminado.' : 'Event deleted.')}
       </div>
@@ -194,7 +223,9 @@ export default function AdminPaywallEvents() {
         {loading && <p className="p-6 text-sm" role="status">{es ? 'Cargando eventos…' : 'Loading events…'}</p>}
         {error && <p className="p-6 text-sm text-red-600" role="alert">{errorMessage}</p>}
         {!loading && !error && data?.events.length === 0 && (
-          <p className="p-6 text-sm text-[var(--admin-muted)]">{es ? 'Aún no hay eventos. Aparecerán cuando alguien abra Upgrade to Pro o haga clic en Support Pomo.' : 'No events yet. They will appear when someone opens Upgrade to Pro or clicks Support Pomo.'}</p>
+          <p className="p-6 text-sm text-[var(--admin-muted)]">{clicksOnly
+            ? (es ? `Aún no hay clics en ${t.nav.upgrade}.` : `No ${t.nav.upgrade} clicks yet.`)
+            : (es ? 'Aún no hay eventos.' : 'No events yet.')}</p>
         )}
         {!loading && !error && !!data?.events.length && (
           <div className="overflow-x-auto">
@@ -216,7 +247,9 @@ export default function AdminPaywallEvents() {
                         {!entry.user.isAnonymous && <div className="text-xs text-[var(--admin-muted)]">{entry.user.email}</div>}
                         <div className="text-xs text-[var(--admin-muted)]">ID: {entry.user.id}</div>
                         {!entry.isAuthenticated && <div className="text-xs text-[var(--admin-muted)]">{es ? 'Invitado' : 'Guest'}</div>}
-                      </> : <span className="text-[var(--admin-muted)]">{es ? 'Usuario desconocido' : 'Unknown user'}</span>}
+                      </> : <span className="text-[var(--admin-muted)]">{entry.isAuthenticated
+                        ? (es ? 'Usuario desconocido' : 'Unknown user')
+                        : (es ? 'Invitado' : 'Guest')}</span>}
                     </td>
                     <td className="px-4 py-3">{eventLabels[entry.event]}</td>
                     <td className="px-4 py-3">{entry.plan === 'yearly' ? (es ? 'Anual' : 'Yearly') : entry.plan === 'monthly' ? (es ? 'Mensual' : 'Monthly') : '—'}</td>

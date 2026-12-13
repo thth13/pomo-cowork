@@ -1247,25 +1247,23 @@ workspace, fits phone safe areas, and respects reduced motion and forced colors.
 
 ## Upgrade to Pro
 
-PaywallModal uses CommunityDialog's upgrade-pro variant: a 720px paper panel,
-distinct sage header with a larger pixel title, a small muted productivity subtitle and borderless
-close icon with a 44px target. There is no separate hero or crown seal. Inter owns feature labels,
-plan details and prices. A fine divider separates the feature list from two native
-radio plan cards; tomato marks selection and the shared checkout button. On phones
-the columns stack, and the body scrolls beneath the always-visible close action.
-`app/community.css` owns layout; `app/appearance.css` includes the dialog in the
-shared scene-glass surface and token aliases on every route with rendered scenery.
-Dark mode, forced colors and reduced motion follow existing theme roles.
+PaywallModal uses CommunityDialog's upgrade-pro variant with a dedicated
+`pro-offer` class. The header leads with the 7-day trial and a short explanation
+of the feature that opened the dialog. The grid and sprout illustration share the
+Pocket Garden style. The borderless close action keeps a 44px target.
 
-The feature section has a prominent Inter heading, a compact pixel Pro badge and
-an explicit included-in-both-plans caption. All benefits, including premium backgrounds
-and unlimited habits, have equal visual emphasis with distinct outline icons,
-ink-colored labels and fine separators. All feature styling inherits pixel/scene
-tokens, and the list becomes a two-column grid on phones.
+The panel is at most 812px wide. Its left column groups the benefits common to both
+plans. The right column compares monthly equivalents using native radio cards,
+shows the full annual charge and updates the renewal and cancellation summary
+above the primary action. Below 720px the purchase section comes first. The body
+scrolls independently of the header. `app/community.css` owns the layout and
+`app/appearance.css` supplies the shared scenery treatment.
 
-The native dialog temporarily closes while AuthModal or Paddle owns the foreground,
-then returns with the selected plan preserved. Prices, trial terms and billing APIs
-retain their existing owners. Checkout errors appear inline in English/Spanish.
+`lib/proPricing.ts` supplies the displayed USD prices for the dialog and pricing
+page and derives the monthly equivalent and rounded annual savings. Paddle confirms
+trial eligibility and final pricing. Guests enter AuthModal in registration mode
+and can switch to sign-in. The native dialog yields to AuthModal and Paddle,
+preserving the plan while mounted. Checkout errors appear inline in English and Spanish.
 
 ## Timer settings
 
@@ -2776,8 +2774,8 @@ window unmount, preserves edits while requests run, and warns before page unload
 when changes remain unsaved. The footer distinguishes pending, saving, saved and
 failed states. An optimistic revision check rejects stale writes with 409. Explicit
 Save draft copies recovery keeps remote notes and adds changed local notes with new
-IDs. Load/save failures offer retry without clearing drafts. Collections are bounded
-to 200 notes / 2 MB; the server validates the editor structure before persistence.
+IDs. Load/save failures offer retry without clearing drafts. Pro has no note count
+limit. The server validates the editor structure and caps each collection save at 2 MB.
 Guests and free accounts can create one note. Adding another opens the shared Pro
 paywall, whose benefits include multiple notes. Existing notes stay editable after
 Pro expires. Adding a note, restoring a deleted note or saving draft copies must

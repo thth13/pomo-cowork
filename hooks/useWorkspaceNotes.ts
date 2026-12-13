@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { emptyNote, fitsFreeNotesLimit, FREE_NOTES_LIMIT, MAX_WORKSPACE_NOTES, readLegacyNotes, type WorkspaceNote } from '@/lib/notes'
+import { emptyNote, fitsFreeNotesLimit, FREE_NOTES_LIMIT, readLegacyNotes, type WorkspaceNote } from '@/lib/notes'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { createNotesClient, NotesRequestError } from '@/services/notesService'
 import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
@@ -83,9 +83,10 @@ export function useWorkspaceNotes(owner: string) {
       if (!result.legacyImported) {
         const legacy = readLegacyNotes(owner)
         const ids = new Set(initial.map(note => note.id))
-        const limit = hasActiveProAccess(premiumProfile(useAuthStore.getState())) ? MAX_WORKSPACE_NOTES : FREE_NOTES_LIMIT
-        const available = Math.max(0, limit - initial.length)
-        initial = [...initial, ...legacy.filter(note => !ids.has(note.id)).slice(0, available)]
+        const missing = legacy.filter(note => !ids.has(note.id))
+        const pro = hasActiveProAccess(premiumProfile(useAuthStore.getState()))
+        const available = Math.max(0, FREE_NOTES_LIMIT - initial.length)
+        initial = [...initial, ...(pro ? missing : missing.slice(0, available))]
       }
       if (result.revision === 0 && initial.length === 0) initial = [emptyNote()]
       notesRef.current = initial

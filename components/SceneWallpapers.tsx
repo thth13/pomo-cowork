@@ -152,6 +152,6 @@ export default function SceneWallpapers({ scene, selected, select }: {
         </button>
       })}
     </div>}
-    {paywall && <PaywallModal onClose={() => setPaywall(false)} />}
+    {paywall && <PaywallModal feature="appearance" onClose={() => setPaywall(false)} />}
   </div>
 }

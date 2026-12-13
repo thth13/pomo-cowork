@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { isValidAnonymousId } from '@/lib/anonymousProfile'
+import { VISITOR_COOKIE } from '@/lib/guestVisits'
+import { GET_PRO_CLICK, isPaywallEvent } from '@/lib/paywallEventTypes'
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
   if (
     !body ||
-    (body.event !== 'paywall_open' && body.event !== 'paywall_checkout_click' && body.event !== 'support_pomo_click') ||
+    !isPaywallEvent(body.event) ||
+    (body.event === GET_PRO_CLICK && body.plan != null) ||
     typeof body.pagePath !== 'string' ||
     !body.pagePath.startsWith('/') ||
     body.pagePath.length > 500 ||
@@ -26,12 +30,16 @@ export async function POST(request: NextRequest) {
         })
       : null
 
+    const guest = body.visitorId ?? request.cookies.get(VISITOR_COOKIE)?.value
+    const visitorId = body.event === GET_PRO_CLICK && !user && isValidAnonymousId(guest) && guest.length <= 80
+      ? guest : null
     await prisma.paywallEvent.create({
       data: {
         event: body.event,
         plan: body.plan ?? null,
         pagePath: body.pagePath,
         userId: user?.id ?? null,
+        visitorId,
         isAuthenticated: !!user && !user.isAnonymous,
       },
     })

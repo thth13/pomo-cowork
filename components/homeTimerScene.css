@@ -18,6 +18,7 @@ html[data-timer-scene] .workspace-navigation-control :is(.workspace-navigation-t
 }
 html[data-timer-scene] .workspace-navigation-control .workspace-account-trigger { width: 46px; }
 html[data-timer-scene] .workspace-navigation-control .workspace-account-trigger > :first-child { width: 30px; height: 30px; }
+html[data-timer-scene] .workspace-upgrade { border-radius: var(--control-radius, 32px); }
 .home-timer-scene.seo-shell {
   height: 100dvh;
   min-height: 0;
@@ -287,6 +288,22 @@ html[data-timer-scene] .workspace-page[data-tool-position="bottom"] .workspace-d
   .scene-wallpapers .wallpaper-trigger:not(.style-trigger) { padding-inline: 13px; }
   .scene-wallpapers .wallpaper-trigger:not(.style-trigger) :is(span, svg:last-child),
   .scene-wallpapers .style-trigger svg:first-child { display: none; }
+}
+/* Keep both scene pickers reachable opposite the free account controls. */
+@media (max-width: 640px) {
+  .workspace-page:has(.workspace-upgrade):not([data-tool-position="top"]) .wallpaper-trigger {
+    width: 44px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .workspace-page:has(.workspace-upgrade):not([data-tool-position="top"]) .wallpaper-trigger svg:first-child { display: block; }
+  .workspace-page:has(.workspace-upgrade):not([data-tool-position="top"]) .wallpaper-trigger :is(span, svg:last-child) { display: none; }
+}
+@media (max-width: 440px) {
+  html[data-timer-scene] .workspace-navigation:has(.workspace-upgrade) .workspace-navigation-trigger span { display: none; }
+}
+@media (max-width: 385px) {
+  html[data-timer-scene] .workspace-upgrade span { display: none; }
 }
 @media (max-width: 365px) {
   html[data-timer-scene] .workspace-navigation-trigger span:not(.menu-unread-badge) { display: none; }

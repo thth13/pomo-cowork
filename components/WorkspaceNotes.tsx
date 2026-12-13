@@ -248,7 +248,7 @@ export default function WorkspaceNotes({ owner }: { owner: string }) {
         {error ? copy.notSaved : saving ? copy.saving : dirty ? copy.unsaved : copy.saved}
       </span>
     </footer>
-    {showPaywall && createPortal(<PaywallModal onClose={() => {
+    {showPaywall && createPortal(<PaywallModal feature="notes" onClose={() => {
       setShowPaywall(false)
       requestAnimationFrame(() => paywallTrigger.current?.focus({ preventScroll: true }))
     }} />, document.body)}
