@@ -1,3 +1,4 @@
+import { settleDue } from '@/lib/friends/sessions'
 import { NextRequest, NextResponse } from 'next/server'
 import { premiumRequestUserId } from '@/lib/premiumRequest'
 import { shiftDate, weekStart, zonedDate } from '@/lib/calendar'
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
         throw error
       }
     }
+    await settleDue(userId)
     const range = { gte: from, lt: until }
     const sessions = await prisma.pomodoroSession.findMany({
       where: {

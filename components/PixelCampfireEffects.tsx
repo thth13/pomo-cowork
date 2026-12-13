@@ -9,7 +9,7 @@ const fireflies = [
   [1228, 532, 8.8], [1304, 742, 11.4], [572, 778, 9.7], [1058, 760, 7.8],
 ] as const
 
-export default function PixelCampfireEffects({ paused }: { paused: boolean }) {
+export default function PixelCampfireEffects({ paused, showFireflies }: { paused: boolean; showFireflies: boolean }) {
   const glowId = useId()
 
   return (
@@ -62,7 +62,7 @@ export default function PixelCampfireEffects({ paused }: { paused: boolean }) {
           />
         ))}
 
-        {fireflies.map(([x, y, duration], i) => (
+        {showFireflies && fireflies.map(([x, y, duration], i) => (
           <g
             key={`firefly-${i}`}
             className="campfire-firefly"

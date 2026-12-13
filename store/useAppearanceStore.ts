@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, getBundledBackgroundTheme, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerFont, type TimerStyle, type WindowDesign } from '@/lib/appearance'
+import { BACKGROUNDS, DEFAULT_APPEARANCE, THEME_BACKGROUNDS, getBundledBackgroundTheme, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, parseAppearance, type BackgroundId, type TimerEffect, type TimerFont, type TimerStyle, type WindowDesign } from '@/lib/appearance'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -10,6 +10,7 @@ type MediaStatus = 'idle' | 'loading' | 'ready' | 'error' | 'blocked'
 
 interface AppearanceStore {
   backgroundId: BackgroundId
+  timerEffect: TimerEffect | null
   timerStyle: TimerStyle
   timerFont: TimerFont
   windowDesign: WindowDesign
@@ -25,6 +26,7 @@ interface AppearanceStore {
   restore: (value: string | null) => void
   syncProAccess: () => void
   setBackground: (id: BackgroundId) => void
+  setTimerEffect: (effect: TimerEffect) => void
   setTimerStyle: (style: TimerStyle) => void
   setTimerFont: (font: TimerFont) => void
   setWindowDesign: (design: WindowDesign) => void
@@ -157,6 +159,7 @@ export const useAppearanceStore = create<AppearanceStore>((set, get) => {
       image.onerror = () => finish(false)
       image.src = scene.src
     },
+    setTimerEffect: timerEffect => save({ timerEffect }),
     setTimerStyle: timerStyle => {
       if (isPremiumTimerStyle(timerStyle) && !canUsePremium()) return
       save({ timerStyle })

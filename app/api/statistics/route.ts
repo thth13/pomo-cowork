@@ -1,3 +1,4 @@
+import { settleDue } from '@/lib/friends/sessions'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { premiumRequestUserId } from '@/lib/premiumRequest'
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Invalid date range' }, { status: 400 })
       }
     }
+    await settleDue(userId)
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { experience: true, isPro: true, proExpiresAt: true } })
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     const access = hasActiveProAccess(user) ? 'pro' : 'basic'

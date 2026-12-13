@@ -22,16 +22,39 @@ export const emptyNote = (): WorkspaceNote => ({
   title: '', content: { type: 'doc', content: [{ type: 'paragraph' }] },
 })
 
-const nodeTypes = new Set(['doc', 'paragraph', 'text', 'heading', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'codeBlock', 'hardBreak', 'horizontalRule'])
+const nodeTypes = new Set([
+  'doc', 'paragraph', 'text', 'heading', 'bulletList', 'orderedList', 'listItem',
+  'taskList', 'taskItem', 'blockquote', 'codeBlock', 'hardBreak', 'horizontalRule',
+])
 const markTypes = new Set(['bold', 'italic', 'strike', 'code', 'underline'])
 
-function isNode(value: unknown, depth = 0): value is JSONContent {
+function isNode(value: unknown, depth = 0, parent?: string): value is JSONContent {
   if (depth > 30 || !value || typeof value !== 'object' || Array.isArray(value)) return false
   const node = value as JSONContent
+  if (node.type === 'taskList' && !node.content?.length) return false
+  if (parent === 'taskList' && node.type !== 'taskItem') return false
+  if (node.type === 'taskItem') {
+    if (parent !== 'taskList' || node.content?.[0]?.type !== 'paragraph') return false
+    if (typeof node.attrs?.checked !== 'boolean') return false
+  }
   return typeof node.type === 'string' && nodeTypes.has(node.type) &&
     (node.type !== 'text' || typeof node.text === 'string') &&
-    (node.content === undefined || (Array.isArray(node.content) && node.content.every(child => isNode(child, depth + 1)))) &&
+    (node.content === undefined || (Array.isArray(node.content) && node.content.every(child => isNode(child, depth + 1, node.type)))) &&
     (node.marks === undefined || (Array.isArray(node.marks) && node.marks.every(mark => mark && markTypes.has(mark.type))))
+}
+
+export function checklistProgress(content?: JSONContent) {
+  let total = 0
+  let checked = 0
+  function visit(node: JSONContent) {
+    if (node.type === 'taskItem') {
+      total += 1
+      if (node.attrs?.checked) checked += 1
+    }
+    node.content?.forEach(visit)
+  }
+  if (content) visit(content)
+  return { total, checked }
 }
 
 export function isWorkspaceNote(value: unknown): value is WorkspaceNote {

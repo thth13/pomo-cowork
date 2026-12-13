@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { sceneLabels } from '@/lib/timerScenes'
 import { useTimerScene } from '@/store/useTimerScene'
 import { useWorkspaceModeStore } from '@/store/useWorkspaceModeStore'
+import TimerScenePreview from './TimerScenePreview'
 
 const styles = [
   { id: 'classic', preview: null, time: '25:00' },
@@ -22,9 +23,9 @@ export default function TimerScenePicker({ onSelect }: { onSelect: () => void })
         useWorkspaceModeStore.getState().setMode('timer')
         onSelect()
       }}>
-      <span className="workspace-style-sample" aria-hidden="true">
+      <span className={preview ? 'workspace-style-sample' : 'workspace-style-sample workspace-background-grid'} aria-hidden="true" data-no-translate>
         {preview && <Image src={`/backgrounds/aesthetic/${preview}.webp`} fill sizes="260px" alt="" />}
-        <span>{time}</span>
+        <TimerScenePreview scene={id} time={time} />
       </span>
       <span>{sceneLabels[id]}{scene === id && <Check size={16} aria-hidden="true" />}</span>
     </button>)}

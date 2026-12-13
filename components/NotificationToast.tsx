@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { AlertCircle, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 
 interface NotificationToastProps {
@@ -92,10 +92,10 @@ export default function NotificationToast({
               key={notificationKey}
               className="rank-toast"
               style={{ '--rank-accent': accent } as CSSProperties}
-              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -40, scale: 0.96 }}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.98 }}
-              transition={reducedMotion ? { duration: 0.15 } : { type: 'spring', stiffness: 340, damping: 24 }}
+              transition={reducedMotion ? { duration: 0.15 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               {...pauseHandlers}
             >
               <div className="rank-toast-emblem" aria-hidden="true">{icon}</div>
@@ -115,37 +115,24 @@ export default function NotificationToast({
     )
   }
 
-  const getStyles = () => {
-    switch (type) {
-      case 'error':
-        return 'bg-red-600 shadow-red-900/30'
-      case 'success':
-        return 'bg-green-600 shadow-green-900/30'
-      case 'info':
-        return 'bg-blue-600 shadow-blue-900/30'
-      case 'warning':
-      default:
-        return 'bg-amber-600 shadow-amber-900/30'
-    }
-  }
+  const Icon = { error: AlertCircle, success: CheckCircle2, info: Info, warning: AlertTriangle }[type]
 
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: reducedMotion ? 0 : 20 }}
+          initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: reducedMotion ? 0 : 20 }}
-          transition={{ duration: 0.2 }}
+          exit={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
+          transition={{ duration: reducedMotion ? 0.12 : 0.26, ease: "easeOut" }}
           className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
           {...pauseHandlers}
         >
-          <div className={`flex items-center gap-3 rounded-xl px-4 py-3 text-white shadow-lg ${getStyles()}`}>
-            <AlertCircle className="h-5 w-5 flex-shrink-0" />
-            <span role="status" className="text-sm font-semibold">{message}</span>
+          <div className="status-toast" data-type={type}>
+            <Icon size={20} aria-hidden />
+            <span role="status">{message}</span>
             <button
               onClick={onClose}
-              className="ml-2 flex-shrink-0 hover:opacity-80 transition-opacity"
               type="button"
               aria-label={t.common.close}
             >

@@ -61,7 +61,7 @@ function ImagePreview({ label, url, file, background = false, disabled, onChange
     </div>
     <input ref={inputRef} type="file" accept={ROOM_IMAGE_TYPES.join(',')} hidden disabled={disabled} aria-label={label} onChange={event => { selectFile(event.target.files); event.target.value = '' }} />
     <button type="button" className={`room-upload-zone${background ? ' room-upload-cover' : ''}`} data-dragging={dragging && !disabled} data-filled={Boolean(src && src !== failedSrc)} disabled={disabled}
-      aria-labelledby={`${id}-label ${id}-action`} aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`} aria-invalid={Boolean(error)}
+      aria-labelledby={`${id}-label ${id}-action`} aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
       onClick={() => inputRef.current?.click()}
       onDragEnter={event => { event.preventDefault(); if (!disabled) { dragDepth.current += 1; setDragging(true) } }}
       onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = disabled ? 'none' : 'copy' }}

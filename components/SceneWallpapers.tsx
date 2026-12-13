@@ -4,12 +4,14 @@ import Image from 'next/image'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, ChevronDown, Image as ImageIcon, Layers, LockKeyhole, Play, Pause } from 'lucide-react'
 import { sceneLabels, type TimerScene } from '@/lib/timerScenes'
-import { BACKGROUNDS, isPremiumBackground, isAnimatedBackground, type BackgroundId } from '@/lib/appearance'
+import { BACKGROUNDS, isPremiumBackground, isAnimatedBackground, wallpaperEffect, type BackgroundId } from '@/lib/appearance'
+import { useTimerScene } from '@/store/useTimerScene'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { PaywallModal } from './PaywallModal'
 import TimerScenePicker from './TimerScenePicker'
+import TimerEffectPicker from './TimerEffectPicker'
 import { useI18n } from './I18nProvider'
 
 type Scene = Exclude<TimerScene, 'classic'>
@@ -61,6 +63,8 @@ export default function SceneWallpapers({ scene, selected, select }: {
 }) {
   const { language } = useI18n()
   const copy = appearanceCopy[language]
+  const effect = useAppearanceStore(state => state.timerEffect)
+  const rainMotion = useTimerScene(state => state.rain.motion)
   const pro = useAppearanceStore(state => state.hasProAccess)
   const paused = useAppearanceStore(state => state.videoPaused)
   const reduced = useReducedMotionPreference()
@@ -113,6 +117,8 @@ export default function SceneWallpapers({ scene, selected, select }: {
     </button>
     {open === 'styles' && <div className="scene-dropdown style-dropdown" role="group" aria-label={workspace}>
       <TimerScenePicker onSelect={close} />
+      <TimerEffectPicker reducedMotion={reduced} showHeading
+        builtInEffect={scene === 'rain' && rainMotion !== false ? 'rain' : wallpaperEffect(selected)} />
     </div>}
     <button type="button" className="wallpaper-trigger" ref={trigger} aria-expanded={open === 'wallpapers'}
       aria-label={label} title={label} onClick={() => setOpen(open === 'wallpapers' ? null : 'wallpapers')}>
@@ -127,7 +133,7 @@ export default function SceneWallpapers({ scene, selected, select }: {
       {catalog.map(item => {
         const locked = !pro && isPremiumBackground(item.id)
         const active = selected === item.id
-        const animated = isAnimatedBackground(item)
+        const animated = isAnimatedBackground(item, effect)
         const toggle = active && animated && !reduced
         const hint = locked ? copy.unlockPremium : toggle ? paused ? copy.play : copy.pause : ''
         return <button type="button" key={item.id} aria-label={[copy.names[item.id], hint].filter(Boolean).join(' · ')}

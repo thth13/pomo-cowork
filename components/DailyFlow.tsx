@@ -14,7 +14,11 @@ import { useTimerStore } from '@/store/useTimerStore'
 import { useTimerActionsStore } from '@/store/useTimerActionsStore'
 import { registerServiceWorker } from '@/lib/serviceWorker'
 
-export default function DailyFlow({ onExit, onSessionComplete }: { onExit: () => void; onSessionComplete?: () => Promise<void> }) {
+export default function DailyFlow({ onExit, onSessionComplete, sharedFocus }: {
+  onExit: () => void
+  onSessionComplete?: () => Promise<void>
+  sharedFocus?: React.ReactNode
+}) {
   const { language } = useI18n()
   const copy = dailyFlowCopy[language]
   const { data, ready, error, update, syncTimer, retry, reload } = useDailyFlowStore()
@@ -141,6 +145,10 @@ export default function DailyFlow({ onExit, onSessionComplete }: { onExit: () =>
       update(next => { next.phase = 'planning'; next.cursor = null; next.timer = null })
     } finally { actionPending.current = false; setBusy(false) }
   }
+  const timer = <PomodoroTimer dailyFlow idleTitle="Daily Flow | Pomo Cowork" showRoomSwitch={false}
+    sharedFocus={sharedFocus} onSessionComplete={onSessionComplete} />
+  if (sharedFocus) return timer
+
   const composer = <div className="flow-project-picker">
     <p className="flow-task-picker-label">{copy.tasks}</p>
     <TaskPicker key={storageKey} variant="daily-flow" sessionType={SessionType.WORK}
@@ -201,7 +209,7 @@ export default function DailyFlow({ onExit, onSessionComplete }: { onExit: () =>
         <p className="flow-eyebrow">{copy.current}</p><h1 ref={headingRef} tabIndex={-1} aria-live="polite" aria-atomic="true" className="flow-current-task"><span key={current.id} className="flow-task-label">{current.title}</span></h1>
         <p className="flow-task-time">{copy.taskTime}: {duration(taskFocus(current))}</p>
         {restorePending && <p className="flow-muted" role="status">{copy.loading}</p>}
-        <PomodoroTimer dailyFlow idleTitle="Daily Flow | Pomo Cowork" showRoomSwitch={false} onSessionComplete={onSessionComplete} />
+        {timer}
         <div className="flow-task-actions"><button type="button" className="btn flow-complete" disabled={busy || timerBusy || controlsLocked} onClick={() => void changeTask(true)}><Check size={19} />{copy.complete}</button>
           <button type="button" className="flow-link" title={queue.length < 2 ? copy.skipHint : copy.skip} disabled={busy || timerBusy || controlsLocked || queue.length < 2} onClick={() => void changeTask(false)}><SkipForward size={16} />{copy.skip}</button></div>
         <p className="flow-muted flow-focus-hint">{copy.focusHint}</p>

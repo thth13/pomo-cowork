@@ -18,22 +18,23 @@ import './homeTimerScene.css'
 
 const aestheticDefaults = { workDuration: 25, shortBreak: 5, longBreak: 15, longBreakAfter: 4 }
 
-export default function HomeTimerScene({ scene, mixer, idleTitle, onSessionComplete }: {
+export default function HomeTimerScene({ scene, mixer, idleTitle, onSessionComplete, sharedFocus }: {
   scene: Exclude<TimerScene, 'classic'>
+  sharedFocus?: React.ReactNode
   mixer: AmbientMixer
   idleTitle: string
   onSessionComplete: () => void
 }) {
-  const { language, t } = useI18n()
+  const { t } = useI18n()
   const wallpaper = useSceneWallpaper(scene)
-  const backdrop = wallpaper.background && <SceneBackdrop key={wallpaper.background.id} background={wallpaper.background} />
-  const common = { idleTitle, onSessionComplete, showRoomSwitch: false, keepMainTimerVisible: true }
+  const backdrop = <SceneBackdrop key={wallpaper.selected} background={wallpaper.background} />
+  const common = { idleTitle, onSessionComplete, sharedFocus, showRoomSwitch: false, keepMainTimerVisible: true }
   return <>
     <SceneWallpapers scene={scene} selected={wallpaper.selected} select={wallpaper.select} />
     <section id="workspace-timer" data-catalog={!!wallpaper.background || undefined} className="home-timer-scene seo-shell" data-wallpaper={wallpaper.selected} style={wallpaper.style} aria-label={t.nav.timer}>
       {scene === 'aesthetic' ? <div id="seo-content" className="seo-content-aesthetic-timer">
         <div id="focus-timer">
-          <AestheticTimerStage home backdrop={backdrop} heading={language === 'es' ? 'Temporizador aesthetic' : 'Aesthetic timer'} sounds={<CompactSounds mixer={mixer} />}>
+          <AestheticTimerStage home showTools={!sharedFocus} backdrop={backdrop} sounds={<CompactSounds mixer={mixer} />}>
             <PomodoroTimer {...common} presentation="aesthetic" timerFont="cormorant" initialSettings={aestheticDefaults} />
           </AestheticTimerStage>
         </div>

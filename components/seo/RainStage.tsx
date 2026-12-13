@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, Droplets, Headphones, Pause, Volume2 } from 'lucide-react'
 import { useTimerScene } from '@/store/useTimerScene'
+import { useAppearanceStore } from '@/store/useAppearanceStore'
 import FocusStage from './FocusStage'
 import Rainfall from './Rainfall'
 
@@ -85,6 +86,7 @@ function RainAudio() {
 
 export default function RainStage({ children, home, backdrop }: { backdrop?: ReactNode; children: ReactNode; home: boolean }) {
   const [motion, setMotion] = useState(false)
+  const showSceneRain = useAppearanceStore(state => !home || state.timerEffect === null)
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -94,12 +96,12 @@ export default function RainStage({ children, home, backdrop }: { backdrop?: Rea
     return () => reduced.removeEventListener('change', syncMotion)
   }, [])
 
-  return <FocusStage presentation="study" backdrop={<>{backdrop}{motion && <Rainfall />}</>} toolbarControls={<>
+  return <FocusStage presentation="study" backdrop={<>{backdrop}{showSceneRain && motion && <Rainfall />}</>} toolbarControls={<>
     <RainAudio />
     {!home && <a className="rain-guide-link" href="#study-guide" aria-label="Study guide">
       <span>Study guide</span><ChevronDown size={17} aria-hidden="true" />
     </a>}
-    <button type="button" className="rain-motion" aria-label="Rain motion" role="switch" aria-checked={motion}
+    {showSceneRain && <button type="button" className="rain-motion" aria-label="Rain motion" role="switch" aria-checked={motion}
       title={motion ? 'Turn off rain animation' : 'Turn on rain animation'} onClick={() => {
         useTimerScene.setState(state => ({ rain: { ...state.rain, motion: !motion } }))
         setMotion(!motion)
@@ -107,7 +109,7 @@ export default function RainStage({ children, home, backdrop }: { backdrop?: Rea
       <Droplets size={18} aria-hidden="true" />
       <span>Rain motion</span>
       <i aria-hidden="true" />
-    </button>
+    </button>}
   </>}>
     {children}
   </FocusStage>

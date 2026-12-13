@@ -152,10 +152,11 @@ html[data-timer-scene] .workspace-page[data-tool-position="bottom"] .workspace-d
   object-fit: cover;
 }
 .scene-backdrop img[data-pixel-art] { image-rendering: pixelated; }
-.home-timer-scene[data-catalog] :is(.seo-focus-stage, [data-local-timer="cozy"], [data-local-timer="anime"]) {
+.home-timer-scene :is(.seo-focus-stage, [data-local-timer="cozy"], [data-local-timer="anime"]) {
   isolation: isolate;
 }
-.home-timer-scene[data-catalog] :is([data-local-timer="cozy"], [data-local-timer="anime"]) { position: relative; }
+.home-timer-scene :is([data-local-timer="cozy"], [data-local-timer="anime"]) { position: relative; }
+.home-timer-scene .scene-backdrop > span { z-index: 1; }
 .home-timer-scene[data-catalog] [data-local-timer="pastel"] .scene-backdrop::after {
   content: '';
   position: absolute;
@@ -272,11 +273,10 @@ html[data-timer-scene] .workspace-page[data-tool-position="bottom"] .workspace-d
 }
 .scene-wallpapers .style-dropdown {
   width: min(340px, 100vw - var(--scene-left) - var(--scene-right));
+  grid-auto-rows: max-content;
   background: var(--scene-window, Canvas);
 }
 .style-dropdown .workspace-style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.style-dropdown .workspace-style-sample { font-size: 30px; }
-.style-dropdown .workspace-style-sample > span { white-space: nowrap; }
 @media (min-width: 720px) {
   [data-tool-position="left"] .scene-dropdown { left: 88px; }
   html[data-timer-scene] .workspace-page[data-tool-position="top"] .workspace-dock-anchor {

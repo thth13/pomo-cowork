@@ -15,7 +15,7 @@ const wallpapers = [
 
 type Wallpaper = (typeof wallpapers)[number]
 
-export default function AestheticTimerStage({ home = false, backdrop, heading, sounds, children }: { home?: boolean; backdrop?: ReactNode; heading: string; sounds: ReactNode; children: ReactNode }) {
+export default function AestheticTimerStage({ home = false, showTools = true, backdrop, heading, sounds, children }: { home?: boolean; showTools?: boolean; backdrop?: ReactNode; heading?: string; sounds: ReactNode; children: ReactNode }) {
   const { language } = useI18n()
   const [wallpaper, setWallpaper] = useState<Wallpaper>(wallpapers[0])
 
@@ -48,9 +48,9 @@ export default function AestheticTimerStage({ home = false, backdrop, heading, s
     </>}
   >
     <div className="aesthetic-instrument">
-      <h1 id="timer-heading">{heading}</h1>
+      {heading && <h1 id="timer-heading">{heading}</h1>}
       {children}
-      <SceneTools />
+      {showTools && <SceneTools />}
     </div>
   </FocusStage>
 }

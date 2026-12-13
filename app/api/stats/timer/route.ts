@@ -1,3 +1,4 @@
+import { settleDue } from '@/lib/friends/sessions'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getTokenFromHeader } from '@/lib/auth'
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
     const now = new Date()
     const today = zonedDate(now, timezone)
     if (!userId) return NextResponse.json({ today, minutes: 0, streak: 0, best: 0, added: 0 }, { headers })
+    await settleDue(userId)
 
     // Mirror the dashboard's end-date attribution, including stopped focus sessions.
     const sessionId = params.get('sessionId')

@@ -57,8 +57,8 @@ export const workflowSeoPages = {
   'body-doubling-online': {
     keyword: 'Body doubling online',
     secondaryKeywords: ['body doubling without camera', 'online body doubling timer', 'virtual body doubling'],
-    title: 'Body Doubling Online, With or Without Video | Pomo Cowork',
-    description: 'Work alongside live coworkers without a camera, or invite a friend to a private video room with a shared 25-minute timer.',
+    title: 'Body Doubling Online – No Camera Required | Pomo Cowork',
+    description: 'Work alongside others online without turning on your camera. Join live focus sessions or invite a friend to a private video room with a shared timer.',
     heading: 'Body doubling online',
     intro: '',
     cta: 'Start without a camera',

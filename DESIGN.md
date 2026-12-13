@@ -587,18 +587,18 @@ revalidate stale data every five minutes while the tab is visible. Achievement s
 also uses a five-minute fallback plus debounced session/task events. Wrapped reuses
 the loaded monthly report while toast delivery waits for another overlay to close.
 The NotificationsMenu includes a permanent View all notifications link to `/notifications`
-in a separated footer below the list: a compact muted text link with a small right arrow,
+in a separated footer below the list: a centered text link with a small right arrow,
 including when the unread list is empty. The history page reuses compact Navbar,
-PersonalNavigation (as on Statistics and Profile), the personal-page frame and existing pixel notification rows.
+PersonalNavigation (as on Statistics and Profile), the personal-page frame and theme-aware notification rows.
 Notifications share one bordered paper/glass block with fine dividers between rows.
 Compact type badges sit after the notification title, with the date aligned right
 and wrapping below on narrow screens. Type badges use green invitations, gold rank upgrades, blue wall messages, purple
 Premium grants and tomato recaps; local accents mix with the runtime ink token to
-adapt to light, dark and scenery themes. Bold titles, inset message rules and emphasized
+adapt to light, dark and scenery themes. Bold titles, compact message text and emphasized
 sender/month metadata separate content roles without adding cards inside the list.
 Wall messages omit the profile action; Open recap reuses the primary notification
 action button with a calendar icon, visible border and comfortable padding.
-Unread rows have a darker surface; read-state text is screen-reader-only, with no
+Unread rows have a tinted surface and an accent dot; read-state text is screen-reader-only, with no
 visible read timestamp or explanatory page subtitle. AppearanceProvider includes this
 route in shared scenery: the list uses the existing translucent product palette and blur,
 with a darker unread variant and a forced-colors outline fallback.
@@ -2173,13 +2173,22 @@ blog profiles) and journal-shell: paper-token background, 20px inner padding and
 a complete border accompany the shared blur. Neither shell gets blur alone.
 
 
-Appearance places Backgrounds, Themes, Special Themes, and Timer font in a left
+Appearance places backgrounds, effects, themes, timer styles and fonts in a left
 menu with icons and visible labels. A tomato edge and soft fill mark the selected
 category. On narrow screens the labels sit below their icons and the preview
 grids use fewer columns. The selected panel scrolls on the right, between the
 dialog header and footer. `app/appearance.css` uses the existing pixel material
 and control radius tokens. The dialog opens on Backgrounds, and each panel shows
 its full catalog.
+
+The Effects tab and the themed home timer's Workspace menu share `TimerEffectPicker`.
+No effect occupies the first tile. The six animated tiles use landscape thumbnails
+from the background catalog with a soft blur and a tint behind each effect.
+Rain, snow, autumn leaves, cherry blossoms, fireflies and shooting stars use the
+same CSS animations in the timer and its miniature previews. A preview plays on
+hover, focus or selection. The chosen effect sits behind controls and fades near
+the clock. Narrow screens use fewer particles. Reduced motion keeps previews
+still and hides the timer overlay.
 
 
 ## Persistent corner timer
@@ -2729,24 +2738,33 @@ shell / 2px control geometry remains the fallback.
 
 Notes opens from the shared desktop Tools dock and mobile tool menu inside
 WorkspaceWindow, retaining its resizing, focus and geometry behavior. Its default
-size is a narrow vertical 410 × 570px rectangle matching the supplied reference,
-bounded by the viewport;
-manually saved dimensions still take precedence. A horizontally
-scrolling browser-style tab strip owns note selection and creation; each tab has
-an accessible close action with an inline Restore note recovery. Arrow keys and
-Home/End navigate tabs. The note title also names its tab. The writing surface uses
-Inter with a compact 15px medium-weight title, a borderless formatting bar with
-14px icons in 28px targets, and 20px writing margins (16px on mobile). Active
-formatting uses a quiet neutral fill; the title and toolbar have no accent rules.
-The save status occupies a compact unframed footer. The writing area has no
-word counter or enclosing focus outline. The title input also has no focus frame
-or shadow; buttons retain focus rings.
+size is a narrow vertical 410 × 570px rectangle bounded by the viewport.
+Manually saved dimensions still take precedence. A single navigation row shows
+the current note, previous/next controls with a position count, and New note.
+Choosing the name opens a searchable list in the editor's place, preserving the
+mounted editor. Results show text excerpts and highlight the current note.
+Untitled notes display their position without changing their saved titles.
+Search covers titles and body text locally. Up/Down and Enter navigate results,
+Escape returns to the editor, and Left/Right and Home/End on the closed picker
+switch notes. Deletion lives in the list with inline Restore note recovery.
+A fixed toolbar groups
+text styles, lists, quotes and code, with undo and redo on the right. A 21px
+semibold title and the body scroll together beneath it. Enter in the title moves
+focus to the start of the body. The page uses Inter and 20px writing margins
+(16px on mobile). The footer shows the save status and, for notes with tasks,
+a progress bar and completed/total count. Buttons and checkboxes retain focus
+rings. The title and writing area have no enclosing focus frame.
 Existing --pixel-* and --theme-control-radius tokens own all colors and controls;
 app/workspace-notes.css owns only feature layout. No global tokens change.
 
-Tiptap owns rich text, selection, formatting and per-note undo history. Notes support
-headings, emphasis, lists, quotes and code. Prisma WorkspaceNotes stores a versioned
-JSON collection per user, preserving tab order and atomic saves. /api/notes owns
+Tiptap owns rich text, selection, formatting and per-note undo history. Enter in
+plain text inserts the same hard break as Shift+Enter. Paragraphs in existing
+notes have no extra spacing. Block formatting isolates the current or selected
+lines so applying a checklist creates one task per line. Enter continues a list
+or exits an empty item. Shift+Enter adds a line within the same item. Task items
+store a boolean checked state, and completed text is struck through.
+Prisma WorkspaceNotes stores a versioned
+JSON collection per user, preserving note order and atomic saves. /api/notes owns
 GET/PUT with private/no-store responses and server-resolved ownership through the
 existing account/anonymous identity contract. Parameterized Prisma SQL reads and
 atomic compare-and-swap writes work even if dev hot reload retains a generated
@@ -2769,9 +2787,9 @@ The previous account/guest browser key is read once for legacy import, then mark
 imported in the database. No note bodies are written to browser storage; the old
 value remains untouched as a backup. Unavailable legacy storage does not prevent
 loading server notes. Authentication keeps its existing browser identity mechanism.
-English/Spanish messages and accessible labels live in lib/i18n/notes.ts. Only the
-writing area scrolls vertically; tabs own horizontal overflow and toolbar controls
-wrap on narrow windows.
+English/Spanish messages and accessible labels live in lib/i18n/notes.ts. The
+writing area and search results scroll vertically in their respective views.
+Toolbar controls wrap on narrow windows.
 
 Verification: ESLint and diff checks pass. A read-only GET against the already-running
 local server reproduced the stale-client failure, then returned HTTP 200 after the

@@ -431,7 +431,8 @@ Only the latest choice may apply; reset and cross-tab restore cancel pending cho
 Failures preserve the previous background and offer a localized retry after a bounded
 20-second wait. Other appearance changes apply immediately and save automatically.
 The footer shows a notice if browser storage is unavailable.
-Reset restores the default background, pixel face and video playback preference.
+Reset restores the default background, pixel face, video playback preference
+and the workspace's built-in animation.
 Native radio groups own arrow-key choice; there is no authored select popup.
 The six new image choices (three landscapes and three gradients) and five new fonts are Pro-only. Locked
 tiles remain visible with a Pro badge and use native buttons with localized plan-view
@@ -440,7 +441,8 @@ PaywallModal from `/statistics`; closing the paywall restores the appearance tri
 Available choices retain native radio behavior. Billing and signup retain their shared owners.
 
 AppearanceProvider restores validated catalog IDs after hydration. The versioned
-`pomo:appearance:v1` localStorage record contains only background, font and pause state.
+`pomo:appearance:v1` localStorage record includes the background, window design,
+timer style and font, playback state and timer effect.
 Storage failures keep choices in memory and show an inline notice. Storage events
 sync tabs, using the browser's last write; settings do not change timer/session state.
 `lib/proAccess.ts` shares the existing active-Pro predicate with server authorization.
@@ -449,6 +451,13 @@ and restore. AppearanceProvider synchronizes auth changes, expiry and tab visibi
 Unavailable Pro preferences remain saved but render the default background/pixel font
 until access returns. This also avoids applying Pro assets while authentication loads.
 No database, room-membership or billing workflow is changed.
+
+The Effects tab and the themed home timer's Workspace menu offer the same free
+radio choices. The first tile, No effect, hides the timer's particles.
+Each of the six effects uses a fixed intensity of 80%. Older saved intensity
+values are ignored. Until a choice is made the active scenery supplies its own effect.
+Selecting an effect leaves the wallpaper, video playback and sound settings intact.
+Hidden tabs pause the animation. Reduced motion and forced colors hide the overlay.
 
 WorkspaceBackground is mounted by the home and search timer shells. Only the chosen
 full-size scene loads; the settings gallery uses still thumbnails, never preview videos.
@@ -499,10 +508,11 @@ remains available in the existing progress/profile views after the toast disappe
 
 ## Compact account navigation
 
-Navbar owns the shared two-part account/menu control. Unread counts appear only on
-the NotificationsMenu trigger and panel header, including inside compact navigation.
-Menu buttons show a red count badge (capped at 99+) while the unread count is positive,
-with the full count in their accessible name; the badge clears when notifications are marked read.
+Navbar keeps Menu and the unread count independently operable. The red count
+(capped at 99+ visually, full count in its accessible name) opens the inbox directly.
+While open, the count becomes a close button. Escape returns focus to the count or
+Menu if no unread items remain. The menu links directly to notification history,
+even when there are no unread items. Opening Menu alone never opens the inbox.
 The avatar always retains its profile link or account menu; guests retain the AuthModal button. Its account
 preview opens on hover/focus, stays reachable under the pointer and closes on pointer
 exit, blur, Escape or activation. Opening navigation dismisses the preview. The same

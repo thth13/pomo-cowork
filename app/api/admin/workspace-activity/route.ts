@@ -22,6 +22,20 @@ function pagination(total: number, requested: number) {
   return { page: Math.min(requested, Math.max(1, Math.ceil(total / pageSize))), pageSize, total }
 }
 
+async function focusFriendsActivity(tx: Transaction, requested: number) {
+  const clicks = await tx.focusFriendsActivity.count({ where: { partnerId: null } })
+  const starts = await tx.focusFriendsActivity.count({ where: { partnerId: { not: null } } })
+  const paging = pagination(clicks + starts, requested)
+  const person = { select: { id: true, username: true, displayName: true, isAnonymous: true } }
+  const rows = await tx.focusFriendsActivity.findMany({
+    select: { id: true, createdAt: true, user: person, partner: person },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    skip: (paging.page - 1) * pageSize,
+    take: pageSize,
+  })
+  return { ...paging, clicks, starts, rows }
+}
+
 async function menuPageVisits() {
   const counts = await prisma.$queryRaw<{ path: string; visits: bigint }[]>`
     SELECT path, COUNT(*) AS visits FROM (
@@ -170,9 +184,15 @@ export async function GET(request: NextRequest) {
     const tool = params.get('tool')
     const action = params.get('action') ?? 'all'
     const page = Number(params.get('page') ?? 1)
-    if ((view !== 'pages' && view !== 'tools' && view !== 'live') || (tool !== null && !isWorkspaceTool(tool))
+    if ((view !== 'pages' && view !== 'tools' && view !== 'live' && view !== 'focus-friends') || (tool !== null && !isWorkspaceTool(tool))
       || !['all', 'opened', 'closed'].includes(action) || !Number.isSafeInteger(page) || page < 1) {
       return NextResponse.json({ error: 'Invalid activity filters.' }, { status: 400, headers })
+    }
+    if (view === 'focus-friends') {
+      const data = await prisma.$transaction(tx => focusFriendsActivity(tx, page), {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      })
+      return NextResponse.json(data, { headers })
     }
     if (view !== 'live' && params.get('paging') === 'cursor') {
       const raw = params.get('cursor')

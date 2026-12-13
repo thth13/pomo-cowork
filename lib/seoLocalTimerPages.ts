@@ -174,8 +174,8 @@ export const localTimerSeoPages = {
   },
   'study-stopwatch': {
     keyword: 'Study stopwatch', secondaryKeywords: ['count up study timer', 'stopwatch for studying', 'study timer without countdown'],
-    title: 'Study Stopwatch — Free Count-Up Study Timer | Pomo Cowork',
-    description: 'Count up from zero with a free study stopwatch. Name your topic, pause for interruptions, and finish at your own pace in a quiet notebook-style workspace.',
+    title: 'Study Stopwatch – Free Online Stopwatch for Studying',
+    description: 'Track how long you study with a free online stopwatch. Start from zero, pause for breaks and measure your study time without setting a countdown.',
     heading: 'A study stopwatch for your own pace',
     intro: 'Some ideas need a little longer. Count the time you spend learning, without deciding the finish before you begin.',
     cta: 'Open your study journal', social: false, localTimer: 'stopwatch',

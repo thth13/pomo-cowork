@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
-import { SessionType, SessionStatus } from '@/types'
+import { SessionType } from '@/types'
+import { dismissResults, waitingStatuses, participating, settleDue } from '@/lib/friends/sessions'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,6 +49,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(activeSession ? [activeSession] : [])
     }
 
+    await settleDue(payload.userId)
     const total = await prisma.pomodoroSession.count({
       where: { userId: payload.userId },
     })
@@ -175,12 +177,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A task requires a project' }, { status: 400 })
     }
 
+    if (token) await settleDue(userId)
     const session = await prisma.$transaction(async (tx) => {
       // Serialize session creation per user, including concurrent browser tabs.
       await tx.$queryRaw`
         SELECT 1::int AS lock_acquired
         FROM pg_advisory_xact_lock(hashtext(${userId}))
       `
+
+      if (token) {
+        const mine = participating([userId])
+        const pairs = await tx.focusSession.findMany({ where: mine, select: { status: true, expiresAt: true } })
+        if (pairs.some(pair => pair.status === 'active' || (waitingStatuses.includes(pair.status) && pair.expiresAt > new Date()))) throw new Error('TIMER_CONFLICT')
+        if (pairs.some(pair => pair.status === 'pending')) await tx.focusSession.deleteMany({ where: { ...mine, status: 'pending' } })
+        if (pairs.some(pair => pair.status === 'complete')) await dismissResults(tx, [userId])
+      }
 
       if (expectedSessionId !== undefined) {
         const existing = await tx.pomodoroSession.findFirst({ where: { userId, status: { in: ['ACTIVE', 'PAUSED'] } } })

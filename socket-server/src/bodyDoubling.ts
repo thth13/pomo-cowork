@@ -31,7 +31,7 @@ type Room = {
   measured: boolean
 }
 
-function iceServers() {
+export function iceServers() {
   const servers: { urls: string | string[]; username?: string; credential?: string }[] = [
     { urls: process.env.VIDEO_STUN_URL || 'stun:stun.l.google.com:19302' },
   ]

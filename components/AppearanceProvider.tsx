@@ -45,7 +45,7 @@ export function AppearanceProvider({ children, standalone = false }: { children:
   }, [standalone])
   return <>
     {(sceneryRoutes.test(pathname) || Boolean(usernameFromHandle(pathname.split('/')[1] || ''))) &&
-      <div className="product-scenery" aria-hidden="true"><WorkspaceBackground /></div>}
+      <div className="product-scenery" aria-hidden="true"><WorkspaceBackground product /></div>}
     {children}
   </>
 }

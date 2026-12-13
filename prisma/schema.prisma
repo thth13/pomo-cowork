@@ -38,6 +38,8 @@ model User {
 
   visitorIdentities VisitorIdentity[]
   pageVisits        PageVisit[]
+  focusActivity     FocusFriendsActivity[] @relation("FocusActivityUser")
+  partnerActivity   FocusFriendsActivity[] @relation("FocusActivityPartner")
   toolVisits        WorkspaceToolVisit[]
 
   beepMemory BeepMemory?
@@ -70,6 +72,10 @@ model User {
   longBreakAfter Int @default(4) // sessions
 
   // Relations
+  sentFriendRequests FocusFriend[] @relation("FriendSender")
+  receivedFriendRequests FocusFriend[] @relation("FriendRecipient")
+  sentFocusInvites FocusSession[] @relation("FocusSender")
+  receivedFocusInvites FocusSession[] @relation("FocusRecipient")
   sessions PomodoroSession[]
   settings UserSettings?
   settingsChanges SettingsChange[]
@@ -301,6 +307,7 @@ enum NotificationType {
   WALL_MESSAGE
   RANK_UP
   MONTHLY_WRAPPED
+  FOCUS_FRIEND
 }
 
 model Room {
@@ -977,4 +984,78 @@ model TogglExport {
   @@index([nextAttempt])
   @@index([userId])
   @@map("toggl_exports")
+}
+
+// A single row represents the request and, once accepted, both subscriptions.
+// Clicks use a client UUID. Starts use the session ID and retain both users after session cleanup.
+model FocusFriendsActivity {
+  id        String   @id
+  userId    String
+  user      User     @relation("FocusActivityUser", fields: [userId], references: [id], onDelete: Cascade)
+  partnerId String?
+  partner   User?    @relation("FocusActivityPartner", fields: [partnerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([userId])
+  @@index([partnerId])
+  @@map("focus_friends_activity")
+}
+
+model FocusFriend {
+  id              String @id @default(cuid())
+  senderId        String
+  recipientId     String
+  sender          User @relation("FriendSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient       User @relation("FriendRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  accepted        Boolean @default(false)
+  notifySender    Boolean @default(false)
+  notifyRecipient Boolean @default(false)
+  createdAt       DateTime @default(now())
+  days            FocusDay[]
+
+  // Migration also enforces uniqueness in the reverse direction.
+  @@unique([senderId, recipientId])
+  @@index([recipientId])
+  @@map("focus_friends")
+}
+
+model FocusDay {
+  friendId String
+  friend   FocusFriend @relation(fields: [friendId], references: [id], onDelete: Cascade)
+  day      DateTime @db.Date
+  seconds  Int
+
+  @@id([friendId, day])
+  @@map("focus_days")
+}
+
+model FocusSession {
+  id              String @id @default(cuid())
+  senderId        String
+  recipientId     String
+  sender          User @relation("FocusSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient       User @relation("FocusRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  status          String @default("pending")
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+  joinId          String?
+  minutes         Int
+  breaks          Int
+  rest            Int
+  phase           String @default("focus")
+  phaseIndex      Int @default(1)
+  phaseStart      DateTime
+  phaseEnd        DateTime
+  focusedSeconds  Int @default(0)
+  senderTask      String?
+  recipientTask   String?
+  senderHeart     DateTime?
+  recipientHeart  DateTime?
+  senderDone      Boolean @default(false)
+  recipientDone   Boolean @default(false)
+
+  @@index([senderId, status])
+  @@index([recipientId, status])
+  @@map("focus_sessions")
 }

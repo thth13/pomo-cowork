@@ -2,14 +2,15 @@
 
 import { usePathname } from 'next/navigation'
 import TimerScenePicker from './TimerScenePicker'
+import TimerEffectPicker from './TimerEffectPicker'
 import TimerStyleFace from './TimerStyleFace'
 import ProBadge from '@/components/ProBadge'
 import { ChristmasDecorations } from '@/components/ChristmasEffects'
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Timer, Type, X } from 'lucide-react'
-import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isChristmasWindowDesign, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, TIMER_STYLES, WINDOW_DESIGNS, type BackgroundId, type WindowDesign } from '@/lib/appearance'
+import { Check, Film, Flame, Image, Layers, Leaf, Loader2, Palette, Pause, Play, RotateCcw, Sparkles, TreePine, Timer, Type, Wind, X } from 'lucide-react'
+import { BACKGROUNDS, CHRISTMAS_BACKGROUND_IDS, FREE_BACKGROUNDS, getBundledBackgroundTheme, isAnimatedBackground, isChristmasWindowDesign, isPremiumBackground, isPremiumTimerFont, isPremiumTimerStyle, isPremiumWindowDesign, isSpecialWindowDesign, PLAY_BACKGROUND_EVENT, SPECIAL_WINDOW_DESIGNS, THEME_BACKGROUNDS, TIMER_FONTS, TIMER_STYLES, WINDOW_DESIGNS, wallpaperEffect, type BackgroundId, type WindowDesign } from '@/lib/appearance'
 import { appearanceCopy } from '@/lib/i18n/appearance'
 import { useI18n } from '@/components/I18nProvider'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
@@ -18,9 +19,9 @@ import { PaywallModal } from '@/components/PaywallModal'
 
 const standardThemes = WINDOW_DESIGNS.filter(design => !isSpecialWindowDesign(design))
 const backgroundCategories = ['backgrounds', 'christmasWallpapers'] as const
-const baseCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'timerStyle', 'font'] as const
+const baseCategories = [...backgroundCategories, 'windowDesign', 'specialThemes', 'timerStyle', 'font', 'effects'] as const
 type AppearanceCategory = (typeof baseCategories)[number] | 'workspaceStyle'
-const categoryIcons = { workspaceStyle: Palette, windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, timerStyle: Timer, font: Type }
+const categoryIcons = { workspaceStyle: Palette, windowDesign: Layers, specialThemes: Sparkles, backgrounds: Image, christmasWallpapers: TreePine, effects: Wind, timerStyle: Timer, font: Type }
 
 function getBackgroundCategory(id: BackgroundId): AppearanceCategory {
   if (id === 'moonrise') return 'backgrounds'
@@ -83,8 +84,8 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
   const mediaBackgroundId = state.pendingBackgroundId ?? state.failedBackgroundId ?? selected.id
   const mediaCategory = getBackgroundCategory(mediaBackgroundId)
   const mediaTheme = getBundledBackgroundTheme(mediaBackgroundId)
-  const christmasEffects = isChristmasWindowDesign(state.windowDesign)
-  const playbackCategory = isAnimatedBackground(selected) ? getBackgroundCategory(selected.id) : null
+  const christmasEffects = isChristmasWindowDesign(state.windowDesign) && state.timerEffect === null
+  const playbackCategory = isAnimatedBackground(selected, state.timerEffect) ? getBackgroundCategory(selected.id) : null
   const openAppearance = () => {
     setCategory(appearanceCategories[0])
     setOpen(true)
@@ -276,6 +277,10 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
               {playbackCategory === section && playbackOptions}
             </fieldset>
           </div>)}
+          <div {...panelProps('effects')}>
+            {category === 'effects' && <TimerEffectPicker reducedMotion={reducedMotion}
+              builtInEffect={christmasEffects ? 'snow' : wallpaperEffect(selected.id)} />}
+          </div>
           <div {...panelProps('timerStyle')}>
             <fieldset className="appearance-section">
               <legend className="sr-only">{copy.timerStyle}</legend>

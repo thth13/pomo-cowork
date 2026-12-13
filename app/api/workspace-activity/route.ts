@@ -31,6 +31,8 @@ export async function POST(request: NextRequest) {
     if (body?.kind === 'page') {
       if (!uuid(body.id) || !pathname(body.pagePath)) return result(400)
       if (!shouldRecordPageVisit(body.pagePath)) return result(204)
+    } else if (body?.kind === 'focus-friends-click') {
+      if (!uuid(body.id)) return result(400)
     } else if (body?.kind === 'tools') {
       if (!['open', 'close'].includes(body.action) || !Array.isArray(body.tools) || !body.tools.length || body.tools.length > 32
         || !body.tools.every(toolReport) || new Set(body.tools.map((item: ToolReport) => item.id.toLowerCase())).size !== body.tools.length) return result(400)
@@ -56,7 +58,15 @@ export async function POST(request: NextRequest) {
     )` : Prisma.sql`WHERE EXISTS (
       SELECT 1 FROM users WHERE id = ${visitorId} AND "isAnonymous" AND lower(username) <> ${ACTIVITY_EXCLUDED_USERNAME}
     )`
-    if (body.kind === 'page') {
+    if (body.kind === 'focus-friends-click') {
+      await prisma.$executeRaw`
+        INSERT INTO focus_friends_activity (id, "userId")
+        SELECT ${body.id}::uuid::text, id FROM users
+        WHERE id = ${userId ?? visitorId} AND (${userId !== null} OR "isAnonymous")
+          AND lower(username) <> ${ACTIVITY_EXCLUDED_USERNAME}
+        ON CONFLICT (id) DO NOTHING
+      `
+    } else if (body.kind === 'page') {
       await prisma.$executeRaw`
         INSERT INTO page_visits (id, "pagePath", "userId", "visitorId")
         SELECT ${body.id}::uuid, ${body.pagePath}, ${userId}, ${visitorId} ${allowedActor}
@@ -84,7 +94,7 @@ export async function POST(request: NextRequest) {
     }
     return result(204)
   } catch (error) {
-    // Both tables enforce the verified token's user ID in the write itself.
+    // Activity tables enforce the verified token's user ID in the write itself.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2010' && error.meta?.code === '23503') return result(401)
     console.error('Could not record workspace activity:', error)
     return result(500)

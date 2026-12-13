@@ -5,7 +5,7 @@ import { ACTIVITY_EXCLUDED_USERNAME, shouldRecordPageVisit, type ToolReport, typ
 import { useAuthStore } from '@/store/useAuthStore'
 
 type Actor = { token: string; visitorId: null } | { token: null; visitorId: string }
-type Activity = { kind: 'page'; id: string; pagePath: string } | { kind: 'tools'; action: 'open' | 'close'; tools: ToolReport[] }
+type Activity = { kind: 'focus-friends-click'; id: string } | { kind: 'page'; id: string; pagePath: string } | { kind: 'tools'; action: 'open' | 'close'; tools: ToolReport[] }
 interface OpenTool {
   actor: Actor
   id: string
@@ -52,6 +52,11 @@ async function post(actor: Actor, activity: Activity, retries = 2) {
   const retry = () => { void post(actor, activity, retries - 1) }
   if (navigator.onLine === false) window.addEventListener('online', retry, { once: true })
   else window.setTimeout(retry, 1500 * (3 - retries) + Math.random() * 500)
+}
+
+export function recordFocusFriendsClick(token: string | null) {
+  const actor = activityActor(token)
+  if (actor) void post(actor, { kind: 'focus-friends-click', id: activityId() })
 }
 
 export function recordPageVisit(pagePath: string, token: string | null) {

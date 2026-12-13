@@ -167,8 +167,8 @@ export const plannerPages: Record<PlannerSlug, PlannerPage> = {
   },
   'pomodoro-calculator': {
     mode: 'calculator',
-    title: 'Pomodoro Calculator — Sessions, Breaks & Total Time | Pomo Cowork',
-    description: 'See how many Pomodoros fit your time, including breaks. Choose a 25/5, 50/10, or custom rhythm and start focusing with the built-in timer.',
+    title: 'Pomodoro Calculator – Sessions, Breaks & Total Time',
+    description: 'Calculate how many Pomodoro sessions fit your schedule. See total focus time, time spent on breaks and minutes left over.',
     heading: 'Pomodoro calculator',
     intro: 'Find the focus sessions that fit your time and start the timer right here.',
     cta: 'Back to the calculator',

@@ -1,3 +1,4 @@
+import { settleDue } from '@/lib/friends/sessions'
 import { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader } from '@/lib/auth'
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
     const currentUserId = await resolveExistingOrAnonymousUserId(
       prisma, token, request.nextUrl.searchParams.get('anonymousId')
     )
+    if (token && currentUserId) await settleDue(currentUserId)
     const effectiveMinutes = getEffectiveSessionMinutesSql('s')
 
     if (!currentUserId) {

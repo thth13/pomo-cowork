@@ -507,8 +507,8 @@ export const seoPages: Record<SeoSlug, SeoPage | PracticeSeoPage> = {
   'group-study-timer': {
     keyword: 'Group study timer',
     secondaryKeywords: ['group Pomodoro timer', 'study group tasks', 'online group study timer'],
-    title: 'Group Study Timer – Study Together Online | Pomo Cowork',
-    description: 'Study alongside others with a free online timer. See live study sessions, set your own focus length, and start the timer without an account.',
+    title: 'Free Group Study Timer – No Sign-Up | Pomo Cowork',
+    description: 'Study together online with a free group study timer. See who’s studying now, organize your tasks and start a Pomodoro session without signing up.',
     heading: 'Group study timer',
     intro: 'One task at a time. Study alongside others, at your own pace.',
     cta: 'Start a study session',

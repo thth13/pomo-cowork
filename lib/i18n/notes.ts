@@ -1,8 +1,11 @@
 export const notesCopy = {
   en: {
     title: 'Notes', add: 'New note', untitled: 'Untitled', name: 'Note title',
-    placeholder: 'Make room for a thought…', editor: 'Note content', formatting: 'Text formatting',
+    allNotes: 'All notes', previous: 'Previous note', next: 'Next note', back: 'Back to note',
+    search: 'Search titles and text', noMatches: 'No matching notes', blank: 'Empty note',
+    placeholder: 'Start writing…', editor: 'Note content', formatting: 'Text formatting',
     bold: 'Bold', italic: 'Italic', strike: 'Strikethrough', heading: 'Heading',
+    checklist: 'Checklist', item: 'Checklist item', progress: 'Checklist progress',
     bullet: 'Bullet list', ordered: 'Numbered list', quote: 'Quote', code: 'Code block',
     undo: 'Undo', redo: 'Redo', remove: 'Delete note', restore: 'Restore note', deleted: 'Note deleted.',
     notSaved: 'Not saved', saved: 'Saved', saving: 'Saving…', unsaved: 'Unsaved changes',
@@ -15,8 +18,11 @@ export const notesCopy = {
   },
   es: {
     title: 'Notas', add: 'Nueva nota', untitled: 'Sin título', name: 'Título de la nota',
-    placeholder: 'Dale espacio a una idea…', editor: 'Contenido de la nota', formatting: 'Formato de texto',
+    allNotes: 'Todas las notas', previous: 'Nota anterior', next: 'Nota siguiente', back: 'Volver a la nota',
+    search: 'Buscar en títulos y texto', noMatches: 'No se encontraron notas', blank: 'Nota vacía',
+    placeholder: 'Empieza a escribir…', editor: 'Contenido de la nota', formatting: 'Formato de texto',
     bold: 'Negrita', italic: 'Cursiva', strike: 'Tachado', heading: 'Encabezado',
+    checklist: 'Lista de tareas', item: 'Tarea', progress: 'Progreso de la lista de tareas',
     bullet: 'Lista con viñetas', ordered: 'Lista numerada', quote: 'Cita', code: 'Bloque de código',
     undo: 'Deshacer', redo: 'Rehacer', remove: 'Eliminar nota', restore: 'Restaurar nota', deleted: 'Nota eliminada.',
     notSaved: 'Sin guardar', saved: 'Guardado', saving: 'Guardando…', unsaved: 'Cambios sin guardar',
@@ -28,3 +34,5 @@ export const notesCopy = {
     empty: 'Una página nueva para tu próxima idea.', create: 'Crear una nota',
   },
 } as const
+
+export type NotesCopy = { [Key in keyof typeof notesCopy.en]: string }

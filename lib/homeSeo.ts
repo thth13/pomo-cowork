@@ -1,6 +1,6 @@
-export const HOME_TITLE = 'Online Pomodoro Timer — Focus & Study with Others | Pomo Cowork'
+export const HOME_TITLE = 'Pomodoro Timer – Work Together Online | Pomo Cowork'
 
-export const HOME_DESCRIPTION = 'Stay focused with a free online Pomodoro timer. Work and study with others in real time, customize your sessions, and track your focus time with Pomo Cowork.'
+export const HOME_DESCRIPTION = 'Work or study with others in real time using a free Pomodoro timer. Set your own focus sessions and breaks, then track your progress.'
 
 export const ES_HOME_TITLE = 'Temporizador Pomodoro online gratis para estudiar | Pomo Cowork'
 

@@ -105,8 +105,9 @@ export interface RoomInvite {
 }
 
 export interface NotificationItem {
+  focusFriend?: { username: string; displayName: string | null; avatarUrl: string | null }
   id: string
-  type: 'ROOM_INVITE' | 'WALL_MESSAGE' | 'RANK_UP' | 'MONTHLY_WRAPPED' | 'PREMIUM_GRANTED' | 'PRODUCT_UPDATE'
+  type: 'FOCUS_FRIEND' | 'ROOM_INVITE' | 'WALL_MESSAGE' | 'RANK_UP' | 'MONTHLY_WRAPPED' | 'PREMIUM_GRANTED' | 'PRODUCT_UPDATE'
   title: string
   message: string
   readAt: string | null

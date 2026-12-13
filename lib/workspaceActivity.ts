@@ -3,7 +3,7 @@ import { gardenCopy } from './i18n/garden'
 export const ACTIVITY_EXCLUDED_USERNAME = 'thth13'
 
 export function shouldRecordPageVisit(pathname: string) {
-  return pathname !== '/admin' && pathname !== '/admin/'
+  return pathname !== '/admin' && !pathname.startsWith('/admin/')
 }
 
 // Exact menu destinations. Timer has a localized URL and profiles have a URL per person.

@@ -14,6 +14,7 @@ import { useTimerScene, savedScene } from '@/store/useTimerScene'
 import { isTimerScene } from '@/lib/timerScenes'
 import HomeTimerScene from './HomeTimerScene'
 import SceneCoworking from './SceneCoworking'
+import { useFocusFriends } from './friends/useFocusFriends'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import Navbar from '@/components/Navbar'
 import PomodoroTimer from '@/components/PomodoroTimer'
@@ -411,8 +412,9 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   }
 
   const workspaceLoading = !mounted || isLoading
+  const friends = useFocusFriends(isHome && !workspaceLoading)
 
-  const showGuestHints = !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
+  const showGuestHints = !friends.stage && !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
 
   const visibleHints = pendingHints.filter(step => (step !== 'working' || (!offline && !themed)) && (step !== 'tools' || toolPanel.visible))
   const activeHint = showGuestHints ? visibleHints[0] : undefined
@@ -519,7 +521,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
       <SlidersHorizontal size={17} aria-hidden="true" />
       {copy.customizeTools}
     </button>}
-    {minimalTimerEnabled && !hiddenTools.includes('timer') && <button type="button" aria-label={t.nav.timer}
+    {minimalTimerEnabled && !friends.stage && !hiddenTools.includes('timer') && <button type="button" aria-label={t.nav.timer}
       aria-haspopup="dialog" aria-controls="workspace-minimal-timer" aria-expanded={minimalTimerVisible}
       onClick={() => {
         setMinimalTimerVisible(!minimalTimerVisible)
@@ -587,13 +589,13 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
           {!showUnderTimer && nowPlaying}
-          {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer}
+          {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer} sharedFocus={friends.stage}
             idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />
             : children ?? <div className="focus-page-layout" data-offline={offline}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
               {mode === 'daily-flow'
-                ? <DailyFlow onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
-                : <PomodoroTimer showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
+                ? <DailyFlow sharedFocus={friends.stage} onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
+                : <PomodoroTimer sharedFocus={friends.stage} showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
               {showUnderTimer && nowPlaying}
             </section>
             {!offline && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={t.activeSessions.title}>
@@ -617,6 +619,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
               </div>
               <div ref={workingContentRef} id="workspace-working-content" className="working-sidebar-content">
                 <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />
+                {!workingCollapsed && friends.entry}
                 {/* {!workingCollapsed && <a href={BODY_DOUBLING_VIDEO_PATH} className="working-video-link" data-no-translate>
                   <Video size={16} strokeWidth={1.5} aria-hidden="true" />
                   {copy.openVideoRoom}
@@ -635,7 +638,8 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             {/* <PocketGarden /> */}
           </div>}
 
-          {themed && <SceneCoworking scene={scene} />}
+          {themed && <SceneCoworking scene={scene} friends={friends.entry} sharedFocus={!!friends.stage} />}
+          {friends.dialog}
           {toolPanel.visible && <div className="workspace-dock-anchor">
             <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
               <div className="workspace-dock-heading">

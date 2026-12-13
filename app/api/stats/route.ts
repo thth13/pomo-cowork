@@ -1,3 +1,4 @@
+import { settleDue } from '@/lib/friends/sessions'
 import { getActivityStats } from '@/lib/activityStats'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    await settleDue(payload.userId)
     // Получаем период из query параметров
     const { searchParams } = new URL(request.url)
     const period = searchParams.get('period') || '7' // 7, 30, 365

@@ -7,9 +7,10 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Clock, Crown, User, ExternalLink, MoreHorizontal } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { TIME_TRACKER_DURATION_MINUTES, useTimerStore } from '@/store/useTimerStore'
+import { TIME_TRACKER_DURATION_MINUTES } from '@/store/useTimerStore'
 import { useAuthStore } from '@/store/useAuthStore'
-import { useRoomStore } from '@/store/useRoomStore'
+import { PairCard } from './friends/PairCard'
+import { useRoomSessions } from '@/hooks/useRoomSessions'
 import { SessionType, SessionStatus, ActiveSession, TomatoThrow as TomatoThrowType } from '@/types'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -439,17 +440,22 @@ function SessionCard({
   )
 }
 
-export default function ActiveSessions(props: { variant?: 'panel' | 'page'; detailsVisible?: boolean }) {
+type ActiveSessionsProps = {
+  variant?: 'panel' | 'page'
+  detailsVisible?: boolean
+}
+
+export default function ActiveSessions(props: ActiveSessionsProps) {
   const offline = useFocusPreferencesStore(state => state.offline)
   return offline ? null : <VisibleActiveSessions {...props} />
 }
 
-function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: { variant?: 'panel' | 'page'; detailsVisible?: boolean }) {
+function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: ActiveSessionsProps) {
   const surfaceClassName = variant === 'page'
     ? 'focus-page-community'
     : 'bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 p-4 sm:p-6 lg:p-8'
   const { t } = useI18n()
-  const { activeSessions } = useTimerStore()
+  const { sessions: allActiveSessions, pairs } = useRoomSessions()
   const { user } = useAuthStore()
   const anonymousId = useMemo(() => {
     if (user || typeof window === 'undefined') {
@@ -458,7 +464,6 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: { v
     return getOrCreateAnonymousId()
   }, [user])
   const currentUserId = user?.id ?? anonymousId
-  const { currentRoomId } = useRoomStore()
   const {
     onTomatoReceive,
     offTomatoReceive,
@@ -693,38 +698,6 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: { v
     }
   }, [])
 
-  const sessionsInRoom = activeSessions.filter((session) => (session.roomId ?? null) === currentRoomId)
-
-  // Filter out expired sessions
-  const allActiveSessions = sessionsInRoom.filter(session => {
-    const status = session.status ?? SessionStatus.ACTIVE
-
-    if (status === SessionStatus.PAUSED) {
-      const remaining = typeof session.timeRemaining === 'number'
-        ? session.timeRemaining
-        : (session.duration || 25) * 60
-      return remaining > 0
-    }
-
-    const fallbackSeconds = (session.duration || 25) * 60
-    const storedRemaining = typeof session.timeRemaining === 'number' ? session.timeRemaining : fallbackSeconds
-
-    if (!session.startedAt) {
-      return storedRemaining > 0
-    }
-
-    const startTime = new Date(session.startedAt).getTime()
-    if (Number.isNaN(startTime)) {
-      return storedRemaining > 0
-    }
-
-    const now = Date.now()
-    const elapsed = Math.floor((now - startTime) / 1000)
-    const totalDuration = fallbackSeconds
-    const timeRemaining = totalDuration - elapsed
-    return timeRemaining > 0
-  })
-
   const orderedActiveSessions = currentUserId
     ? [
         ...allActiveSessions.filter(session => session.userId === currentUserId),
@@ -732,7 +705,7 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: { v
       ]
     : allActiveSessions
 
-  if (allActiveSessions.length === 0) {
+  if (!pairs.length && allActiveSessions.length === 0) {
     return (
       <div className={`${surfaceClassName}${variant === 'page' ? ' focus-page-community-empty' : ''}`}>
         <div className={variant === 'page' ? 'coworker-strip-empty' : 'text-center py-8'} title={t.activeSessions.noActiveSessions}>
@@ -786,11 +759,12 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: { v
         <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{t.activeSessions.title}</h2>
         <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-slate-300">
           <div className="w-2 h-2 bg-green-400 rounded-full pulse-dot"></div>
-          <span>{allActiveSessions.length} {t.activeSessions.online}</span>
+          <span>{allActiveSessions.length + pairs.length * 2} {t.activeSessions.online}</span>
         </div>
       </div>
       
       <div className={variant === 'page' ? 'coworker-strip' : 'space-y-4'} tabIndex={variant === 'page' ? 0 : undefined} role={variant === 'page' ? 'region' : undefined} aria-label={variant === 'page' ? t.activeSessions.title : undefined}>
+        {pairs.map(pair => <PairCard key={pair.members[0].id} pair={pair} viewer={currentUserId} />)}
         <AnimatePresence mode="popLayout">
           {orderedActiveSessions.map((session, index) => (
             <SessionCard 

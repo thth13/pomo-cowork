@@ -77,11 +77,26 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    const unreadCount = await prisma.notification.count({ where: { userId: payload.userId, readAt: null } })
     const items = notifications.slice(0, limit)
+    // Focus Friends stores the sender's unique username in the notification title.
+    const usernames = items.filter(item => item.type === 'FOCUS_FRIEND').map(item => item.title)
+    const [unreadCount, senders] = await Promise.all([
+      prisma.notification.count({ where: { userId: payload.userId, readAt: null } }),
+      usernames.length ? prisma.user.findMany({
+        where: { username: { in: usernames }, isAnonymous: false },
+        select: { username: true, displayName: true, avatarUrl: true, createdAt: true },
+      }) : [],
+    ])
+    const byUsername = new Map(senders.map(sender => [sender.username, sender] as const))
     return NextResponse.json({
       unreadCount,
-      notifications: items,
+      notifications: items.map(item => {
+        if (item.type !== 'FOCUS_FRIEND') return item
+        const sender = byUsername.get(item.title)
+        if (!sender || sender.createdAt > item.createdAt) return item
+        const { username, displayName, avatarUrl } = sender
+        return { ...item, focusFriend: { username, displayName, avatarUrl } }
+      }),
       nextCursor: notifications.length > limit ? items[items.length - 1].id : null,
     }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {

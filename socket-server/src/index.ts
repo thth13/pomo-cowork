@@ -1,4 +1,5 @@
 import dotenv from 'dotenv'
+import { registerFocusVideo } from './focusVideo'
 import { registerBodyDoubling } from './bodyDoubling'
 import express from 'express'
 import type { Server } from 'http'
@@ -160,6 +161,7 @@ const clearReactionsTargetingUser = (userId: string, ioServer: IOServer) => {
 
 // URL to Next.js API
 const API_URL = process.env.API_URL || 'http://localhost:3000'
+registerFocusVideo(io, API_URL)
 
 // Function to save system messages to database via API
 const saveSystemMessageToDB = async (message: ChatMessage) => {
@@ -447,6 +449,16 @@ io.on('connection', (socket) => {
     }
 
     emitPresenceSnapshot()
+  })
+
+  let lastFriendUpdate = 0
+  socket.on('friends-changed', async (payload?: { token?: string; friendId?: string }) => {
+    const target = payload?.friendId
+    if (typeof target !== 'string' || !target || target.length > 150 || Date.now() - lastFriendUpdate < 300) return
+    lastFriendUpdate = Date.now()
+    const author = await getChatAuthor(payload?.token)
+    if (!author) return
+    socket.to(`user-${target}`).to(`user-${author.id}`).emit('friends-changed')
   })
 
   let chatLookupTimes: number[] = []

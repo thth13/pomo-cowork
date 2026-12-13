@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Image from 'next/image'
 import { useRoomStore } from '@/store/useRoomStore'
 import { NotificationItem } from '@/types'
+import { notificationsCopy } from '@/lib/i18n/notifications'
 import NotificationsMenu from './NotificationsMenu'
 import { openProductUpdate } from '@/lib/productUpdates'
 import PixelSprout from '@/components/PixelSprout'
@@ -95,7 +96,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
       const isInsideNotifications =
         notificationsRef.current?.contains(event.target as Node) ||
         mobileNotificationsRef.current?.contains(event.target as Node)
-      if (!isInsideNotifications) {
+      if (!isInsideNotifications && !compactTriggerRef.current?.contains(event.target as Node)) {
         setIsNotificationsOpen(false)
       }
       if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target as Node)) {
@@ -163,6 +164,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
     openedReadRef.current.clear()
     setUnreadCount(0)
     setNotifications([])
+    setIsNotificationsOpen(false)
     if (!isAuthenticated || !authHeaders) return
 
     const refreshWhenVisible = () => {
@@ -238,11 +240,11 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   // todo
 
   useEffect(() => {
-    if (!isNotificationsOpen) return
+    if (!isNotificationsOpen || notificationsLoading) return
     if (!authHeaders || notifications.length === 0) return
     markVisibleAsRead(notifications)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNotificationsOpen, notifications, authHeaders])
+  }, [isNotificationsOpen, notificationsLoading, notifications, authHeaders])
 
   const markVisibleAsRead = (items: NotificationItem[]) => {
     if (!authHeaders) return
@@ -251,7 +253,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
         n.readAt === null &&
         n.type !== 'PRODUCT_UPDATE' &&
         !openedReadRef.current.has(n.id) &&
-        !(n.type === 'ROOM_INVITE' && n.roomInvite?.status === 'PENDING')
+        !(n.type === 'ROOM_INVITE' && n.roomInvite)
     )
     if (toMark.length === 0) return
 
@@ -319,6 +321,14 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
 
   const handleNotificationClick = async (notification: NotificationItem) => {
     if (!authHeaders) return
+    if (notification.type === 'FOCUS_FRIEND') {
+      setIsNotificationsOpen(false)
+      setIsMenuOpen(false)
+      setIsMobileMenuOpen(false)
+      if (window.location.pathname === currentHomeHref()) window.dispatchEvent(new Event('pomo:open-friends'))
+      else router.push(currentHomeHref() + '?friends=open')
+      return
+    }
     if (notification.type === 'PRODUCT_UPDATE' && notification.productUpdateId) {
       setIsNotificationsOpen(false)
       setIsMenuOpen(false)
@@ -334,9 +344,11 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
     }
     if (notification.type !== 'WALL_MESSAGE') return
 
-    await markRead(notification.id)
+    if (!notification.readAt) {
+      await markRead(notification.id)
+      setUnreadCount((prev) => Math.max(0, prev - 1))
+    }
     setNotifications((prev) => prev.filter((n) => n.id !== notification.id))
-    setUnreadCount((prev) => Math.max(0, prev - 1))
     setIsNotificationsOpen(false)
 
     const targetProfileId = notification.wallMessage?.profileUserId
@@ -349,9 +361,22 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
     setIsMobileMenuOpen(false)
   }
 
-  const menuLabel = unreadCount > 0
-    ? `${gardenCopy[language].menu}, ${language === 'es' ? 'notificaciones sin leer' : 'unread notifications'}: ${unreadCount}`
-    : gardenCopy[language].menu
+  const inboxProps = {
+    isOpen: isNotificationsOpen,
+    unreadCount, notificationsLoading, notifications, inviteAction,
+    onToggle: () => {
+      setIsAccountPreviewOpen(false)
+      setIsMobileMenuOpen(false)
+      setIsMenuOpen(false)
+      if (compact && isNotificationsOpen && !unreadCount) compactTriggerRef.current?.focus({ preventScroll: true })
+      setIsNotificationsOpen(!isNotificationsOpen)
+      if (!isNotificationsOpen) void fetchNotifications()
+    },
+    onAcceptInvite: acceptInvite,
+    onDeclineInvite: declineInvite,
+    onNotificationClick: handleNotificationClick,
+  }
+
   const rankProgress = getRankProgress(user?.experience)
   const accountDetails = user ? (
     <div className="workspace-account-details">
@@ -389,7 +414,8 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
               setIsAccountPreviewOpen(false)
             } else if (isNotificationsOpen) {
               setIsNotificationsOpen(false)
-              mobileNotificationsRef.current?.querySelector('button')?.focus()
+              if (unreadCount) mobileNotificationsRef.current?.querySelector('button')?.focus()
+              else compactTriggerRef.current?.focus()
             } else {
               setIsMobileMenuOpen(false)
               compactTriggerRef.current?.focus()
@@ -401,9 +427,9 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
           <div className="workspace-navigation-control">
             <div
               className="workspace-account"
-              onMouseEnter={() => { if (!isMobileMenuOpen) setIsAccountPreviewOpen(true) }}
+              onMouseEnter={() => { if (!isMobileMenuOpen && !isNotificationsOpen) setIsAccountPreviewOpen(true) }}
               onMouseLeave={() => setIsAccountPreviewOpen(false)}
-              onFocus={() => { if (!isMobileMenuOpen) setIsAccountPreviewOpen(true) }}
+              onFocus={() => { if (!isMobileMenuOpen && !isNotificationsOpen) setIsAccountPreviewOpen(true) }}
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setIsAccountPreviewOpen(false)
               }}
@@ -441,7 +467,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
               ref={compactTriggerRef}
               type="button"
               className="workspace-navigation-trigger"
-              aria-label={menuLabel}
+              aria-label={gardenCopy[language].menu}
               data-workspace-menu-trigger={compact ? '' : undefined}
               aria-expanded={isMobileMenuOpen}
               aria-controls={compactMenuId}
@@ -453,11 +479,13 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
             >
               {isMobileMenuOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
               <span>{gardenCopy[language].menu}</span>
-              {unreadCount > 0 && <span className="menu-unread-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
             </button>
+            {isAuthenticated && user && (unreadCount > 0 || isNotificationsOpen) && (
+              <NotificationsMenu {...inboxProps} variant="compact" containerRef={mobileNotificationsRef} />
+            )}
           </div>
         )}
-        {compact && !isMobileMenuOpen && !isAuthModalOpen && !(isAuthenticated && isAccountPreviewOpen) && navigationHint}
+        {compact && !isMobileMenuOpen && !isNotificationsOpen && !isAuthModalOpen && !(isAuthenticated && isAccountPreviewOpen) && navigationHint}
         {!compact && <div className="flex items-center justify-between max-w-7xl mx-auto">
           <Link prefetch={false} href={language === 'es' ? '/es' : '/'} className="flex items-center space-x-2 md:space-x-3">
             <div className="w-10 h-10 bg-rose-100 dark:bg-rose-500/20 rounded-xl flex items-center justify-center">
@@ -522,23 +550,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
             <div className="flex items-center space-x-3">
               {isAuthenticated && user ? (
                 <>
-                  <NotificationsMenu
-                    variant="desktop"
-                    isOpen={isNotificationsOpen}
-                    unreadCount={unreadCount}
-                    notificationsLoading={notificationsLoading}
-                    notifications={notifications}
-                    inviteAction={inviteAction}
-                    onToggle={async () => {
-                      const next = !isNotificationsOpen
-                      setIsNotificationsOpen(next)
-                      if (next) await fetchNotifications()
-                    }}
-                    onAcceptInvite={acceptInvite}
-                    onDeclineInvite={declineInvite}
-                    onNotificationClick={handleNotificationClick}
-                    containerRef={notificationsRef}
-                  />
+                  <NotificationsMenu {...inboxProps} variant="desktop" containerRef={notificationsRef} />
 
                   <div className="relative" ref={menuRef}>
                     <button
@@ -627,33 +639,16 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
 
             {isAuthenticated && user ? (
               <>
-                <NotificationsMenu
-                  variant="mobile"
-                  isOpen={isNotificationsOpen}
-                  unreadCount={unreadCount}
-                  notificationsLoading={notificationsLoading}
-                  notifications={notifications}
-                  inviteAction={inviteAction}
-                  onToggle={async () => {
-                    const next = !isNotificationsOpen
-                    setIsNotificationsOpen(next)
-                    if (next) await fetchNotifications()
-                  }}
-                  onAcceptInvite={acceptInvite}
-                  onDeclineInvite={declineInvite}
-                  onNotificationClick={handleNotificationClick}
-                  containerRef={mobileNotificationsRef}
-                />
+                <NotificationsMenu {...inboxProps} variant="mobile" containerRef={mobileNotificationsRef} />
 
                 <button
                   type="button"
                   onClick={() => setIsMobileMenuOpen(prev => !prev)}
-                  aria-label={menuLabel}
+                  aria-label={gardenCopy[language].menu}
                   aria-expanded={isMobileMenuOpen}
                   className="relative w-9 h-9 rounded-lg bg-gray-100 dark:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-600 transition-all"
                 >
                   {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                  {unreadCount > 0 && <span className="menu-unread-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
                 </button>
               </>
             ) : (
@@ -686,24 +681,9 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                   <span className="workspace-menu-presence"><span className={`h-1.5 w-1.5 ${connectionStatusClass}`} />{totalOnlineCount} {t.nav.online}</span>
                 </div>
                 {isAuthenticated && user && (
-                  <NotificationsMenu
-                    variant="mobile"
-                    inline
-                    isOpen={isNotificationsOpen}
-                    unreadCount={unreadCount}
-                    notificationsLoading={notificationsLoading}
-                    notifications={notifications}
-                    inviteAction={inviteAction}
-                    onToggle={async () => {
-                      const next = !isNotificationsOpen
-                      setIsNotificationsOpen(next)
-                      if (next) await fetchNotifications()
-                    }}
-                    onAcceptInvite={acceptInvite}
-                    onDeclineInvite={declineInvite}
-                    onNotificationClick={handleNotificationClick}
-                    containerRef={mobileNotificationsRef}
-                  />
+                  <Link href="/notifications" prefetch={false} className="workspace-notifications-link" onClick={handleMobileLinkClick}>
+                    {notificationsCopy[language].title} <ChevronRight size={14} aria-hidden="true" />
+                  </Link>
                 )}
               </div>
             )}

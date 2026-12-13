@@ -52,7 +52,8 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
   }, [tooltipOpen])
 
   function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const rowSize = calendar ? calendarColumns : columns
+    const heatmapColumns = kind === 'heatmap' && Number(getComputedStyle(event.currentTarget).getPropertyValue('--heatmap-columns'))
+    const rowSize = calendar ? calendarColumns : heatmapColumns || columns
     const next: Record<string, number> = {
       ArrowLeft: index - 1, ArrowRight: index + 1, ArrowUp: index - rowSize,
       ArrowDown: index + rowSize, Home: 0, End: points.length - 1,
@@ -79,7 +80,7 @@ export default function OverviewChart({ kind, points, title, columns = 1, locked
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.value ?? 0)} r={i === active ? 3 : 1.6}
         fill={p.value === null ? 'none' : 'currentColor'} stroke="currentColor" strokeOpacity={p.value === null ? .4 : 1} />)}
     </svg>}
-    <span className={styles.marks} style={kind === 'heatmap' ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
+    <span className={styles.marks} style={kind === 'heatmap' ? { gridTemplateColumns: `repeat(var(--heatmap-columns, ${columns}), minmax(0, 1fr))` } : undefined}>
       {points.map((p, i) => {
         const content = <>
           {comparison && <span className={styles.comparisonCaption} aria-hidden="true"><span>{p.tick}</span><strong>{p.detail}</strong></span>}

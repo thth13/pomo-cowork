@@ -1,19 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BACKGROUNDS, isChristmasWindowDesign, PLAY_BACKGROUND_EVENT } from '@/lib/appearance'
+import { BACKGROUNDS, isChristmasWindowDesign, PLAY_BACKGROUND_EVENT, type TimerEffect } from '@/lib/appearance'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
 import { useSceneryContrast } from '@/hooks/useSceneryContrast'
-import PixelCampfireEffects from '@/components/PixelCampfireEffects'
-import PixelAutumnEffects from '@/components/PixelAutumnEffects'
-import { ChristmasDecorations, ChristmasSnow } from '@/components/ChristmasEffects'
+import { ChristmasDecorations } from '@/components/ChristmasEffects'
+import { TimerEffects, WallpaperEffects } from '@/components/TimerEffects'
 
 type Scene = Exclude<(typeof BACKGROUNDS)[number], { kind: 'default' }>
 
-function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children }: {
+function BackgroundMedia({ scene, effect, visible, reducedMotion, videoPaused, children }: {
   scene: Scene
+  effect: TimerEffect | null
   visible: boolean
   reducedMotion: boolean
   videoPaused: boolean
@@ -27,8 +27,6 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
   const [failed, setFailed] = useState(false)
   const [posterFailed, setPosterFailed] = useState(false)
   const [imageReady, setImageReady] = useState(false)
-  const animation = 'animation' in scene ? scene.animation : null
-  const Effects = animation === 'campfire' ? PixelCampfireEffects : animation === 'autumn' ? PixelAutumnEffects : null
   const shouldPlay = scene.kind === 'video' && !videoPaused && !reducedMotion && visible && !failed
 
   useEffect(() => {
@@ -102,7 +100,7 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
           src={scene.kind === 'video' ? scene.preview : scene.src}
           alt=""
           className="workspace-background-media"
-          data-pixel-art={Boolean(Effects) || undefined}
+          data-pixel-art={'animation' in scene || undefined}
           onLoad={() => {
             setImageReady(true)
             if (scene.kind === 'image') setMediaStatus(scene.id, 'ready')
@@ -135,8 +133,8 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
           }}
         />
       )}
-      {Effects && imageReady && !posterFailed && !reducedMotion && (
-        <Effects paused={videoPaused || !visible} />
+      {imageReady && !posterFailed && !reducedMotion && (
+        <WallpaperEffects background={scene} effect={effect} paused={videoPaused || !visible} />
       )}
       <div className="workspace-background-wash" />
       {children}
@@ -144,13 +142,14 @@ function BackgroundMedia({ scene, visible, reducedMotion, videoPaused, children 
   )
 }
 
-export default function WorkspaceBackground({ home = false }: { home?: boolean }) {
+export default function WorkspaceBackground({ home = false, product = false }: { home?: boolean; product?: boolean }) {
   const scene = useHomeTimerScene()
-  return home && scene ? null : <WorkspaceScenery />
+  return home && scene ? null : <WorkspaceScenery product={product} />
 }
 
-function WorkspaceScenery() {
+function WorkspaceScenery({ product }: { product: boolean }) {
   const backgroundId = useAppearanceStore(state => state.backgroundId)
+  const effect = useAppearanceStore(state => product ? null : state.timerEffect)
   const revision = useAppearanceStore(state => state.mediaRevision)
   const windowDesign = useAppearanceStore(state => state.windowDesign)
   const christmasEffects = isChristmasWindowDesign(windowDesign)
@@ -167,9 +166,10 @@ function WorkspaceScenery() {
 
   const scene = BACKGROUNDS.find(background => background.id === backgroundId)
   if (!scene) return null
-  const decorations = christmasEffects && <>
-    {!reducedMotion && <ChristmasSnow paused={videoPaused || !visible} />}
-    <ChristmasDecorations parcel={windowDesign === 'christmas-parcel'} />
+  const christmasSnow = christmasEffects && effect === null
+  const decorations = <>
+    {!reducedMotion && <TimerEffects effect={christmasSnow ? 'snow' : effect} paused={!visible || (christmasSnow && videoPaused)} />}
+    {christmasEffects && <ChristmasDecorations parcel={windowDesign === 'christmas-parcel'} />}
   </>
 
   if (scene.kind === 'default') {
@@ -179,7 +179,7 @@ function WorkspaceScenery() {
     </div>
   }
 
-  return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} visible={visible} reducedMotion={reducedMotion} videoPaused={videoPaused}>
+  return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} effect={effect} visible={visible} reducedMotion={reducedMotion} videoPaused={videoPaused}>
     {decorations}
   </BackgroundMedia>
 }

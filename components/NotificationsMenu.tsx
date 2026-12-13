@@ -1,198 +1,144 @@
+import { useId, useRef, type RefObject } from 'react'
+import { Portrait } from './friends/Portrait'
+import Link from 'next/link'
+import { ArrowRight, Bell, CalendarDays, Check, CheckCircle2, Crown, Loader2, MessageCircle, Sparkles, Trophy, Users, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { wrappedCopy } from '@/lib/i18n/wrapped'
 import { monthLabel } from '@/lib/wrapped/analytics'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faEnvelope, faTrophy } from '@fortawesome/free-solid-svg-icons'
-import { ClipLoader } from 'react-spinners'
-import Image from 'next/image'
-import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
 import { getProductUpdate, productUpdateCopy, PRODUCT_UPDATE_NOTIFICATION_TITLE } from '@/lib/productUpdates'
-import { notificationsCopy } from '@/lib/i18n/notifications'
+import { friendMessage, notificationsCopy } from '@/lib/i18n/notifications'
 import type { NotificationItem } from '@/types'
-import type { RefObject } from 'react'
+
+const icons = {
+  FOCUS_FRIEND: Bell, ROOM_INVITE: Users, WALL_MESSAGE: MessageCircle, RANK_UP: Trophy,
+  MONTHLY_WRAPPED: CalendarDays, PREMIUM_GRANTED: Crown, PRODUCT_UPDATE: Sparkles,
+}
 
 interface NotificationsMenuProps {
-  variant: 'desktop' | 'mobile'
-  inline?: boolean
-  hideTrigger?: boolean
+  variant: 'desktop' | 'mobile' | 'compact'
   isOpen: boolean
   unreadCount: number
   notificationsLoading: boolean
   notifications: NotificationItem[]
   inviteAction: { id: string; kind: 'accept' | 'decline' } | null
-  onToggle: () => void | Promise<void>
+  onToggle: () => void
   onAcceptInvite: (notification: NotificationItem) => void
   onDeclineInvite: (notification: NotificationItem) => void
-  onNotificationClick?: (notification: NotificationItem) => void
-  containerRef?: RefObject<HTMLDivElement>
+  onNotificationClick: (notification: NotificationItem) => void
+  containerRef: RefObject<HTMLDivElement>
 }
 
 export default function NotificationsMenu({
-  variant,
-  inline = false,
-  hideTrigger = false,
-  isOpen,
-  unreadCount,
-  notificationsLoading,
-  notifications,
-  inviteAction,
-  onToggle,
-  onAcceptInvite,
-  onDeclineInvite,
-  onNotificationClick,
-  containerRef,
+  variant, isOpen, unreadCount, notificationsLoading, notifications, inviteAction,
+  onToggle, onAcceptInvite, onDeclineInvite, onNotificationClick, containerRef,
 }: NotificationsMenuProps) {
-  const buttonClassName =
-    variant === 'desktop'
-      ? 'relative p-2 text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white transition-colors'
-      : 'relative w-9 h-9 rounded-lg bg-gray-100 dark:bg-slate-700 flex items-center justify-center text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-600 transition-all'
+  const { language, t } = useI18n()
+  const copy = notificationsCopy[language]
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const compact = variant === 'compact'
+  const label = unreadCount ? `${copy.title} · ${copy.unread}: ${unreadCount}` : copy.title
+  const count = unreadCount > 99 ? '99+' : unreadCount
+  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-  const badgeClassName =
-    variant === 'desktop'
-      ? 'absolute top-1 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] leading-[16px] text-center'
-      : 'absolute top-0 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] leading-[16px] text-center'
-
-  const { language } = useI18n()
-  const copy = wrappedCopy[language]
   return (
-    <div className={inline ? "workspace-navigation-notifications" : "relative"} ref={containerRef}>
-      {!hideTrigger && <button
-        type="button"
-        onClick={onToggle}
-        className={buttonClassName}
-        aria-label={unreadCount > 0
-          ? `${notificationsCopy[language].title}: ${unreadCount} ${notificationsCopy[language].unread.toLowerCase()}`
-          : notificationsCopy[language].title}
-        aria-haspopup="true"
-        aria-expanded={isOpen}
-      >
-        <FontAwesomeIcon icon={faEnvelope} className="text-base" />
-        {unreadCount > 0 && (
-          <span className={badgeClassName} aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>
+    <div ref={containerRef} className={`inbox inbox--${variant}`}
+      onKeyDown={(event) => {
+        if (!compact && isOpen && event.key === 'Escape') {
+          event.stopPropagation()
+          onToggle()
+          trigger.current?.focus()
+        }
+      }}>
+      <button ref={trigger} type="button" className="inbox-trigger" onClick={onToggle}
+        title={isOpen ? t.common.close : label} aria-label={isOpen ? t.common.close : label}
+        aria-expanded={isOpen} aria-controls={isOpen ? id : undefined}>
+        {compact ? (isOpen ? <X size={17} aria-hidden /> : <span className="menu-unread-badge" aria-hidden>{count}</span>) : (
+          <>
+            <Bell size={18} aria-hidden />
+            {unreadCount > 0 && <span className="menu-unread-badge" aria-hidden>{count}</span>}
+          </>
         )}
-      </button>}
-
+      </button>
       {isOpen && (
-        <div className={`${inline ? "workspace-navigation-notification-list" : "absolute right-0 mt-3 w-80 z-50"} notifications-panel`}>
+        <section id={id} className="notifications-panel" aria-label={copy.title}>
           <div className="notifications-panel-header">
-            <p>{notificationsCopy[language].title}</p>
-            {unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+            <h2>{copy.title}</h2>
+            {unreadCount > 0 && <span aria-label={label}>{count}</span>}
           </div>
-
-          {notificationsLoading && notifications.length === 0 ? (
-            <div className="notifications-panel-state">
-              <ClipLoader size={18} color="#ef4444" />
+          {!notifications.length ? (
+            <div className="notifications-panel-state" role="status">
+              {notificationsLoading ? <Loader2 className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />}
+              {notificationsLoading ? copy.loading : copy.caughtUp}
             </div>
-          ) : notifications.length === 0 ? (
-            <div className="notifications-panel-state">No notifications</div>
           ) : (
-            <div className="notifications-panel-list">
+            <ul className="notifications-panel-list">
               {notifications.map((n) => {
-                const update = getProductUpdate(n.productUpdateId)
-                const isInvite =
-                  n.readAt === null &&
-                  n.type === 'ROOM_INVITE' &&
-                  n.roomInvite &&
-                  n.roomInvite.status === 'PENDING'
-                const isUnread = n.readAt === null
-                const isAccepting = inviteAction?.id === n.id && inviteAction.kind === 'accept'
-                const isDeclining = inviteAction?.id === n.id && inviteAction.kind === 'decline'
-                const isInviteBusy = isAccepting || isDeclining
-                const isWallMessage = n.type === 'WALL_MESSAGE' && n.wallMessage
-                const isRankUp = n.type === 'RANK_UP'
-                const avatarUrl = n.wallMessage?.author?.avatarUrl
-                const avatarFallback = n.wallMessage?.author?.username?.[0]?.toUpperCase() ?? '?'
-                return (
-                  <div
-                    key={n.id}
-                    className={`notification-entry notification-entry--${n.type.toLowerCase()}${isUnread ? ' notification-entry--unread' : ''}`}
-                  >
-                    {n.type === 'PRODUCT_UPDATE' && n.productUpdateId ? (
-                      <button type="button" onClick={() => onNotificationClick?.(n)} className="notification-entry-action wrapped-notification-action">
-                        <strong>{PRODUCT_UPDATE_NOTIFICATION_TITLE[language]}</strong>
-                        <span>{update?.summary[language] ?? n.message}</span>
-                        <span>{productUpdateCopy[language].open} →</span>
-                      </button>
-                    ) : n.type === 'MONTHLY_WRAPPED' && n.wrappedMonth ? (
-                      <button type="button" onClick={() => onNotificationClick?.(n)} className="wrapped-notification-action notification-entry-action">
-                        <strong>{copy.notification}</strong>
-                        <span>{monthLabel({ monthStart: n.wrappedMonth }, language)}</span>
-                        <span>{copy.open} →</span>
-                      </button>
-                    ) : isRankUp ? (
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-rose-400 to-violet-500 text-white shadow-sm">
-                          <FontAwesomeIcon icon={faTrophy} className="text-sm" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-semibold text-gray-900 dark:text-white">{n.title}</div>
-                          <div className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{n.message}</div>
-                        </div>
-                      </div>
-                    ) : isWallMessage ? (
-                      <button
-                        type="button"
-                        onClick={() => onNotificationClick?.(n)}
-                        className="notification-entry-action flex w-full items-start gap-3 text-left"
-                      >
-                        <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-slate-700 overflow-hidden flex items-center justify-center text-xs font-semibold text-gray-600 dark:text-slate-200">
-                          {avatarUrl ? (
-                            <Image src={avatarUrl} alt={n.wallMessage?.author?.username ?? 'User'} width={40} height={40} className="h-full w-full object-cover" />
-                          ) : (
-                            <span>{avatarFallback}</span>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium text-gray-900 dark:text-white">{n.title}</div>
-                          <div className="text-xs text-gray-500 dark:text-slate-400 mt-0.5 line-clamp-2">{n.message}</div>
-                        </div>
-                      </button>
-                    ) : (
-                      <div className="notification-entry-copy">
-                        <div>{n.title}</div>
-                        <div>{n.message}</div>
-                      </div>
-                    )}
+                const Icon = icons[n.type] ?? Bell
+                const invite = n.type === 'ROOM_INVITE' && n.roomInvite?.status === 'PENDING'
+                const author = n.type === 'WALL_MESSAGE' ? n.wallMessage?.author : null
+                const sender = n.focusFriend ?? n.roomInvite?.inviter ?? author
+                let title = n.title
+                let message = n.message
+                let action: string | undefined
+                if (n.type === 'FOCUS_FRIEND') {
+                  message = friendMessage(message, language)
+                  action = 'Focus Friends'
+                } else if (n.type === 'PRODUCT_UPDATE' && n.productUpdateId) {
+                  title = PRODUCT_UPDATE_NOTIFICATION_TITLE[language]
+                  message = getProductUpdate(n.productUpdateId)?.summary[language] ?? message
+                  action = productUpdateCopy[language].open
+                } else if (n.type === 'MONTHLY_WRAPPED' && n.wrappedMonth) {
+                  title = wrappedCopy[language].notification
+                  message = monthLabel({ monthStart: n.wrappedMonth }, language)
+                  action = copy.openRecap
+                } else if (author) {
+                  action = copy.openProfile
+                }
 
-                    {isInvite && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onAcceptInvite(n)}
-                          disabled={isInviteBusy}
-                          className="notification-invite-action notification-invite-accept"
-                        >
-                          {isAccepting && (
-                            <span className="h-3.5 w-3.5 rounded-full border-2 border-white/50 border-t-white animate-spin" />
-                          )}
-                          Accept
+                const content = (
+                  <>
+                    <span className="inbox-icon" aria-hidden>
+                      {sender ? <Portrait person={sender} size={38} /> : <Icon size={19} />}
+                    </span>
+                    <span className="inbox-copy">
+                      <span className="inbox-meta">
+                        {copy.types[n.type]}
+                        <time dateTime={n.createdAt}>{date.format(new Date(n.createdAt))}</time>
+                      </span>
+                      <strong>{title}</strong>
+                      <span className="inbox-message">{message}</span>
+                      {action && <span className="inbox-action">{action} <ArrowRight size={13} aria-hidden /></span>}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={n.id} className="inbox-item" data-type={n.type}>
+                    {action ? (
+                      <button type="button" className="inbox-row" onClick={() => onNotificationClick(n)}>{content}</button>
+                    ) : <div className="inbox-row">{content}</div>}
+                    {invite && (
+                      <div className="inbox-invite">
+                        <button type="button" disabled={!!inviteAction} onClick={() => onAcceptInvite(n)}
+                          className="notification-invite-action notification-invite-accept">
+                          <Check size={14} aria-hidden />
+                          {inviteAction?.id === n.id && inviteAction.kind === 'accept' ? copy.working : copy.accept}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeclineInvite(n)}
-                          disabled={isInviteBusy}
-                          className="notification-invite-action notification-invite-decline"
-                        >
-                          {isDeclining && (
-                            <span className="h-3.5 w-3.5 rounded-full border-2 border-gray-400/50 dark:border-slate-400/50 border-t-gray-600 dark:border-t-slate-200 animate-spin" />
-                          )}
-                          Decline
+                        <button type="button" disabled={!!inviteAction} onClick={() => onDeclineInvite(n)}
+                          className="notification-invite-action notification-invite-decline">
+                          {inviteAction?.id === n.id && inviteAction.kind === 'decline' ? copy.working : copy.decline}
                         </button>
                       </div>
                     )}
-                  </div>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           )}
-          <div className="notifications-panel-footer">
-            <Link href="/notifications" prefetch={false} onClick={onToggle} className="notifications-history-link">
-              <span>{notificationsCopy[language].viewAll}</span>
-              <ArrowRight size={12} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
+          <Link href="/notifications" prefetch={false} onClick={onToggle} className="notifications-history-link">
+            {copy.viewAll} <ArrowRight size={15} aria-hidden />
+          </Link>
+        </section>
       )}
     </div>
   )

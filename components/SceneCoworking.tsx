@@ -1,9 +1,11 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { ChevronDown, Compass, Crown, Eye, EyeOff, UsersRound } from 'lucide-react'
+import { useRoomSessions } from '@/hooks/useRoomSessions'
+import { SessionStatus, SessionType } from '@/types'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import type { TimerScene } from '@/lib/timerScenes'
 import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
@@ -17,11 +19,19 @@ import './sceneCoworking.css'
 
 const Paywall = dynamic(() => import('./PaywallModal').then(module => module.PaywallModal))
 
-export default function SceneCoworking({ scene }: { scene: Exclude<TimerScene, 'classic'> }) {
+export default function SceneCoworking({ scene, friends, sharedFocus }: {
+  scene: Exclude<TimerScene, 'classic'>
+  friends?: ReactNode
+  sharedFocus?: boolean
+}) {
   const { language, t } = useI18n()
   const es = language === 'es'
   const connected = useConnectionStore(state => state.isConnected)
-  const count = useConnectionStore(state => state.totalOnlineCount)
+  const { sessions, pairs } = useRoomSessions()
+  const count = new Set(sessions
+    .filter(session => (session.status ?? SessionStatus.ACTIVE) === SessionStatus.ACTIVE &&
+      (session.type === SessionType.WORK || session.type === SessionType.TIME_TRACKING))
+    .map(session => session.userId)).size + pairs.length * 2
   const room = useRoomStore(state => state.currentRoomId ? state.currentRoomName : null)
   const offline = useFocusPreferencesStore(state => state.offline)
   const sync = useFocusPreferencesStore(state => state.syncStatus)
@@ -29,23 +39,31 @@ export default function SceneCoworking({ scene }: { scene: Exclude<TimerScene, '
   const [paywall, setPaywall] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState(false)
-  const wideDesk = scene === 'cozy' || scene === 'anime'
+  const wideQuery = scene === 'cozy' || scene === 'anime' ? '(min-width: 1560px)' : '(min-width: 1160px)'
 
   useLayoutEffect(() => {
-    const wide = window.matchMedia(wideDesk ? '(min-width: 1560px)' : '(min-width: 1160px)')
+    const wide = window.matchMedia(wideQuery)
     const syncLayout = () => setExpanded(wide.matches)
     syncLayout()
     wide.addEventListener('change', syncLayout)
     return () => wide.removeEventListener('change', syncLayout)
-  }, [wideDesk])
+  }, [wideQuery])
+
+  // The narrow coworking panel floats over the clock.
+  useLayoutEffect(() => {
+    if (sharedFocus && !window.matchMedia(wideQuery).matches) setExpanded(false)
+  }, [sharedFocus, wideQuery])
 
   const presence = offline ? (es ? 'Sin conexión' : 'Offline')
-    : connected ? `${count} ${t.nav.online}` : (es ? 'Conectando…' : 'Connecting…')
+    : connected || pairs.length ? `${count} ${t.nav.online}` : (es ? 'Conectando…' : 'Connecting…')
   const privacy = offline ? (es ? 'Mostrar mi sesión en la sala' : 'Show my session to coworkers')
     : (es ? 'Ocultar mi sesión en la sala' : 'Hide my session from coworkers')
   const privateRooms = es ? 'Salas privadas · Pro' : 'Private rooms · Pro'
 
   return <aside className="scene-coworking" aria-label="Coworking" data-expanded={expanded}
+    onBlur={event => {
+      if (sharedFocus && event.relatedTarget?.id === 'friends-session' && !window.matchMedia(wideQuery).matches) setExpanded(false)
+    }}
     onKeyDown={event => {
       if (event.key !== 'Escape' || !expanded || paywall || event.defaultPrevented) return
       event.stopPropagation()
@@ -64,7 +82,8 @@ export default function SceneCoworking({ scene }: { scene: Exclude<TimerScene, '
       {expanded && !offline && <>
         <RoomSwitch />
         {room && <span className="scene-room-name">{room}</span>}
-        {connected && <ActiveSessions variant="page" />}
+        {(connected || pairs.length > 0) && <ActiveSessions variant="page" />}
+        {friends}
       </>}
       <div className="scene-coworking-actions">
         <Link href="/rooms"><Compass size={16} />{es ? 'Salas' : 'Rooms'}</Link>

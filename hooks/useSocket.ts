@@ -163,6 +163,8 @@ function connectWorkspaceSocket() {
   sharedSocket = socket
   const { setActiveSessions } = useTimerStore.getState()
 
+  socket.on('friends-changed', () => window.dispatchEvent(new Event('pomo:friends-changed')))
+
   const unsubscribePreferences = useFocusPreferencesStore.subscribe((state, previous) => {
     if (state.offline === previous.offline) return
     if (state.offline) {
@@ -240,6 +242,12 @@ export function useWorkspaceSocketConnection() {
   useEffect(connectWorkspaceSocket, [])
 }
 
+// Only invalidate the other workspace. All private state comes from the authenticated API.
+export function notifyFriendsChanged(friendId: string) {
+  const { token } = useAuthStore.getState()
+  if (token && sharedSocket?.connected) sharedSocket.emit('friends-changed', { token, friendId })
+}
+
 export function useSocket() {
   const emitSessionStart = (sessionData: ActiveSession) => {
     if (useFocusPreferencesStore.getState().offline) return
@@ -273,7 +281,10 @@ export function useSocket() {
     options?: { removeActivity?: boolean }
   ) => {
     if (useFocusPreferencesStore.getState().offline) return
-    const session = sessionSnapshots.get(sessionId)
+    // After a reload the socket may still advertise a timer from another tab.
+    const session = sessionSnapshots.get(sessionId) ?? (reason === 'reset'
+      ? useTimerStore.getState().activeSessions.find(item => item.id === sessionId)
+      : undefined)
     if (!session || session.userId !== currentOwnerId()) return
     pendingSessionEvents.push({
       name: 'session-end', ownerId: session.userId,

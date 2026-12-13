@@ -143,6 +143,7 @@ export default function LocalStudyTimer() {
 }
 
 interface StudyClockProps {
+  sharedFocus?: React.ReactNode
   backdrop?: React.ReactNode
   variant: StudyScene
   actions: TimerActionsProps
@@ -156,7 +157,7 @@ interface StudyClockProps {
   hasSubject: boolean
 }
 
-export function StudyClock({ backdrop, variant, actions, seconds, progress: percent, type, changeMode, apply, toggleTracker, home, hasSubject }: StudyClockProps) {
+export function StudyClock({ backdrop, sharedFocus, variant, actions, seconds, progress: percent, type, changeMode, apply, toggleTracker, home, hasSubject }: StudyClockProps) {
   const config = localTimerConfig[variant]
   const notes = useTimerScene(state => state.notes)
   const { currentSession, isRunning, isPaused, isStarting, isStopping, isPausing, isResuming } = actions
@@ -205,7 +206,7 @@ export function StudyClock({ backdrop, variant, actions, seconds, progress: perc
 
   if (variant === 'pastel' || variant === 'rain') {
     const scene = variant === 'pastel' ? 'sunset' : 'rain'
-    const clock = <div className={`${scene}-clock`}>
+    const clock = sharedFocus ?? <div className={`${scene}-clock`}>
       <div className={`${scene}-modes`} role="group" aria-label="Timer mode">{modeSwitch}</div>
       {digits}
       <div className={`${scene}-track`} data-idle={!locked}>
@@ -239,14 +240,16 @@ export function StudyClock({ backdrop, variant, actions, seconds, progress: perc
 
     return <section id="focus-timer" className={`${styles.timer} ${styles[variant]}`} aria-label={scene === 'rain' ? 'Rain timer' : 'Aesthetic study timer'} tabIndex={-1}>
       {scene === 'rain' ? <RainStage home={home} backdrop={backdrop}>{clock}</RainStage> : <FocusStage presentation="study" backdrop={backdrop} toolbarControls={<>
-        <div className="sunset-summary">
+        {!sharedFocus && <div className="sunset-summary">
           <p role="status">{status}</p>
           {completed}
-        </div>
+        </div>}
         {!home && <a className="sunset-guide-link" href="#study-guide">Study guide <ChevronDown size={16} aria-hidden="true" /></a>}
       </>}>{clock}</FocusStage>}
     </section>
   }
+
+  if (sharedFocus) return <section id="focus-timer">{sharedFocus}</section>
 
   return <section id="focus-timer" className={`${styles.timer} ${styles[variant]}`} aria-labelledby="local-timer-heading" tabIndex={-1}>
     <Scene variant={variant} />

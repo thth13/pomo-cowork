@@ -49,6 +49,47 @@ function Pagination({ data, onPage }: { data: ActivityPagination; onPage: (page:
   </nav>
 }
 
+type FocusFriendsData = ActivityPagination & {
+  clicks: number
+  starts: number
+  rows: {
+    id: string
+    createdAt: string
+    user: NonNullable<ActivityPerson['user']>
+    partner: ActivityPerson['user']
+  }[]
+}
+
+function FocusFriendsActivity({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+  const { data, loading, error, refresh } = useAdminData<FocusFriendsData>(`/api/admin/workspace-activity?view=focus-friends&page=${page}`)
+  return <section aria-label="Focus Friends">
+    <div className="admin-data-toolbar">
+      <div><h2>Focus Friends</h2>
+        {data && <p>Button clicks · {data.clicks.toLocaleString('en-US')} · Group sessions started · {data.starts.toLocaleString('en-US')}</p>}
+      </div>
+      <button type="button" disabled={loading} onClick={refresh}>Refresh</button>
+    </div>
+    {error && <p role="alert" className="admin-data-error">{error}</p>}
+    <div className="admin-data-frame" aria-busy={loading}>
+      {loading && <p role="status" className="admin-data-state">Loading Focus Friends activity…</p>}
+      {data && <>
+        <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Focus Friends history">
+          <table>
+            <thead><tr>{['User', 'Event', 'Partner', 'Time · Kyiv'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{data.rows.length ? data.rows.map(row => <tr key={row.id}>
+              <td><Person user={row.user} visitorId={null} /></td>
+              <td>{row.partner ? 'Group session started' : 'Button clicked'}</td>
+              <td>{row.partner ? <Person user={row.partner} visitorId={null} /> : '—'}</td>
+              <td><time dateTime={row.createdAt}>{formatTime(row.createdAt)}</time></td>
+            </tr>) : <tr><td colSpan={4} className="admin-data-state">No Focus Friends activity recorded yet.</td></tr>}</tbody>
+          </table>
+        </div>
+        <Pagination data={data} onPage={onPage} />
+      </>}
+    </div>
+  </section>
+}
+
 type AnnouncementClicksData = ActivityPagination & {
   rows: {
     announcementId: string
@@ -231,7 +272,8 @@ export default function AdminWorkspaceActivity() {
   const tools = tab === 'tools'
   const settingsChanges = tab === 'settings-changes'
   const announcementClicks = tab === 'announcement-clicks'
-  const showPages = !tools && !settingsChanges && !announcementClicks
+  const focusFriends = tab === 'focus-friends'
+  const showPages = !tools && !settingsChanges && !announcementClicks && !focusFriends
   const menuVisits = useAdminData<MenuPageVisitSummary>('/api/admin/workspace-activity?view=menu-pages', undefined, showPages)
   const view = params.get('activityView')
   const hasHistoryFilter = ['activityTool', 'activityAction', 'activityPage', 'activityCursor', 'activityCount'].some(key => params.has(key))
@@ -254,7 +296,7 @@ export default function AdminWorkspaceActivity() {
   }
   if (toolHistory && tool) query.set('tool', tool)
   if (toolHistory) query.set('action', action)
-  const { data, error, isLoading, isValidating, mutate } = useSWR(token && !settingsChanges && !announcementClicks ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity<ActivityHistory | LiveToolActivity | ToolOpenCounts>, {
+  const { data, error, isLoading, isValidating, mutate } = useSWR(token && (showPages || tools) ? [`/api/admin/workspace-activity?${query}`, token] as const : null, fetchActivity<ActivityHistory | LiveToolActivity | ToolOpenCounts>, {
     refreshInterval: 0,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
@@ -272,12 +314,13 @@ export default function AdminWorkspaceActivity() {
   const onPage = (next: number) => change({ activityPage: String(next) })
   return <section aria-label="Workspace activity">
     <nav className="admin-activity-tabs" aria-label="Activity tabs">
-      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={!tools && !settingsChanges && !announcementClicks ? 'page' : undefined}>Page visits</Link>
+      <Link href={href({ activityTab: null, activityPage: null })} replace scroll={false} aria-current={showPages ? 'page' : undefined}>Page visits</Link>
       <Link href={href({ activityTab: 'tools', activityView: 'live', activityTool: null, activityPage: null })} replace scroll={false} aria-current={tools ? 'page' : undefined}>Tools</Link>
       <Link href={href({ activityTab: 'settings-changes', activityPage: null })} replace scroll={false} aria-current={settingsChanges ? 'page' : undefined}>Settings changes</Link>
       <Link href={href({ activityTab: 'announcement-clicks', activityPage: null })} replace scroll={false} aria-current={announcementClicks ? 'page' : undefined}>Announcement clicks</Link>
+      <Link href={href({ activityTab: 'focus-friends', activityPage: null })} replace scroll={false} aria-current={focusFriends ? 'page' : undefined}>Focus Friends</Link>
     </nav>
-    {settingsChanges ? <AdminSettingsChanges /> : announcementClicks ? <AnnouncementClicks page={page} onPage={onPage} /> : <>
+    {focusFriends ? <FocusFriendsActivity page={page} onPage={onPage} /> : settingsChanges ? <AdminSettingsChanges /> : announcementClicks ? <AnnouncementClicks page={page} onPage={onPage} /> : <>
       {tools && <div className="admin-data-filters" role="group" aria-label="Tool activity view">
         <button type="button" aria-pressed={live} onClick={() => change({ activityView: 'live', activityTool: null })}>Open now</button>
         <button type="button" aria-pressed={openCounts} onClick={() => change({ activityView: 'open-counts', activityTool: null })}>Open counts</button>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { addDays } from 'date-fns'
 import { ChevronRight, Folder } from 'lucide-react'
 import useSWR from 'swr'
@@ -69,15 +69,16 @@ export default function TimeReport({ weekStart, timezone, onUpgrade }: {
         <h3>{text[report.unit]}</h3>
         <span>{text.total} <strong>{duration(report.total)}</strong></span>
       </div>
-      <div className="report-chart" role="group" aria-label={text[report.unit]}>
+      <div className="report-chart" data-short-period={report.bars.length <= 7 || undefined} role="group" aria-label={text[report.unit]}>
         <div className="report-axis" aria-hidden="true">{[4, 3, 2, 1, 0].map(tick => <span key={tick}>{hours(tick * step)}</span>)}</div>
         <div className="report-plot-scroll" tabIndex={0} aria-label={text[report.unit]}>
-          <ul className="report-bars" style={{ minWidth: report.bars.length * 62 }}>
+          <ul className="report-bars" style={{ '--bar-count': report.bars.length } as CSSProperties}>
             {report.bars.map(bar => {
               const date = label.format(bar.date)
               return <li key={bar.date.getTime()} aria-label={date + ' · ' + duration(bar.minutes)} title={date + ' · ' + duration(bar.minutes)}>
-                <div className="report-bar-track" aria-hidden="true">
-                  <div className="report-bar" style={{ height: (bar.minutes / ceiling * 100) + '%' }}><span>{hours(bar.minutes)}</span></div>
+                <div className="report-bar-track" aria-hidden="true" style={{ '--bar-size': (bar.minutes / ceiling * 100) + '%' } as CSSProperties}>
+                  <div className="report-bar" />
+                  <span>{hours(bar.minutes)}</span>
                 </div>
                 <span className="report-bar-date" aria-hidden="true">{date}</span>
               </li>
