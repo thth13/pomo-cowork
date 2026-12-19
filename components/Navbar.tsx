@@ -821,7 +821,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
       </header>
 
       {showUpgrade && isPaywallOpen && createPortal(
-        <PaywallModal onClose={() => setIsPaywallOpen(false)} />,
+        <PaywallModal trackOpen={false} onClose={() => setIsPaywallOpen(false)} />,
         document.body,
       )}
       <AuthModal

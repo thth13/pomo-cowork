@@ -15,9 +15,10 @@ export function PairCard({ pair, viewer }: { pair: PublicPair; viewer?: string |
   }, [])
   const members = pair.members.map(profile => person(profile, true))
   if (members[1].id === viewer) members.reverse()
+  const cardStyle = members[0].id === viewer ? styles.ownPair : 'coworker-tile'
   const names = members.map(member => member.id === viewer ? t.you : member.name).join(' + ')
   const status = pair.resting ? t.rest : t.pair
-  return <div className={styles.pair} data-no-translate lang={language} title={`${names} · ${status}`}>
+  return <div className={`${styles.pair} ${cardStyle}`} data-no-translate lang={language} title={`${names} · ${status}`}>
     <span className={styles.portraits} aria-hidden="true">
       {members.map(member => <Portrait key={member.id} person={member} size={28} />)}
     </span>

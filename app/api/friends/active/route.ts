@@ -14,11 +14,10 @@ export async function GET() {
       status: 'active', phaseEnd: { gt: new Date() }, senderDone: false, recipientDone: false,
       sender: visible, recipient: visible,
     },
-    select: { sender: member, recipient: member, phase: true, phaseEnd: true },
-    orderBy: { createdAt: 'desc' },
+    select: { sender: member, recipient: member, phase: true, phaseStart: true, phaseEnd: true },
   })
   const pairs: PublicPair[] = rows.map(row => ({
-    members: [row.sender, row.recipient], resting: row.phase === 'break', end: +row.phaseEnd,
+    members: [row.sender, row.recipient], resting: row.phase === 'break', start: +row.phaseStart, end: +row.phaseEnd,
   }))
   return NextResponse.json({ pairs, serverNow: Date.now() }, { headers: { 'Cache-Control': 'no-store' } })
 }

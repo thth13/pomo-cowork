@@ -14,7 +14,7 @@ async function fetchPairs(url: string) {
   if (!response.ok) throw new Error('Could not load active pairs')
   const { pairs, serverNow }: { pairs: PublicPair[]; serverNow: number } = await response.json()
   const offset = serverNow - Date.now()
-  return pairs.map(pair => ({ ...pair, end: pair.end - offset }))
+  return pairs.map(pair => ({ ...pair, start: pair.start - offset, end: pair.end - offset }))
 }
 
 export function useRoomSessions() {

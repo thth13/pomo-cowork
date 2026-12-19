@@ -42,10 +42,12 @@
   gap: 10px;
   padding: 12px;
   color: var(--scene-primary, var(--pixel-ink));
-  background: color-mix(in srgb, var(--pixel-growth) 12%, transparent);
-  border-inline-start: 2px solid var(--pixel-growth);
   font-size: 13px;
   line-height: 1.45;
+}
+.ownPair {
+  background: color-mix(in srgb, var(--pixel-growth) 12%, transparent);
+  border-inline-start: 2px solid var(--pixel-growth);
 }
 .pair > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .pair strong, .pair small { display: block; }

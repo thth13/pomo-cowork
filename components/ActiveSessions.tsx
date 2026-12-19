@@ -45,7 +45,6 @@ interface ContextMenuState {
 // Component for individual session with time updates
 function SessionCard({ 
   session, 
-  index, 
   isCurrentUser = false,
   compact = false,
   onContextMenu,
@@ -55,7 +54,6 @@ function SessionCard({
   onReactionClick
 }: { 
   session: ActiveSession; 
-  index: number; 
   isCurrentUser?: boolean;
   compact?: boolean;
   onContextMenu: (e: React.MouseEvent, userId: string, element: HTMLElement) => void;
@@ -698,12 +696,18 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: Act
     }
   }, [])
 
-  const orderedActiveSessions = currentUserId
-    ? [
-        ...allActiveSessions.filter(session => session.userId === currentUserId),
-        ...allActiveSessions.filter(session => session.userId !== currentUserId)
-      ]
-    : allActiveSessions
+  const orderedActiveSessions = [
+    ...allActiveSessions.map(session => ({
+      session,
+      isCurrentUser: session.userId === currentUserId,
+      start: Date.parse(session.startedAt) || 0,
+    })),
+    ...pairs.map(pair => ({
+      pair,
+      isCurrentUser: pair.members.some(member => member.id === currentUserId),
+      start: pair.start,
+    })),
+  ].sort((a, b) => Number(b.isCurrentUser) - Number(a.isCurrentUser) || a.start - b.start)
 
   if (!pairs.length && allActiveSessions.length === 0) {
     return (
@@ -764,22 +768,24 @@ function VisibleActiveSessions({ variant = 'panel', detailsVisible = true }: Act
       </div>
       
       <div className={variant === 'page' ? 'coworker-strip' : 'space-y-4'} tabIndex={variant === 'page' ? 0 : undefined} role={variant === 'page' ? 'region' : undefined} aria-label={variant === 'page' ? t.activeSessions.title : undefined}>
-        {pairs.map(pair => <PairCard key={pair.members[0].id} pair={pair} viewer={currentUserId} />)}
         <AnimatePresence mode="popLayout">
-          {orderedActiveSessions.map((session, index) => (
-            <SessionCard 
-              key={session.id} 
-              session={session} 
-              index={index}
+          {orderedActiveSessions.map(entry => {
+            if ('pair' in entry) {
+              return <PairCard key={`pair-${entry.pair.members[0].id}`} pair={entry.pair} viewer={currentUserId} />
+            }
+            const { session } = entry
+            return <SessionCard
+              key={session.id}
+              session={session}
               compact={variant === 'page'}
-              isCurrentUser={session.userId === currentUserId}
+              isCurrentUser={entry.isCurrentUser}
               onContextMenu={handleContextMenu}
               onElementMount={handleElementMount}
               reactions={reactionsByUser[session.userId]}
               myReaction={myReactionsByTarget[session.userId]}
               onReactionClick={(emoji, e) => handleReactionClick(session.userId, emoji, e)}
             />
-          ))}
+          })}
         </AnimatePresence>
       </div>
     </div>

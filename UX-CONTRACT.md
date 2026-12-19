@@ -670,8 +670,8 @@ follows English/Spanish. The table scrolls horizontally on narrow screens and
 reuses existing admin utilities and community buttons without changing tokens.
 
 The compact Navbar shows Upgrade only for signed-in registered accounts without active Pro after
-auth loads. Its click records `navbar_get_pro_click` independently of the shared
-modal's `paywall_open`. The Paywall activity filter uses `paywallEvent` and resets
+auth loads. Clicking Upgrade records only `navbar_get_pro_click`. Other entry points
+still record `paywall_open`. The Paywall activity filter uses `paywallEvent` and resets
 pagination. All-time click and unique visitor counts cover all pages. Unique visitors
 use verified account IDs or existing guest browser IDs, resolving linked visits to
 the same account for counting only. Unidentified clicks count toward total clicks.

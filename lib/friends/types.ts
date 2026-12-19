@@ -4,7 +4,7 @@ export const defaultPlan: Plan = { minutes: 25, breaks: 1, rest: 5 }
 export type Draft = { friendId: string; plan: Plan }
 
 export type Profile = { id: string; username: string; displayName: string | null; avatarUrl: string | null }
-export type PublicPair = { members: [Profile, Profile]; resting: boolean; end: number }
+export type PublicPair = { members: [Profile, Profile]; resting: boolean; start: number; end: number }
 export type Contact = Profile & {
   group: Group
   sent?: boolean

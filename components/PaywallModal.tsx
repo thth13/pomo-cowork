@@ -16,11 +16,12 @@ import { premiumAmbientIds } from '@/lib/premiumAmbientSounds'
 
 interface PaywallModalProps {
   onClose: () => void
+  trackOpen?: boolean
   description?: string
   feature?: 'statistics' | 'rooms' | 'appearance' | 'sounds' | 'notes' | 'tracker'
 }
 
-export const PaywallModal = ({ onClose, description, feature }: PaywallModalProps) => {
+export const PaywallModal = ({ onClose, trackOpen = true, description, feature }: PaywallModalProps) => {
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('yearly')
   const [paddle, setPaddle] = useState<Paddle | undefined>()
   const [isProcessing, setIsProcessing] = useState(false)
@@ -38,10 +39,10 @@ export const PaywallModal = ({ onClose, description, feature }: PaywallModalProp
   const renewal = selectedPlan === 'yearly' ? copy.yearlyRenewal : copy.monthlyRenewal
 
   useEffect(() => {
-    if (hasLoggedOpen.current) return
+    if (!trackOpen || hasLoggedOpen.current) return
     hasLoggedOpen.current = true
     void logPaywallEvent('paywall_open')
-  }, [])
+  }, [trackOpen])
 
   const features = [
     { icon: BarChart3, title: copy.insights, detail: copy.insightsDetail },
