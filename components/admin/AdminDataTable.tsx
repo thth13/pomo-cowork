@@ -25,7 +25,17 @@ type ChatRow = { id: string; username: string; room: { name: string } | null; te
 type HabitRow = { id: string; title: string; startDate: string; archived: boolean; createdAt: string; user: Person; _count: { completions: number } }
 type NotesRow = Person & { notesCount: number }
 type VisitorRow = { id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
-type ListData = { rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]; total: number; page: number; pageSize: number; referrers?: string[]; totalNotes?: number; dailyVisits?: DailyVisits[]; landingPages?: { pagePath: string; visits: number }[] }
+type ListData = {
+  rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]
+  total: number
+  page: number
+  pageSize: number
+  referrers?: string[]
+  totalNotes?: number
+  dailyVisits?: DailyVisits[]
+  landingPages?: { pagePath: string; visits: number }[]
+  operatingSystems?: { os: string; visits: number }[]
+}
 const titles = { directory: 'All users', chat: 'Chat messages', wall: 'Wall messages', habits: 'Habits', visitors: 'New visitors', notes: 'Notes' }
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
 const countryFlag = (code: string | null) => {
@@ -77,6 +87,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
     if (data?.referrers) setReferrers(data.referrers)
   }, [data])
   const headingTotal = kind === 'notes' ? data?.totalNotes : data?.total
+  const osTotal = data?.operatingSystems?.reduce((sum, row) => sum + row.visits, 0) ?? 0
   const headers = {
     chat: ['Author', 'Chat', 'Message', 'Sent · Kyiv', 'Manage'],
     notes: ['User', 'Saved notes'],
@@ -171,6 +182,24 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
             <tbody>{data.landingPages.length ? data.landingPages.map(({ pagePath, visits }, index) =>
               <tr key={pagePath}><td>{index + 1}</td><td className="admin-message-cell">{pagePath}</td><td>{visits.toLocaleString('en-US')}</td></tr>
             ) : <tr><td colSpan={3} className="admin-data-state">No landing pages found.</td></tr>}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>}
+    {kind === 'visitors' && data?.operatingSystems && <section className="mt-6" aria-labelledby="visitor-os">
+      <div className="admin-data-toolbar"><h2 id="visitor-os">Operating systems · All time</h2></div>
+      <div className="admin-data-frame">
+        <div className="admin-table-scroll" tabIndex={0} role="region" aria-labelledby="visitor-os">
+          <table>
+            <caption className="sr-only">First visits by operating system for the selected referrer</caption>
+            <thead><tr><th scope="col">Operating system</th><th scope="col" aria-sort="descending">First visits</th><th scope="col">Share</th></tr></thead>
+            <tbody>{data.operatingSystems.length ? data.operatingSystems.map(({ os, visits }) =>
+              <tr key={os}>
+                <td>{os}</td>
+                <td>{visits.toLocaleString('en-US')}</td>
+                <td>{(visits / osTotal).toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 2 })}</td>
+              </tr>
+            ) : <tr><td colSpan={3} className="admin-data-state">No visits found.</td></tr>}</tbody>
           </table>
         </div>
       </div>

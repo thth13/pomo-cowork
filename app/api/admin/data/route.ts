@@ -61,11 +61,15 @@ export async function POST(request: NextRequest) {
         : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
       const today = kyivDate()
       const days = Array.from({ length: 30 }, (_, index) => shiftCalendarDate(today, index - 29))
-      const [pageCounts, referrers, dailyCounts] = await Promise.all([
+      const [pageCounts, osCounts, referrers, dailyCounts] = await Promise.all([
         prisma.$queryRaw<{ pagePath: string; visits: bigint }[]>`
           SELECT "pagePath", COUNT(*) AS visits
           FROM guest_visits WHERE ${filter}
           GROUP BY "pagePath" ORDER BY visits DESC, "pagePath" ASC`,
+        prisma.$queryRaw<{ os: string; visits: bigint }[]>`
+          SELECT COALESCE(NULLIF(details->>'os', ''), 'Unknown') AS os, COUNT(*) AS visits
+          FROM guest_visits WHERE ${filter}
+          GROUP BY os ORDER BY visits DESC, os ASC`,
         prisma.$queryRaw<{ referrer: string }[]>`SELECT DISTINCT ${source} AS referrer FROM guest_visits WHERE ${source} IS NOT NULL ORDER BY referrer`,
         prisma.$queryRaw<{ day: string; visits: bigint }[]>`
           SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv', 'YYYY-MM-DD') AS day,
@@ -79,11 +83,12 @@ export async function POST(request: NextRequest) {
       const visitsByDay = new Map(dailyCounts.map(row => [row.day, Number(row.visits)]))
       const dailyVisits = days.map(day => ({ day, visits: visitsByDay.get(day) ?? 0 }))
       const landingPages = pageCounts.map(row => ({ pagePath: row.pagePath, visits: Number(row.visits) }))
+      const operatingSystems = osCounts.map(row => ({ os: row.os, visits: Number(row.visits) }))
       const total = landingPages.reduce((sum, row) => sum + row.visits, 0)
       const { page, skip, take } = paging(total)
       const rows = await prisma.$queryRaw`SELECT id, "ipAddress", "countryCode", "pagePath", "createdAt", details
         FROM guest_visits WHERE ${filter} ORDER BY "createdAt" DESC, id DESC LIMIT ${take} OFFSET ${skip}`
-      return NextResponse.json({ rows, total, page, pageSize, dailyVisits, landingPages, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
+      return NextResponse.json({ rows, total, page, pageSize, dailyVisits, landingPages, operatingSystems, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
     if (body.kind === 'directory' || body.kind === 'online') {
       const where: Prisma.UserWhereInput = body.kind === 'online' ? { id: { in: body.onlineIds } } : { isAnonymous: body.userType === 'anonymous' }
