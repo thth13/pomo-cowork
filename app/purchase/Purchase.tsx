@@ -8,7 +8,7 @@ import AuthModal from '@/components/AuthModal'
 import { useI18n } from '@/components/I18nProvider'
 import { homeHref } from '@/lib/homeNavigation'
 import { hasActiveProAccess } from '@/lib/proAccess'
-import { holidayPrices, type ProPlan } from '@/lib/proPricing'
+import { holidayPrices, proPricing, type ProPlan } from '@/lib/proPricing'
 import { useAuthStore } from '@/store/useAuthStore'
 import { usePaddleCheckout } from './usePaddleCheckout'
 import styles from './purchase.module.css'
@@ -103,7 +103,7 @@ function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: stri
 
 function Totals({ data, sale, plan }: { data: CheckoutEventsData; sale: boolean; plan: ProPlan }) {
   const { language, t: { purchase: copy, paywall } } = useI18n()
-  const { totals, currency_code: currency } = data
+  const { totals: today, currency_code: currency } = data
   const item = data.items[0]
   const trial = item.trial_period
   const recurring = data.recurring_totals ?? item.recurring_totals
@@ -111,30 +111,46 @@ function Totals({ data, sale, plan }: { data: CheckoutEventsData; sale: boolean;
   const duration = trial && new Intl.NumberFormat(language, {
     style: 'unit', unit: trial.interval, unitDisplay: 'long',
   }).format(trial.frequency)
+  const freeTrial = !!duration && today.total === 0
+  const firstPayment = freeTrial ? recurring : undefined
+  const totals = firstPayment ?? today
   const yearly = item.billing_cycle ? item.billing_cycle.interval === 'year' : plan === 'yearly'
   const cadence = yearly ? paywall.holiday.perYear : paywall.holiday.perMonth
+  const savings = paywall.save.replace('{percent}', String(holidayPrices[plan].percent))
+  const showSaleInDiscount = sale && firstPayment && totals.discount > 0
+  // The holiday discount only applies to the first paid period.
+  const renewalPrice = sale && firstPayment && currency === 'USD'
+    ? proPricing[plan]
+    : recurring && money.format(recurring.total)
 
   return (
     <div className={styles.breakdown} aria-live="polite" aria-atomic="true">
-      {duration && <p className={styles.trial}>
+      {duration && !freeTrial && <p className={styles.trial}>
         <CalendarDays size={16} aria-hidden />
-        {(totals.total === 0 ? copy.freeTrial : copy.trial).replace('{duration}', duration)}
+        {copy.trial.replace('{duration}', duration)}
       </p>}
-      {sale && <p className={styles.sale}>
-        {paywall.holiday[plan]} · {holidayPrices[plan].price} · {paywall.save.replace('{percent}', String(holidayPrices[plan].percent))}
+      {sale && !showSaleInDiscount && <p className={styles.sale}>
+        {paywall.holiday[plan]} · {holidayPrices[plan].price} · {savings}
       </p>}
       <dl>
         <div><dt>{copy.subtotal}</dt><dd>{money.format(totals.subtotal)}</dd></div>
-        {totals.discount > 0 && <div className={styles.saving}><dt>{copy.discount}</dt><dd>−{money.format(totals.discount)}</dd></div>}
+        {totals.discount > 0 && <div className={styles.saving}>
+          <dt>{showSaleInDiscount ? `${paywall.holiday[plan]} · ${savings}` : copy.discount}</dt>
+          <dd>−{money.format(totals.discount)}</dd>
+        </div>}
         <div><dt>{copy.tax}</dt><dd>{money.format(totals.tax)}</dd></div>
         <div className={styles.total}>
-          <dt>{copy.today}</dt>
+          <dt>{firstPayment ? copy.afterTrial : copy.today}</dt>
           <dd><small>{currency}</small> {money.format(totals.total)}</dd>
         </div>
       </dl>
+      {freeTrial && <p className={styles.freeTrial}>
+        <CalendarDays size={16} aria-hidden />
+        <span><strong>{copy.freeTrial.replace('{duration}', duration)}</strong> {copy.noCharge}</span>
+      </p>}
       <p className={styles.renewal}>
         {plan === 'lifetime' ? paywall.oneTime : <>
-          {recurring && <strong>{paywall.holiday.renews.replace('{price}', money.format(recurring.total) + cadence)} </strong>}
+          {renewalPrice && <strong>{paywall.holiday.renews.replace('{price}', renewalPrice + cadence)} </strong>}
           {paywall.cancel}
         </>}
       </p>

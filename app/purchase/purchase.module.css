@@ -9,7 +9,7 @@
 }
 
 .wrap { max-width: 964px; margin: auto; }
-.header, .header a, .header span, .plan, .links, .trial, .loading {
+.header, .header a, .header span, .plan, .links, .trial, .freeTrial, .loading {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -94,6 +94,17 @@
 }
 .total dd { font-size: 27px; font-weight: 700; letter-spacing: -.045em; }
 .total small { color: var(--pixel-muted); font-size: 11px; letter-spacing: .05em; }
+.freeTrial {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--theme-control-radius, min(6px, var(--window-radius, 3px)));
+  background: color-mix(in srgb, var(--pixel-tomato-ink) 8%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.freeTrial svg { flex: none; color: var(--pixel-tomato-ink); }
+.freeTrial strong { color: var(--pixel-tomato-ink); font-weight: 650; }
 .renewal { margin-top: 14px; color: var(--pixel-muted); font-size: 13px; line-height: 1.55; }
 .renewal strong { display: block; font-weight: 550; color: var(--pixel-ink); }
 .page .links { flex-wrap: wrap; justify-content: center; gap: 0 16px; padding: 2px 12px; margin-top: 14px; }
