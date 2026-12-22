@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { activateLifetime, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
-import { recordHolidayPurchase } from '@/lib/holidayPurchase'
+import { recordProPurchase } from '@/lib/proPurchase'
 import { prisma } from '@/lib/db'
 import crypto from 'crypto'
 
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
       where: subscriptionUser(userId),
       data: updateData,
     })
-    if (webhookSecret) await recordHolidayPurchase(data, userId, priceId)
+    if (webhookSecret) await recordProPurchase(data, userId, priceId)
   } else if (eventType === 'subscription.activated' || eventType === 'subscription.renewed') {
     if (!userId) {
       console.warn(`Paddle webhook ${eventType}: missing userId in custom_data`)

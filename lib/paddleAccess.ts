@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db'
-import { recordHolidayPurchase } from '@/lib/holidayPurchase'
+import { recordProPurchase } from '@/lib/proPurchase'
 
 // Ignore late subscription events once the account has permanent Pro access.
 export function subscriptionUser(id: string) {
@@ -14,6 +14,6 @@ export function isLifetimePrice(priceId?: string) {
 export async function activateLifetime(userId: string, transaction: Record<string, unknown>) {
   const data = { isPro: true, proExpiresAt: null, paddleSubscriptionId: null, paddleCancelAt: null }
   await prisma.user.update({ where: { id: userId }, data })
-  await recordHolidayPurchase(transaction, userId, process.env.PADDLE_PRICE_ID_PRO_LIFETIME)
+  await recordProPurchase(transaction, userId, process.env.PADDLE_PRICE_ID_PRO_LIFETIME)
   return data
 }

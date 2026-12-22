@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { isValidAnonymousId } from '@/lib/anonymousProfile'
 import { VISITOR_COOKIE } from '@/lib/guestVisits'
-import { GET_PRO_CLICK, HOLIDAY_CLAIMED, HOLIDAY_PURCHASE, isPaywallEvent, tracksVisitor } from '@/lib/paywallEventTypes'
+import { GET_PRO_CLICK, HOLIDAY_CLAIMED, HOLIDAY_PURCHASE, PRO_PURCHASE, isPaywallEvent, tracksVisitor } from '@/lib/paywallEventTypes'
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null)
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     !isPaywallEvent(body.event) ||
     body.event === HOLIDAY_CLAIMED ||
     body.event === HOLIDAY_PURCHASE ||
+    body.event === PRO_PURCHASE ||
     (body.event === GET_PRO_CLICK && body.plan != null) ||
     typeof body.pagePath !== 'string' ||
     !body.pagePath.startsWith('/') ||

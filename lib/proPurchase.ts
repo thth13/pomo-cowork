@@ -1,26 +1,27 @@
 import { prisma } from '@/lib/db'
-import { HOLIDAY_PURCHASE } from '@/lib/paywallEventTypes'
+import { HOLIDAY_PURCHASE, PRO_PURCHASE } from '@/lib/paywallEventTypes'
 
 // Only call with a signed Paddle webhook or a transaction retrieved from Paddle.
-export async function recordHolidayPurchase(transaction: Record<string, unknown>, userId: string, priceId?: string) {
+export async function recordProPurchase(transaction: Record<string, unknown>, userId: string, priceId?: string) {
   const custom = transaction.custom_data as { userId?: string; holiday2026?: unknown } | null
   const details = transaction.details as { totals?: { discount?: string; grand_total?: string } } | null
-  if (custom?.holiday2026 !== 'checkout' || custom.userId !== userId || !priceId
+  if (custom?.userId !== userId || !priceId
     || typeof transaction.id !== 'string' || !transaction.id.startsWith('txn_')
     || (transaction.status !== 'paid' && transaction.status !== 'completed')
-    || !(Number(details?.totals?.discount) > 0) || !(Number(details?.totals?.grand_total) > 0)) return
+    || !(Number(details?.totals?.grand_total) > 0)) return
 
   const plan = priceId === process.env.PADDLE_PRICE_ID_PRO_LIFETIME ? 'lifetime'
     : priceId === process.env.PADDLE_PRICE_ID_PRO_YEARLY ? 'yearly'
     : priceId === process.env.PADDLE_PRICE_ID_PRO_MONTHLY ? 'monthly' : null
   if (!plan) return
 
+  const holiday = custom.holiday2026 === 'checkout' && Number(details?.totals?.discount) > 0
   try {
     // Activation, transaction.paid and transaction.completed can arrive in any order.
     await prisma.paywallEvent.createMany({
       data: [{
-        id: 'holiday2026:' + transaction.id,
-        event: HOLIDAY_PURCHASE,
+        id: (holiday ? 'holiday2026:' : 'pro:') + transaction.id,
+        event: holiday ? HOLIDAY_PURCHASE : PRO_PURCHASE,
         userId,
         isAuthenticated: true,
         plan,
@@ -29,6 +30,6 @@ export async function recordHolidayPurchase(transaction: Record<string, unknown>
       skipDuplicates: true,
     })
   } catch (error) {
-    console.error('Could not log holiday purchase', transaction.id, error)
+    console.error('Could not log Pro purchase', transaction.id, error)
   }
 }

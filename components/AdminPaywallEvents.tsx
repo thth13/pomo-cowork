@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useI18n } from '@/components/I18nProvider'
 import { userProfileHref } from '@/lib/userProfile'
-import { GET_PRO_CLICK, holidayEvents, holidayMetrics, isPaywallEvent, type HolidayStats, type PaywallEventName } from '@/lib/paywallEventTypes'
+import { GET_PRO_CLICK, PRO_PURCHASE, holidayEvents, holidayMetrics, isPaywallEvent, type HolidayStats, type PaywallEventName } from '@/lib/paywallEventTypes'
 import CommunityDialog from '@/components/CommunityDialog'
 
 interface PaywallEventEntry {
@@ -41,6 +41,7 @@ export default function AdminPaywallEvents() {
     holiday_navbar_click: es ? 'Clic en la oferta navideña (barra superior)' : 'Clicked holiday offer in top bar',
     holiday_modal_open: es ? 'Vio la oferta navideña' : 'Viewed holiday offer',
     holiday_plan_click: es ? 'Eligió un plan en la oferta navideña' : 'Selected plan in holiday offer',
+    [PRO_PURCHASE]: es ? 'Compró Pro' : 'Bought Pro',
     holiday_purchase: es ? 'Compró Pro con el descuento navideño' : 'Bought Pro with holiday discount',
     holiday_claim_click: es ? 'Clic en activar descuento' : 'Clicked Claim my discount',
     holiday_renewal_claimed: es ? 'Descuento confirmado para la renovación' : 'Renewal discount confirmed',
@@ -59,7 +60,7 @@ export default function AdminPaywallEvents() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const requestedFilter = searchParams.get('paywallEvent')
-  const filter = requestedFilter === 'holiday' || isPaywallEvent(requestedFilter) ? requestedFilter : ''
+  const filter = requestedFilter === 'holiday' || requestedFilter === 'purchases' || isPaywallEvent(requestedFilter) ? requestedFilter : ''
   const holidayFilter = holidayEvents.some(event => event === filter)
   const rawPage = Number(searchParams.get('paywallPage') ?? 1)
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1
@@ -252,6 +253,7 @@ export default function AdminPaywallEvents() {
       <div className="admin-data-filters flex-wrap" role="group" aria-label={es ? 'Filtrar eventos' : 'Filter events'}>
         <button type="button" aria-pressed={!filter} disabled={deleting} onClick={() => goToPage(1, '')}>{es ? 'Todos los eventos' : 'All events'}</button>
         <button type="button" aria-pressed={filter === GET_PRO_CLICK} disabled={deleting} onClick={() => goToPage(1, GET_PRO_CLICK)}>{es ? `Clics en ${t.nav.upgrade}` : `${t.nav.upgrade} clicks`}</button>
+        <button type="button" aria-pressed={filter === 'purchases'} disabled={deleting} onClick={() => goToPage(1, 'purchases')}>{es ? 'Compras de Pro' : 'Pro purchases'}</button>
         <button type="button" aria-pressed={filter === 'holiday'} disabled={deleting} onClick={() => goToPage(1, 'holiday')}>
           {es ? 'Toda la oferta navideña' : 'All holiday activity'}
         </button>

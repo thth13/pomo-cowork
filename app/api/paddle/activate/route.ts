@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { activateLifetime, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
-import { recordHolidayPurchase } from '@/lib/holidayPurchase'
+import { recordProPurchase } from '@/lib/proPurchase'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
       data: updateData,
     })
 
-    await recordHolidayPurchase(transaction, payload.userId, priceId)
+    await recordProPurchase(transaction, payload.userId, priceId)
     return NextResponse.json({ success: true, proExpiresAt, paddleSubscriptionId: subscriptionId ?? null })
   } catch (error) {
     console.error('Paddle activation error:', error)
