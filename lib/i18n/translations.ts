@@ -326,7 +326,8 @@ export const translations = {
       activating: 'Activating Pro…',
       pending: 'Your checkout is complete. We’re still confirming Pro access.',
       check: 'Check activation',
-      active: 'Pomo Cowork Pro is active',
+      congratulations: 'Congratulations!',
+      active: 'Pomo Cowork Pro is active.',
       timer: 'Go to timer',
     },
     paywall: {
@@ -744,7 +745,8 @@ export const translations = {
       activating: 'Activando Pro…',
       pending: 'Has completado el pago. Aún estamos confirmando tu acceso a Pro.',
       check: 'Comprobar activación',
-      active: 'Pomo Cowork Pro está activo',
+      congratulations: '¡Felicidades!',
+      active: 'Pomo Cowork Pro está activo.',
       timer: 'Ir al temporizador',
     },
     paywall: {

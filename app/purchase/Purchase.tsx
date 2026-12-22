@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, CalendarDays, Crown, Lock, RotateCw } from 'lucide-react'
 import type { CheckoutEventsData } from '@paddle/paddle-js'
@@ -169,13 +169,38 @@ function Status({ title, busy, children }: { title: string; busy?: boolean; chil
   )
 }
 
+function Confetti() {
+  return (
+    <div className={styles.confetti} aria-hidden="true">
+      {Array.from({ length: 48 }, (_, i) => (
+        <i key={i} style={{
+          left: `${2 + (i * 37) % 97}%`,
+          top: `${16 + (i * 43) % 104}px`,
+          rotate: `${(i * 67) % 180}deg`,
+          '--drift': `${(i * 29) % 81 - 40}px`,
+          animationDelay: `${(i * 137) % 900}ms`,
+          animationDuration: `${1600 + (i * 173) % 1100}ms`,
+        } as CSSProperties} />
+      ))}
+    </div>
+  )
+}
+
 function Active() {
   const { t: { purchase: copy }, language } = useI18n()
   return (
-    <Status title={copy.active}>
+    <section className={`community-panel ${styles.status} ${styles.celebration}`}>
+      <Confetti />
+      <div className={styles.medallion} aria-hidden="true">
+        <Crown size={46} strokeWidth={1.7} />
+      </div>
+      <div role="status">
+        <h1>{copy.congratulations}</h1>
+        <p>{copy.active}</p>
+      </div>
       <Link className="community-button community-button-primary" href={homeHref(language)} replace>
         {copy.timer}<ArrowRight size={16} aria-hidden />
       </Link>
-    </Status>
+    </section>
   )
 }
