@@ -4,6 +4,12 @@ export const defaultPlan: Plan = { minutes: 25, breaks: 1, rest: 5 }
 export type Draft = { friendId: string; plan: Plan }
 
 export type Profile = { id: string; username: string; displayName: string | null; avatarUrl: string | null }
+export type ProfileFriendsPage = {
+  friends: Profile[]
+  total: number
+  relationship: 'none' | 'incoming' | 'outgoing' | 'friends'
+  nextOffset: number | null
+}
 export type PublicPair = { members: [Profile, Profile]; resting: boolean; start: number; end: number }
 export type Contact = Profile & {
   group: Group

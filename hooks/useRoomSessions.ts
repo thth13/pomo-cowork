@@ -17,18 +17,22 @@ async function fetchPairs(url: string) {
   return pairs.map(pair => ({ ...pair, start: pair.start - offset, end: pair.end - offset }))
 }
 
+export function useActivePairs(enabled: boolean, now: number) {
+  const { data, error, mutate } = useSWR(enabled ? activePairsUrl : null, fetchPairs, { refreshInterval: 10000 })
+  return { pairs: data?.filter(pair => pair.end > now), error, refreshPairs: mutate }
+}
+
 export function useRoomSessions() {
   const offline = useFocusPreferencesStore(state => state.offline)
-  const { data } = useSWR(offline ? null : activePairsUrl, fetchPairs, { refreshInterval: 10000 })
   const roomId = useRoomStore(state => state.currentRoomId)
   const viewerId = useAuthStore(state => state.user?.id)
   const personalId = useTimerStore(state => state.currentSession?.id)
   const sessions = useTimerStore(state => state.activeSessions)
   const [, refresh] = useReducer(value => value + 1, 0)
   const now = Date.now()
+  const { pairs = [] } = useActivePairs(!offline, now)
   let nextExpiry = Infinity
 
-  const pairs = (data ?? []).filter(pair => pair.end > now)
   const paired = new Set<string>()
   for (const pair of pairs) {
     nextExpiry = Math.min(nextExpiry, pair.end)

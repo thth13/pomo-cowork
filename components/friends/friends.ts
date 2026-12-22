@@ -1,4 +1,15 @@
-import type { Contact, Profile } from '@/lib/friends/types'
+import type { Action, Contact, FriendsState, Profile } from '@/lib/friends/types'
+
+export async function syncFriends(token: string, full: boolean, action?: Action) {
+  const response = await fetch('/api/friends' + (full ? '?full' : ''), {
+    method: action ? 'POST' : 'GET', cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: action && JSON.stringify(action), signal: AbortSignal.timeout(30000),
+  })
+  if (!response.ok) throw new Error(response.status === 409 ? 'stale' : 'error')
+  const state: FriendsState = await response.json()
+  return { ...state, full, offset: state.serverNow - Date.now() }
+}
 
 export type Friend = Contact & { name: string; online: boolean }
 export function person(profile: Profile, online: boolean, contact?: Contact): Friend {
@@ -18,6 +29,7 @@ export const copy = {
   en: {
     tryFriends: 'Focus Friends (beta)', shareTimer: 'Share a timer with a friend',
     viewSession: 'View session', viewResults: 'View results',
+    addFriend: 'Add friend', connected: 'You’re friends', incomingRequest: 'Friend request', emptyProfile: 'No friends yet',
     friends: 'Friends', requests: 'Requests', find: 'Find friends', week: 'Together this week',
     active: 'Focusing now', others: 'Other friends', available: 'Available', offline: 'Offline',
     switchTracker: 'When you both press Ready, your tracked time will be saved and the shared timer will start.',
@@ -55,6 +67,7 @@ export const copy = {
   es: {
     tryFriends: 'Focus Friends (beta)', shareTimer: 'Comparte el temporizador',
     viewSession: 'Ver sesión', viewResults: 'Ver resultados',
+    addFriend: 'Añadir amigo', connected: 'Ya son amigos', incomingRequest: 'Solicitud de amistad', emptyProfile: 'Sin amigos por ahora',
     friends: 'Amigos', requests: 'Solicitudes', find: 'Buscar amigos', week: 'Juntos esta semana',
     active: 'En concentración', others: 'Otros amigos', available: 'Disponible', offline: 'Sin conexión',
     switchTracker: 'Cuando ambos pulsen «Listo», se guardará tu tiempo y empezará la sesión compartida.',

@@ -1262,8 +1262,15 @@ scrolls independently of the header. `app/community.css` owns the layout and
 `lib/proPricing.ts` supplies the displayed USD prices for the dialog and pricing
 page and derives the monthly equivalent and rounded annual savings. Paddle confirms
 trial eligibility and final pricing. Guests enter AuthModal in registration mode
-and can switch to sign-in. The native dialog yields to AuthModal and Paddle,
-preserving the plan while mounted. Checkout errors appear inline in English and Spanish.
+and can switch to sign-in. The dialog keeps the selection during authentication
+and closes when the shopper continues to `/purchase`.
+
+The purchase page shares the selected workspace background and panel material
+with the profile and statistics pages through AppearanceProvider and community-panel.
+The receipt uses live checkout totals, currency, trial and renewal details. On narrow
+screens it sits above the form, with policy links below. Paddle uses the payment
+panel's light or dark scheme when opened. English and Spanish checkout states distinguish retrying the
+form from checking activation after a completed transaction.
 
 ## Timer settings
 

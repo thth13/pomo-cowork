@@ -1,17 +1,18 @@
+import type { ProPlan } from '@/lib/proPricing'
 import { useAuthStore } from '@/store/useAuthStore'
 import { getAnonymousId } from '@/lib/anonymousUser'
-import { GET_PRO_CLICK, type PaywallEventName } from '@/lib/paywallEventTypes'
+import { tracksVisitor, type ClientPaywallEvent } from '@/lib/paywallEventTypes'
 
 export async function logPaywallEvent(
-  event: PaywallEventName,
-  plan?: 'monthly' | 'yearly',
+  event: ClientPaywallEvent,
+  plan?: ProPlan,
 ) {
   try {
     let token = useAuthStore.getState().token
     let visitorId: string | null = null
     try {
       token ??= localStorage.getItem('token')
-      if (!token && event === GET_PRO_CLICK) visitorId = getAnonymousId()
+      if (!token && tracksVisitor(event)) visitorId = useAuthStore.getState().guestAccess?.id ?? getAnonymousId()
     } catch {
       // Keep counting clicks when browser storage is unavailable.
     }

@@ -13,10 +13,12 @@ import { usePathname, useRouter } from 'next/navigation'
 import { premiumProfile, useAuthStore } from '@/store/useAuthStore'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { logPaywallEvent } from '@/lib/paywallEvents'
+import { useHolidayRenewal } from '@/hooks/useHolidayRenewal'
+import { useHolidaySale, useHolidayPopup, markHolidaySeen } from '@/hooks/useHolidaySale'
 import { GET_PRO_CLICK } from '@/lib/paywallEventTypes'
 import AuthModal from './AuthModal'
 import { useConnectionStore } from '@/store/useConnectionStore'
-import { Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
+import { Check, Gift, Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Image from 'next/image'
 import { useRoomStore } from '@/store/useRoomStore'
@@ -41,6 +43,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 
 const NOTIFICATIONS_REFRESH_MS = 5 * 60 * 1000
+const HolidayOffer = dynamic(() => import('./HolidayOffer'))
 const PaywallModal = dynamic(() => import('./PaywallModal').then(module => module.PaywallModal))
 
 export default function Navbar({ compact = false, workspaceActions, navigationHint }: {
@@ -83,13 +86,25 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   const router = useRouter()
   const auth = useAuthStore()
   const { user, isAuthenticated, logout, token } = auth
-  const isPro = hasActiveProAccess(premiumProfile(auth))
-  const showUpgrade = compact && !auth.isLoading && isAuthenticated && Boolean(user) && !user?.isAnonymous && !isPro
+  const profile = premiumProfile(auth)
+  const isPro = hasActiveProAccess(profile)
+  const sale = useHolidaySale()
+  const renewal = useHolidayRenewal(
+    sale && isPro && !user?.paddleCancelAt ? token : null, user?.paddleSubscriptionId
+  )
+  const showUpgrade = !auth.isLoading && !isPro && (sale
+    ? Boolean(profile)
+    : compact && isAuthenticated && Boolean(user) && !user?.isAnonymous)
+  const showOffer = showUpgrade || Boolean(sale && isPro && renewal.offer)
+  const [holidayOpen, setHolidayOpen] = useHolidayPopup(
+    sale && showOffer && !renewal.offer?.claimed && !isPaywallOpen && !isAuthModalOpen && !isMobileMenuOpen && !isNotificationsOpen && !isAccountPreviewOpen
+  )
   const notificationsOwnerRef = useRef(token)
   notificationsOwnerRef.current = token
   const { setCurrentRoom } = useRoomStore()
   const { totalOnlineCount, isConnected, isChecking } = useConnectionStore()
   const { t, language } = useI18n()
+  const offerLabel = renewal.offer?.claimed ? t.paywall.holiday.claimed : sale ? t.paywall.holiday.title : t.nav.upgrade
   const pathname = usePathname()
   const homeScene = useHomeTimerScene()
   const connectionStatusClass = isChecking
@@ -100,7 +115,8 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   
   useEffect(() => {
     if (!showUpgrade) setIsPaywallOpen(false)
-  }, [showUpgrade])
+    if (!sale || !showOffer) setHolidayOpen(false)
+  }, [showUpgrade, showOffer, sale, setHolidayOpen])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -437,23 +453,28 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
           }
         } : undefined}
       >
-        {showUpgrade && (
+        {showOffer && (
           <button
             type="button"
-            className="workspace-upgrade"
+            className={sale ? 'workspace-upgrade holiday-upgrade' : 'workspace-upgrade'}
             aria-haspopup="dialog"
-            aria-label={t.nav.upgrade}
-            title={t.paywall.title}
+            aria-label={offerLabel}
+            title={sale ? offerLabel : t.paywall.title}
             onClick={() => {
-              void logPaywallEvent(GET_PRO_CLICK)
+              void logPaywallEvent(sale ? 'holiday_navbar_click' : GET_PRO_CLICK, renewal.offer?.plan)
               setIsMobileMenuOpen(false)
               setIsNotificationsOpen(false)
               setIsAccountPreviewOpen(false)
-              setIsPaywallOpen(true)
+              if (sale) {
+                markHolidaySeen()
+                setHolidayOpen(true)
+              } else {
+                setIsPaywallOpen(true)
+              }
             }}
           >
-            <Crown size={16} strokeWidth={2} aria-hidden="true" />
-            <span>{t.nav.upgrade}</span>
+            {renewal.offer?.claimed ? <Check size={16} aria-hidden="true" /> : sale ? <Gift size={16} aria-hidden="true" /> : <Crown size={16} strokeWidth={2} aria-hidden="true" />}
+            <span>{offerLabel}</span>
           </button>
         )}
         {compact && (
@@ -820,8 +841,23 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
         )}
       </header>
 
+      {sale && showOffer && holidayOpen && createPortal(
+        <HolidayOffer key={user?.id ?? 'guest'} renewal={isPro ? renewal.offer : null} onClaim={renewal.claim}
+          onClose={() => {
+            setHolidayOpen(false)
+            if (isPro) renewal.refresh()
+          }}
+          onSelect={plan => {
+            void logPaywallEvent('paywall_checkout_click', plan)
+            const query = new URLSearchParams({ plan: `pro-${plan}`, from: window.location.pathname, holiday: '1' })
+            setHolidayOpen(false)
+            router.push(`/purchase?${query}`)
+          }}
+        />,
+        document.body,
+      )}
       {showUpgrade && isPaywallOpen && createPortal(
-        <PaywallModal trackOpen={false} onClose={() => setIsPaywallOpen(false)} />,
+        <PaywallModal trackOpen={sale} onClose={() => setIsPaywallOpen(false)} />,
         document.body,
       )}
       <AuthModal

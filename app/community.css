@@ -504,13 +504,11 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
   cursor: pointer;
 }
 .paywall-checkout svg { flex: none; }
-.paywall-spinner { animation: community-spin .8s linear infinite; }
 .paywall-secure { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; font-weight: 500; }
 .paywall-terms { margin-top: 10px; color: var(--pixel-muted); font-size: 11px; line-height: 1.6; text-align: center; text-wrap: pretty; }
 .paywall-terms a { text-decoration: underline; text-underline-offset: 3px; }
 .paywall-terms a:hover { color: var(--pixel-ink); }
 .paywall-terms a:active { color: var(--pixel-tomato-ink); }
-.paywall-error { margin-top: 12px; padding: 10px 12px; border-left: 2px solid var(--pixel-tomato-ink); background: var(--pixel-tomato-soft); color: var(--pixel-tomato-ink); font-size: 12px; line-height: 1.6; }
 .paywall-dialog :is(button, a):focus-visible { outline: 2px solid var(--pixel-ink); outline-offset: 3px; }
 @media (max-width: 600px) {
   .paywall-dialog .community-dialog-heading { padding: 16px 60px 16px 18px; }
@@ -547,7 +545,6 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .paywall-plan { transition: none; }
-  .paywall-spinner { animation: none; }
 }
 @media (forced-colors: active) {
   .paywall-dialog { --pixel-paper: Canvas; --pixel-screen: Canvas; --pixel-ink: CanvasText; --pixel-muted: CanvasText; --pixel-line: ButtonText; --pixel-shadow: transparent; --pixel-tomato-soft: Canvas; --pixel-tomato-ink: Highlight; --pixel-growth: CanvasText; }
@@ -714,7 +711,7 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
 .room-contribution > span { display: block; height: 100%; background: var(--pixel-growth); }
 
 /* Public profiles read like a coworker's focus notebook. */
-.profile-header { display: flex; align-items: flex-start; gap: 24px; padding: 28px; background: var(--pixel-paper); border: 1px solid var(--pixel-line); border-top: 4px solid var(--pixel-growth); margin-bottom: 24px; }
+.profile-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 28px; background: var(--pixel-paper); border: 1px solid var(--pixel-line); border-top: 4px solid var(--pixel-growth); margin-bottom: 24px; }
 .profile-avatar { width: 88px; height: 88px; font-family: var(--font-pixel); font-size: 32px; border: 2px solid var(--pixel-line); box-shadow: 4px 4px 0 var(--pixel-shadow); }
 .profile-identity { flex: 1; min-width: 0; }
 .profile-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
@@ -805,7 +802,6 @@ button.profile-heatmap-cell:hover, button.profile-heatmap-cell:active { outline:
 .profile-skeleton-session { height: 54px; border-bottom: 1px solid var(--pixel-line); }
 
 @media (max-width: 959px) {
-  .profile-header { flex-wrap: wrap; }
   .profile-live { width: 100%; }
   .profile-columns { grid-template-columns: minmax(0, 1fr); }
   .community-metric { padding: 20px; }

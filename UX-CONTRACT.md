@@ -954,7 +954,9 @@ All metrics reuses its current-statistics cards without its online-user list.
 ## Anonymous presence
 
 Admin overview counts distinct users with unexpired active or paused socket timer
-sessions across every room, including guests. Disconnect shows an unavailable
+sessions across every room, including guests, plus online members of active public
+Focus Friends pairs during work and breaks. The count deduplicates user IDs across
+both sources. Disconnect shows an unavailable
 value. Month-to-date new users counts all User records by creation date, including
 anonymous profiles, using Europe/Kyiv boundaries; visitors without profiles are
 separate. Monthly registered remains a separate metric with isAnonymous: false

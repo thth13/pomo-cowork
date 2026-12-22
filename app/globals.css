@@ -5977,3 +5977,18 @@ html[data-mini-timer] body {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
+
+.workspace-upgrade.holiday-upgrade {
+  min-height: 34px;
+}
+.holiday-paywall-banner {
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border-radius: var(--theme-panel-radius, 3px);
+  color: var(--pixel-ink);
+  background: color-mix(in srgb, var(--pixel-tomato-ink) 9%, transparent);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.paywall-price s { display: block; text-align: right; font-size: 14px; opacity: .8; }

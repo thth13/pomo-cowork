@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Radio, Search, UserPlus, Users, MousePointer2 } from 'lucide-react'
+import { useActivePairs } from '@/hooks/useRoomSessions'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { SessionStatus } from '@/types'
@@ -15,8 +16,10 @@ export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePa
   const { data, error, loading, refresh } = useAdminData<Overview>('/api/admin/overview')
   const connected = useConnectionStore(state => state.isConnected)
   const totalOnline = useConnectionStore(state => state.totalOnlineCount)
+  const onlineIds = useConnectionStore(state => state.onlineUserIds)
   const sessions = useTimerStore(state => state.activeSessions)
   const [now, setNow] = useState(() => Date.now())
+  const { pairs, error: pairsError, refreshPairs } = useActivePairs(connected, now)
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(interval)
@@ -29,7 +32,21 @@ export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePa
     if (status === SessionStatus.PAUSED) return remaining > 0
     const startedAt = new Date(session.startedAt).getTime()
     return Number.isFinite(startedAt) ? duration - Math.floor((now - startedAt) / 1000) > 0 : remaining > 0
-  }).map(session => session.userId)).size
+  }).map(session => session.userId))
+  // A shared countdown can outlive a connection or overlap a personal timer snapshot.
+  for (const pair of pairs ?? []) {
+    for (const member of pair.members) {
+      if (onlineIds[member.id]) timerUsers.add(member.id)
+    }
+  }
+  const timerNote = !connected ? 'Reconnecting to live timers…'
+    : pairsError ? 'Focus Friends data may be incomplete'
+    : !pairs ? 'Loading Focus Friends…'
+    : 'Live · unique users across all rooms, including Focus Friends and paused timers'
+  const refreshStatistics = () => {
+    refresh()
+    if (connected) void refreshPairs().catch(() => {})
+  }
   const primaryMetrics = [
     { label: 'Currently online', value: connected ? totalOnline : undefined, note: connected ? 'Live · accounts and anonymous visitors' : 'Reconnecting to live presence…', icon: Radio },
     { label: 'Today new users', value: data?.todayRegistered, note: 'Today · Kyiv', href: '#directory', icon: UserPlus },
@@ -38,7 +55,7 @@ export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePa
     { label: 'Paywall activity', value: data?.paywallActions, note: 'All recorded actions', href: '#events', icon: MousePointer2 },
   ]
   const metrics = [
-    { label: 'Online in timer', value: connected ? timerUsers : undefined, note: connected ? 'Live · unique users across all rooms, including paused timers' : 'Reconnecting to live timers…' },
+    { label: 'Online in timer', value: connected && (pairs || pairsError) ? timerUsers.size : undefined, note: timerNote },
     { label: 'Monthly registered', value: data?.monthlyRegistered, note: 'Registered accounts only · Current month · Kyiv', href: '#directory' },
     { label: 'Monthly total new users', value: data?.monthlyUsers, note: 'Registered and guest accounts · Current month · Kyiv', href: '#directory' },
     { label: 'Today started timers', value: data?.todayStartedTimers, note: 'All sessions, including breaks · Kyiv' },
@@ -46,7 +63,7 @@ export default function AdminOverview({ showOnlinePanel = true }: { showOnlinePa
     { label: 'Wall messages', value: data?.wallMessages, note: 'Across all profile walls', href: '#wall' },
   ]
   return <section aria-label="Community statistics" className="admin-statistics" aria-busy={loading}>
-    <div className="admin-data-toolbar"><p>{loading ? 'Loading statistics…' : data ? `Updated ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' }).format(new Date(data.updatedAt))} · Kyiv` : 'Statistics unavailable'}</p><button type="button" onClick={refresh} disabled={loading}>Refresh statistics</button></div>
+    <div className="admin-data-toolbar"><p>{loading ? 'Loading statistics…' : data ? `Updated ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' }).format(new Date(data.updatedAt))} · Kyiv` : 'Statistics unavailable'}</p><button type="button" onClick={refreshStatistics} disabled={loading}>Refresh statistics</button></div>
     {error && <p role="alert" className="admin-data-error">{error}</p>}
     <div className="admin-metrics admin-primary-metrics" aria-label="Key metrics">{primaryMetrics.map(({ icon: Icon, ...metric }) => {
       const content = <><span className="admin-metric-label">{metric.label}<Icon size={20} aria-hidden="true" /></span><strong>{metric.value?.toLocaleString('en-US') ?? '—'}</strong><span className="admin-metric-note">{metric.note}</span></>

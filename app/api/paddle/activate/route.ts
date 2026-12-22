@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { activateLifetime, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
+import { recordHolidayPurchase } from '@/lib/holidayPurchase'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 
@@ -93,6 +95,16 @@ export async function POST(request: NextRequest) {
 
     const priceId = getTransactionPriceId(transaction)
     const subscriptionId = getTransactionSubscriptionId(transaction)
+    if (isLifetimePrice(priceId)) {
+      if (txnUserId !== payload.userId || subscriptionId) {
+        return NextResponse.json({ error: 'Invalid lifetime transaction' }, { status: 403 })
+      }
+      if (transaction.status !== 'paid' && transaction.status !== 'completed') {
+        return NextResponse.json({ error: 'Payment pending' }, { status: 409 })
+      }
+      const access = await activateLifetime(payload.userId, transaction)
+      return NextResponse.json({ success: true, ...access })
+    }
     const billingEndsAt = transaction?.billing_period?.ends_at as string | undefined
     const now = new Date()
     const proExpiresAt = billingEndsAt
@@ -118,11 +130,12 @@ export async function POST(request: NextRequest) {
       updateData.paddleSubscriptionId = subscriptionId
     }
 
-    await prisma.user.update({
-      where: { id: payload.userId },
+    await prisma.user.updateMany({
+      where: subscriptionUser(payload.userId),
       data: updateData,
     })
 
+    await recordHolidayPurchase(transaction, payload.userId, priceId)
     return NextResponse.json({ success: true, proExpiresAt, paddleSubscriptionId: subscriptionId ?? null })
   } catch (error) {
     console.error('Paddle activation error:', error)

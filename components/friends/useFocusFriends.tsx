@@ -11,26 +11,15 @@ import { notifyFriendsChanged, useSocket } from '@/hooks/useSocket'
 import { recordFocusFriendsClick } from '@/lib/workspaceActivityClient'
 import { notifyTimerChanged } from '@/lib/timerEvents'
 import { sendMessageToServiceWorker } from '@/lib/serviceWorker'
-import { type Action, type Draft, type FriendsState, type Send } from '@/lib/friends/types'
+import type { Draft, Send } from '@/lib/friends/types'
 import { useI18n } from '../I18nProvider'
 import NotificationToast from '../NotificationToast'
 import { PixelPortrait, Portrait } from './Portrait'
-import { copy, person } from './friends'
+import { copy, person, syncFriends } from './friends'
 import styles from './Entry.module.css'
 
 const FocusFriends = dynamic(() => import('./FocusFriends'), { ssr: false })
 const SharedSession = dynamic(() => import('./SharedSession'), { ssr: false })
-
-async function sync(token: string, full: boolean, action?: Action) {
-  const response = await fetch('/api/friends' + (full ? '?full' : ''), {
-    method: action ? 'POST' : 'GET', cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: action && JSON.stringify(action), signal: AbortSignal.timeout(30000),
-  })
-  if (!response.ok) throw new Error(response.status === 409 ? 'stale' : 'error')
-  const state: FriendsState = await response.json()
-  return { ...state, full, offset: state.serverNow - Date.now() }
-}
 
 export function useFocusFriends(home: boolean) {
   const { language } = useI18n()
@@ -47,8 +36,8 @@ export function useFocusFriends(home: boolean) {
   const { emitSessionEnd } = useSocket()
   const personal = useTimerStore(state => state.currentSession?.id)
   const busy = useTimerActionsStore(state => state.busy)
-  const { data, mutate, error } = useSWR<Awaited<ReturnType<typeof sync>>>(home && token && owner ? ['/api/friends', owner] : null,
-    () => sync(token!, open), {
+  const { data, mutate, error } = useSWR<Awaited<ReturnType<typeof syncFriends>>>(home && token && owner ? ['/api/friends', owner] : null,
+    () => syncFriends(token!, open), {
       refreshInterval: state => state?.round?.waiting ? 2000 : state?.round && !state.round.complete ? 5000 : state?.invitation ? 3000 : open ? 7000 : 30000,
       dedupingInterval: 800, refreshWhenHidden: false, errorRetryCount: 2,
     })
@@ -159,7 +148,7 @@ export function useFocusFriends(home: boolean) {
       const leaving = action.action === 'leave' && round && !round.complete && !round.waiting
       const presence = leaving ? useTimerStore.getState().activeSessions.find(item => item.userId === owner) : undefined
       if (action.action === 'withdraw' || action.action === 'reject') closedInvite.current = action.id
-      await mutate(sync(token, open, action), { revalidate: false })
+      await mutate(syncFriends(token, open, action), { revalidate: false })
       if (useAuthStore.getState().token !== token) return false
       const target = 'friendId' in action ? action.friendId : friend?.id
       if (target) notifyFriendsChanged(target)

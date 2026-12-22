@@ -33,10 +33,12 @@ export async function GET(request: NextRequest) {
     orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], select: { id: true },
   })
   const pro = hasActiveProAccess(viewer.user)
-  const authorizedGuest = viewer.guest && pro && await premiumRequestUserId(request)
+  // A visit alone allocates an anonymous ID, but only a guest profile has a user row.
+  const guestProfile = viewer.guest && viewer.user?.isAnonymous
+    && (!pro || await premiumRequestUserId(request) === viewer.id)
   return json({ items: rows.map(({ id }) => ({ id, offer: !pro && Boolean(announcements[id]?.offer) })),
     accountHasPro: viewer.guest ? undefined : pro,
-    guestAccess: authorizedGuest ? { id: viewer.id, isPro: true, proExpiresAt: viewer.user?.proExpiresAt } : null })
+    guestAccess: guestProfile ? { id: viewer.id, isPro: pro, proExpiresAt: pro ? viewer.user?.proExpiresAt : null } : null })
 }
 
 export async function POST(request: NextRequest) {

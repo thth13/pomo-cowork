@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Check, MessageCircle, Send, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { feedbackCopy } from '@/lib/i18n/feedback'
@@ -13,8 +14,9 @@ const PROMPT_ANIM_MS = 300
 export default function FeedbackWidget() {
   const { user, isAuthenticated, isLoading } = useAuthStore()
   const scene = useHomeTimerScene()
+  const pathname = usePathname()
 
-  if (scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
+  if (pathname === '/purchase' || scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
 
   return <FeedbackWidgetContent />
 }

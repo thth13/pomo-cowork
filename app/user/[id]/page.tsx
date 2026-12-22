@@ -46,5 +46,5 @@ export default async function UserProfileRoute({ params, searchParams }: {
     redirect(`${userProfileHref(user)}${suffix}`)
   }
 
-  return <UserProfilePage key={user.id} userId={user.id} navigation={searchParams.view === 'blogs' ? 'blogs' : 'workspace'} />
+  return <UserProfilePage key={user.id} userId={user.id} isAnonymous={user.isAnonymous} navigation={searchParams.view === 'blogs' ? 'blogs' : 'workspace'} />
 }

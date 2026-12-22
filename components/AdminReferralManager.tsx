@@ -536,7 +536,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
             { href: '#referrals', icon: Link2, title: 'Referral campaigns', description: 'Create links and review clicks, signups, and purchases.' },
             { href: '#users', icon: Crown, title: 'Premium membership', description: 'Review active Pro accounts and grant or revoke Premium access.' },
             { href: '#support', icon: MessageSquare, title: 'Community support', description: 'Read messages and open the sender’s profile.' },
-            { href: '#events', icon: MousePointer2, title: 'Paywall activity', description: 'Review Upgrade clicks, paywall opens, checkout clicks, and support clicks.' },
+            { href: '#events', icon: MousePointer2, title: 'Paywall activity', description: 'Review holiday offer clicks, confirmed renewal discounts, paywall activity and support clicks.' },
           ].map(({ href, icon: Icon, title, description }) => (
             <a className="admin-shortcut" href={href} key={href}><span className="admin-shortcut-icon"><Icon size={20} aria-hidden="true" /></span><span><strong>{title}</strong><span>{description}</span></span><ArrowUpRight size={18} aria-hidden="true" /></a>
           ))}

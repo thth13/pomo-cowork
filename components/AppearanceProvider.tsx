@@ -7,7 +7,7 @@ import { usernameFromHandle } from '@/lib/journal/handles'
 import { APPEARANCE_STORAGE_KEY, useAppearanceStore } from '@/store/useAppearanceStore'
 import { useAuthStore } from '@/store/useAuthStore'
 
-const sceneryRoutes = /^\/(?:beep|daily-flow|rooms|leaderboard|stats|statistics|habits|profile|user|ranks|settings|notifications|feed|discover|journal|projects)(?:\/|$)/
+const sceneryRoutes = /^\/(?:beep|daily-flow|rooms|leaderboard|stats|statistics|habits|profile|user|ranks|settings|purchase|notifications|feed|discover|journal|projects)(?:\/|$)/
 
 export function AppearanceProvider({ children, standalone = false }: { children: ReactNode; standalone?: boolean }) {
   const pathname = usePathname()

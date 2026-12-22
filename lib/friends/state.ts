@@ -3,11 +3,35 @@ import { prisma } from '@/lib/db'
 import { weekStart } from '@/lib/journal/stats'
 import { getUtcDayStart } from '@/lib/ranks'
 import { joinableTimer } from './actions'
-import { Conflict, occupied, openRequests, waitingStatuses, participating, personalTimers, settleDue } from './sessions'
-import type { Contact, FriendsState, Round } from './types'
+import { between, Conflict, occupied, openRequests, waitingStatuses, participating, personalTimers, settleDue } from './sessions'
+import type { Contact, FriendsState, ProfileFriendsPage, Round } from './types'
 
 const profile = { id: true, username: true, displayName: true, avatarUrl: true } as const
 const dayMs = 86400000
+
+export async function profileFriends(userId: string, viewerId: string | undefined, offset: number): Promise<ProfileFriendsPage> {
+  const where = {
+    accepted: true,
+    OR: [{ senderId: userId, recipient: { isAnonymous: false } }, { recipientId: userId, sender: { isAnonymous: false } }],
+  }
+  const [links, total, link] = await Promise.all([
+    prisma.focusFriend.findMany({
+      where, skip: offset, take: 24, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { sender: { select: profile }, recipient: { select: profile } },
+    }),
+    prisma.focusFriend.count({ where }),
+    viewerId && viewerId !== userId ? prisma.focusFriend.findFirst({
+      where: between(userId, viewerId), select: { accepted: true, senderId: true },
+    }) : null,
+  ])
+  const next = offset + links.length
+  return {
+    friends: links.map(({ sender, recipient }) => sender.id === userId ? recipient : sender),
+    total,
+    relationship: !link ? 'none' : link.accepted ? 'friends' : link.senderId === viewerId ? 'outgoing' : 'incoming',
+    nextOffset: links.length && next < total ? next : null,
+  }
+}
 
 export async function findPeople(userId: string, term: string) {
   const contains = { contains: term.slice(0, 80), mode: 'insensitive' as const }

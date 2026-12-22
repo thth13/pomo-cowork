@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { activateLifetime, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
+import { recordHolidayPurchase } from '@/lib/holidayPurchase'
 import { prisma } from '@/lib/db'
 import crypto from 'crypto'
 
@@ -46,9 +48,8 @@ function getPriceId(data: Record<string, unknown>): string | undefined {
 function getSubscriptionId(data: Record<string, unknown>): string | undefined {
   const details = data.details as Record<string, any> | undefined
 
-  return (data.id as string | undefined)
-    ?? (data.subscription_id as string | undefined)
-    ?? details?.subscription?.id
+  const id = data.subscription_id ?? details?.subscription?.id ?? data.id
+  return typeof id === 'string' && id.startsWith('sub_') ? id : undefined
 }
 
 function getScheduledCancelDate(data: Record<string, unknown>): Date | null {
@@ -104,6 +105,13 @@ export async function POST(request: NextRequest) {
     const billingPeriod = data.billing_period as { ends_at?: string } | null
     const priceId = getPriceId(data)
     const subscriptionId = getSubscriptionId(data)
+    if (isLifetimePrice(priceId)) {
+      if (!webhookSecret || subscriptionId || (data.status !== 'paid' && data.status !== 'completed')) {
+        return NextResponse.json({ error: 'Unverified lifetime payment' }, { status: 400 })
+      }
+      await activateLifetime(userId, data)
+      return NextResponse.json({ ok: true })
+    }
     const proExpiresAt = billingPeriod?.ends_at
       ? new Date(billingPeriod.ends_at)
       : priceId === YEARLY_PRICE_ID
@@ -127,10 +135,11 @@ export async function POST(request: NextRequest) {
       updateData.paddleSubscriptionId = subscriptionId
     }
 
-    await prisma.user.update({
-      where: { id: userId },
+    await prisma.user.updateMany({
+      where: subscriptionUser(userId),
       data: updateData,
     })
+    if (webhookSecret) await recordHolidayPurchase(data, userId, priceId)
   } else if (eventType === 'subscription.activated' || eventType === 'subscription.renewed') {
     if (!userId) {
       console.warn(`Paddle webhook ${eventType}: missing userId in custom_data`)
@@ -156,8 +165,8 @@ export async function POST(request: NextRequest) {
       updateData.paddleSubscriptionId = subscriptionId
     }
 
-    await prisma.user.update({
-      where: { id: userId },
+    await prisma.user.updateMany({
+      where: subscriptionUser(userId),
       data: updateData,
     })
   } else if (eventType === 'subscription.canceled') {
@@ -170,13 +179,13 @@ export async function POST(request: NextRequest) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { proExpiresAt: true } })
     const paddleCancelAt = getScheduledCancelDate(data)
     if (user && user.proExpiresAt && user.proExpiresAt < new Date()) {
-      await prisma.user.update({
-        where: { id: userId },
+      await prisma.user.updateMany({
+        where: subscriptionUser(userId),
         data: { isPro: false, paddleSubscriptionId: null, paddleCancelAt },
       })
     } else {
-      await prisma.user.update({
-        where: { id: userId },
+      await prisma.user.updateMany({
+        where: subscriptionUser(userId),
         data: { paddleSubscriptionId: null, paddleCancelAt },
       })
     }
@@ -186,7 +195,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
-    await prisma.user.update({ where: { id: userId }, data: { isPro: false } })
+    await prisma.user.updateMany({ where: subscriptionUser(userId), data: { isPro: false } })
   }
 
   return NextResponse.json({ ok: true })

@@ -1,0 +1,165 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { ArrowLeft, ArrowRight, CalendarDays, Crown, Lock, RotateCw } from 'lucide-react'
+import type { CheckoutEventsData } from '@paddle/paddle-js'
+import AuthModal from '@/components/AuthModal'
+import { useI18n } from '@/components/I18nProvider'
+import { homeHref } from '@/lib/homeNavigation'
+import { hasActiveProAccess } from '@/lib/proAccess'
+import { holidayPrices, type ProPlan } from '@/lib/proPricing'
+import { useAuthStore } from '@/store/useAuthStore'
+import { usePaddleCheckout } from './usePaddleCheckout'
+import styles from './purchase.module.css'
+
+interface PurchaseProps {
+  plan: ProPlan
+  holiday: boolean
+  backHref: string
+}
+
+export default function Purchase({ plan, holiday, backHref }: PurchaseProps) {
+  const { user, isLoading, token } = useAuthStore()
+  const { t: { paywall, purchase: copy }, language } = useI18n()
+  const [authOpen, setAuthOpen] = useState(false)
+
+  return (
+    <main className={`garden-page ${styles.page}`} lang={language} data-no-translate>
+      <div className={styles.wrap}>
+        <header className={`community-panel ${styles.header}`}>
+          <Link href={backHref} replace><ArrowLeft size={17} aria-hidden />{copy.back}</Link>
+          <span><Lock size={14} aria-hidden />{paywall.secure}</span>
+        </header>
+
+        {isLoading ? <Status busy title={paywall.loading} /> :
+          !token || !user || user.isAnonymous ? (
+            <Status title={copy.signIn}>
+              <button type="button" className="community-button community-button-primary" onClick={() => setAuthOpen(true)}>
+                {copy.account}<ArrowRight size={16} aria-hidden />
+              </button>
+              <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+            </Status>
+          ) : hasActiveProAccess(user) ? <Active /> : (
+            <Checkout key={`${user.id}-${plan}-${holiday}-${language}`} plan={plan} holiday={holiday}
+              token={token} userId={user.id} email={user.email} />
+          )}
+      </div>
+    </main>
+  )
+}
+
+function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: string; userId: string; email: string }) {
+  const { t: { purchase: copy, paywall }, language } = useI18n()
+  const { state, retry } = usePaddleCheckout({ ...props, language })
+
+  if (state.status === 'active') return <Active />
+  if (state.status === 'activating') return <Status busy title={copy.activating} />
+  if (state.status === 'expired') return (
+    <Status title={copy.expired}>
+      <Link className="community-button" href="/pricing" replace>{paywall.choosePlan}</Link>
+    </Status>
+  )
+  if (state.status === 'pending' || state.status === 'error' || state.status === 'unavailable') return (
+    <Status title={state.status === 'pending' ? copy.pending : state.status === 'unavailable' ? paywall.checkoutUnavailable : paywall.checkoutError}>
+      <button className="community-button" type="button" onClick={retry}>
+        <RotateCw size={16} aria-hidden />{state.status === 'pending' ? copy.check : copy.retry}
+      </button>
+    </Status>
+  )
+
+  return (
+    <div className={styles.columns}>
+      <aside className={styles.summary} aria-label={copy.summary}>
+        <div className={`community-panel ${styles.receipt}`}>
+          <div className={styles.plan}>
+            <Crown className={styles.emblem} strokeWidth={1.6} aria-hidden />
+            <div>
+              <h1>Pomo Cowork <span>Pro</span></h1>
+              <p>{props.plan === 'lifetime' ? paywall.holiday.lifetime : props.plan === 'yearly' ? copy.yearly : paywall.monthlyBilling}</p>
+            </div>
+          </div>
+          {state.status === 'ready'
+            ? <Totals data={state.data} sale={state.sale} plan={props.plan} />
+            : <p className={styles.waiting} role="status">{copy.calculating}</p>}
+        </div>
+        <footer className={`community-panel ${styles.links}`}>
+          <Link href="/terms" target="_blank">{paywall.terms}</Link>
+          <Link href="/privacy" target="_blank">{paywall.privacyPolicy}</Link>
+          <Link href="/refund" target="_blank">{copy.refund}</Link>
+        </footer>
+      </aside>
+
+      <section className={`community-panel ${styles.payment}`} aria-labelledby="payment-title" aria-busy={state.status === 'loading'}>
+        <h2 id="payment-title">{copy.payment}</h2>
+        {state.status === 'loading' && <div className={styles.loading} role="status">
+          <span className="community-spinner" aria-hidden />{copy.loading}
+        </div>}
+        <div className="pomo-checkout" aria-hidden={state.status === 'loading'} />
+      </section>
+    </div>
+  )
+}
+
+function Totals({ data, sale, plan }: { data: CheckoutEventsData; sale: boolean; plan: ProPlan }) {
+  const { language, t: { purchase: copy, paywall } } = useI18n()
+  const { totals, currency_code: currency } = data
+  const item = data.items[0]
+  const trial = item.trial_period
+  const recurring = data.recurring_totals ?? item.recurring_totals
+  const money = new Intl.NumberFormat(language, { style: 'currency', currency })
+  const duration = trial && new Intl.NumberFormat(language, {
+    style: 'unit', unit: trial.interval, unitDisplay: 'long',
+  }).format(trial.frequency)
+  const yearly = item.billing_cycle ? item.billing_cycle.interval === 'year' : plan === 'yearly'
+  const cadence = yearly ? paywall.holiday.perYear : paywall.holiday.perMonth
+
+  return (
+    <div className={styles.breakdown} aria-live="polite" aria-atomic="true">
+      {duration && <p className={styles.trial}>
+        <CalendarDays size={16} aria-hidden />
+        {(totals.total === 0 ? copy.freeTrial : copy.trial).replace('{duration}', duration)}
+      </p>}
+      {sale && <p className={styles.sale}>
+        {paywall.holiday[plan]} · {holidayPrices[plan].price} · {paywall.save.replace('{percent}', String(holidayPrices[plan].percent))}
+      </p>}
+      <dl>
+        <div><dt>{copy.subtotal}</dt><dd>{money.format(totals.subtotal)}</dd></div>
+        {totals.discount > 0 && <div className={styles.saving}><dt>{copy.discount}</dt><dd>−{money.format(totals.discount)}</dd></div>}
+        <div><dt>{copy.tax}</dt><dd>{money.format(totals.tax)}</dd></div>
+        <div className={styles.total}>
+          <dt>{copy.today}</dt>
+          <dd><small>{currency}</small> {money.format(totals.total)}</dd>
+        </div>
+      </dl>
+      <p className={styles.renewal}>
+        {plan === 'lifetime' ? paywall.oneTime : <>
+          {recurring && <strong>{paywall.holiday.renews.replace('{price}', money.format(recurring.total) + cadence)} </strong>}
+          {paywall.cancel}
+        </>}
+      </p>
+    </div>
+  )
+}
+
+function Status({ title, busy, children }: { title: string; busy?: boolean; children?: ReactNode }) {
+  return (
+    <section className={`community-panel ${styles.status}`}>
+      <Crown className={styles.emblem} strokeWidth={1.6} aria-hidden />
+      <h1 role="status">{title}</h1>
+      {busy && <span className="community-spinner" aria-hidden />}
+      {children}
+    </section>
+  )
+}
+
+function Active() {
+  const { t: { purchase: copy }, language } = useI18n()
+  return (
+    <Status title={copy.active}>
+      <Link className="community-button community-button-primary" href={homeHref(language)} replace>
+        {copy.timer}<ArrowRight size={16} aria-hidden />
+      </Link>
+    </Status>
+  )
+}

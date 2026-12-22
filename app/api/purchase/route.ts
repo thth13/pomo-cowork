@@ -31,6 +31,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json().catch(() => ({}))
+    if (body?.planId === 'pro-lifetime') {
+      return NextResponse.json({ error: 'Lifetime requires Paddle checkout' }, { status: 400 })
+    }
     const planId = body?.planId === 'pro-monthly' || body?.planId === 'pro-yearly' ? body.planId : 'pro-yearly'
 
     const now = new Date()
@@ -41,7 +44,7 @@ export async function POST(request: NextRequest) {
         : addMonths(now, 12)
 
     const user = await prisma.user.update({
-      where: { id: payload.userId },
+      where: { id: payload.userId, OR: [{ isPro: false }, { proExpiresAt: { not: null } }] },
       data: { isPro: true, proExpiresAt },
       select: { id: true, isPro: true, proExpiresAt: true },
     })

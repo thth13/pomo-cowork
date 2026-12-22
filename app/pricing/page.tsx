@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
-import { proPricing } from '@/lib/proPricing'
+import { proPricing, type ProPlanId } from '@/lib/proPricing'
 import PricingPlanCta from '../../components/PricingPlanCta'
 
 interface PricingPlan {
-  id: 'free' | 'pro-yearly' | 'pro-monthly'
+  id: 'free' | ProPlanId
   name: string
   price: string
   cadence: string
@@ -72,12 +72,24 @@ const plans: PricingPlan[] = [
       'Cancel anytime',
     ],
   },
+  {
+    id: 'pro-lifetime',
+    name: 'Pro Lifetime',
+    price: proPricing.lifetime,
+    cadence: 'once',
+    description: 'Pay once for lifetime access to Pro.',
+    cta: {
+      label: 'Continue to checkout',
+      href: '/purchase?plan=pro-lifetime',
+    },
+    features: ['All Pro features included', 'No renewals'],
+  },
 ]
 
 export const metadata: Metadata = {
   title: 'Pricing • Pomo Cowork',
   description:
-    'Compare Free, Pro yearly, and Pro monthly plans. Unlock private rooms, advanced analytics, and priority support.',
+    'Compare Free, Pro Yearly, Pro Monthly and Pro Lifetime. Unlock private rooms, advanced analytics, and priority support.',
 }
 
 export default function PricingPage() {
@@ -95,7 +107,7 @@ export default function PricingPage() {
         </p>
       </section>
 
-      <section className="grid gap-6 md:grid-cols-3">
+      <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {plans.map((plan) => (
           <div
             key={plan.id}
@@ -114,18 +126,19 @@ export default function PricingPage() {
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{plan.name}</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{plan.description}</p>
             </div>
-            <div className="mb-4 flex items-end gap-2">
-              <span className="text-3xl font-bold text-slate-900 dark:text-white">{plan.price}</span>
-              <span className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {plan.cadence}
-              </span>
-            </div>
             <PricingPlanCta
               planId={plan.id}
               ctaHref={plan.cta.href}
               ctaLabel={plan.cta.label}
               highlighted={plan.highlighted}
-            />
+            >
+              <div className="mb-4 flex items-end gap-2">
+                <span className="text-3xl font-bold text-slate-900 dark:text-white">{plan.price}</span>
+                <span className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {plan.cadence}
+                </span>
+              </div>
+            </PricingPlanCta>
             <ul className="mt-2 space-y-3 text-sm text-slate-600 dark:text-slate-300">
               {plan.features.map((feature) => (
                 <li key={feature} className="flex items-start gap-2">

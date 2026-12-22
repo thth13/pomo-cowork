@@ -8,7 +8,7 @@ const bulbs = [
   { left: 64, depth: 96 }, { left: 77, depth: 84 }, { left: 90, depth: 60 },
 ]
 
-function GarlandStrand() {
+export function GarlandStrand() {
   return (
     <span className="christmas-garland-strand">
       {bulbs.map(({ left, depth }) => (

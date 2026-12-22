@@ -10,6 +10,7 @@ import HomeLink from '@/components/HomeLink'
 import Highcharts from 'highcharts'
 import CommunityDialog from '@/components/CommunityDialog'
 import ProfileAchievements from '@/components/achievements/ProfileAchievements'
+import ProfileFriends from '@/components/friends/ProfileFriends'
 import { useI18n } from '@/components/I18nProvider'
 import { communityCopy } from '@/lib/i18n/community'
 import { ranksCopy } from '@/lib/i18n/ranks'
@@ -97,7 +98,7 @@ interface WallMessage {
   }
 }
 
-export default function UserProfilePage({ userId, navigation = 'workspace' }: { userId: string; navigation?: 'workspace' | 'blogs' }) {
+export default function UserProfilePage({ userId, isAnonymous, navigation = 'workspace' }: { userId: string; isAnonymous: boolean; navigation?: 'workspace' | 'blogs' }) {
   const inBlogs = navigation === 'blogs'
   const router = useRouter()
   const { language, t } = useI18n()
@@ -532,6 +533,7 @@ export default function UserProfilePage({ userId, navigation = 'workspace' }: { 
             {isOwnProfile && <div className="community-actions mt-4"><Link href="/settings" className="community-button"><Pencil size={14} aria-hidden="true" />{copy.edit}</Link><button type="button" className="community-button" onClick={handleLogout}><LogOut size={14} aria-hidden="true" />{copy.logout}</button></div>}
           </div>
           <ActiveSessionTimer activeSession={profile.activeSession} isUserOnline={isUserOnline} isUserWorking={isUserWorking} />
+          {!isAnonymous && <ProfileFriends key={currentUser?.id} userId={userId} inBlogs={inBlogs} />}
         </header>
 
         {userStats ? <section className="community-metrics profile-metrics" aria-label={copy.workTime}>

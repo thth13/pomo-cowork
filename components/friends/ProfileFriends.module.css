@@ -1,0 +1,66 @@
+.bar {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  min-height: 63px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pixel-line);
+  font-size: 13px;
+}
+
+.preview, .empty, .status, .connected, .feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.preview { font-size: 14px; font-weight: 650; }
+.preview > svg:first-child, .connected svg { color: var(--pixel-growth); }
+.count, .empty, .status, .request, .person small, .person > svg:last-child { color: var(--pixel-muted); }
+.count { font-weight: 500; font-variant-numeric: tabular-nums; }
+.connected { font-weight: 600; }
+.preview:hover, .person:hover strong { color: var(--pixel-tomato-ink); }
+.preview:focus-visible, .person:focus-visible { outline: 2px solid var(--pixel-tomato); outline-offset: 2px; }
+
+.faces { display: flex; margin-left: 5px; }
+.faces > span {
+  border-radius: 50%;
+  background: var(--pixel-screen);
+  box-shadow: 0 0 0 2px var(--pixel-paper);
+}
+.faces > span + span { margin-left: -7px; }
+.faces > span > *, .person > :first-child { border: 1px solid var(--pixel-line); }
+.feedback { width: 100%; flex-wrap: wrap; color: var(--pixel-tomato-ink); }
+
+.dialog[open] { display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px)); }
+.dialog :global(.community-dialog-heading) { align-items: center; padding: 12px 16px 12px 24px; }
+.dialog :global(.community-dialog-heading) h2 { font-size: 17px; }
+.dialog :global(.community-dialog-body) { overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; }
+.dialog li + li { border-top: 1px solid var(--pixel-line); }
+.person {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--theme-control-radius, 2px);
+}
+.person:hover { background: var(--pixel-screen); }
+.person > :first-child, .person > svg:last-child { flex: none; }
+.person > span { flex: 1; min-width: 0; }
+.person strong, .person small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.person strong { font-weight: 600; font-size: 14px; }
+.person small { font-size: 12px; }
+
+@media (max-width: 520px) {
+  .bar { padding-top: 12px; gap: 8px; }
+  .bar > :global(.community-actions) { width: 100%; }
+  .bar > :global(.community-actions) > :global(.community-button) { flex: 1; }
+  .status { flex: auto; }
+  .request { width: 100%; }
+  .faces > span:nth-child(n+4) { display: none; }
+}

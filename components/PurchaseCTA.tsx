@@ -1,83 +1,29 @@
 'use client'
 
+import type { ProPlanId } from '@/lib/proPricing'
 import { currentHomeHref } from '@/lib/homeNavigation'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { initializePaddle, Paddle, CheckoutEventNames, Environments } from '@paddle/paddle-js'
 import AuthModal from '@/components/AuthModal'
-import { useI18n } from '@/components/I18nProvider'
 import { useAuthStore } from '@/store/useAuthStore'
 
 interface PurchaseCTAProps {
   priceLabel: string
   planName?: string
-  planId?: 'pro-yearly' | 'pro-monthly'
+  planId?: ProPlanId
 }
 
 export default function PurchaseCTA({ priceLabel, planName, planId }: PurchaseCTAProps) {
   const { isAuthenticated, isLoading, token, checkAuth, user } = useAuthStore()
-  const { language } = useI18n()
   const router = useRouter()
-  const [paddle, setPaddle] = useState<Paddle | undefined>()
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
-  const [checkoutDone, setCheckoutDone] = useState(false)
-  const [activationError, setActivationError] = useState<string | null>(null)
   const [vladikStep, setVladikStep] = useState<'question' | 'checking' | 'congrats'>('question')
   const vladikTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const isVladik = user?.id === 'cmg93grnk00009cz1m82i3091'
-
-  const activateTransaction = async (transactionId: string, authToken: string) => {
-    const response = await fetch('/api/paddle/activate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({ transactionId }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({ error: 'Activation failed' }))
-      throw new Error(data.error ?? 'Activation failed')
-    }
-
-    await checkAuth()
-  }
-
-  useEffect(() => {
-    const clientToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN
-    if (!clientToken) return
-    initializePaddle({
-      environment: (process.env.NEXT_PUBLIC_PADDLE_ENV as Environments) ?? 'sandbox',
-      token: clientToken,
-      eventCallback(event) {
-        if (event.name === CheckoutEventNames.CHECKOUT_COMPLETED) {
-          setCheckoutDone(true)
-          setActivationError(null)
-          const transactionId = (event.data as { transaction_id?: string } | undefined)?.transaction_id
-          const authToken = useAuthStore.getState().token ?? (typeof window !== 'undefined' ? localStorage.getItem('token') : null)
-          if (transactionId && authToken) {
-            activateTransaction(transactionId, authToken)
-              .then(() => router.push(currentHomeHref()))
-              .catch(error => {
-                console.error('Paddle activation error:', error)
-                setCheckoutDone(false)
-                setActivationError('Payment succeeded, but Pro activation is still processing. Refresh the page in a few seconds.')
-              })
-          } else {
-            setCheckoutDone(false)
-            setActivationError('Payment succeeded, but transaction verification data is missing.')
-          }
-        }
-      },
-    }).then(instance => {
-      if (instance) setPaddle(instance)
-    })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearVladikTimer = () => {
     if (vladikTimerRef.current) {
@@ -111,65 +57,28 @@ export default function PurchaseCTA({ priceLabel, planName, planId }: PurchaseCT
     }
   }
 
-  const handlePurchase = async () => {
-    if (!paddle || isProcessing) return
-    setIsProcessing(true)
-    setActivationError(null)
-    try {
-      const authToken = token ?? (typeof window !== 'undefined' ? localStorage.getItem('token') : null)
-      const res = await fetch('/api/paddle/checkout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
-        body: JSON.stringify({ planId: planId ?? 'pro-yearly' }),
-      })
-      const data = await res.json()
-      if (!res.ok || !data.transactionId) throw new Error(data.error ?? 'Checkout failed')
-      paddle.Checkout.open({
-        settings: { locale: language },
-        transactionId: data.transactionId,
-        customer: user?.email ? { email: user.email } : undefined,
-      })
-    } catch (err) {
-      console.error('Paddle checkout error:', err)
-    } finally {
-      setIsProcessing(false)
-    }
-  }
-
   return (
     <>
-      {checkoutDone ? (
-        <div className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-          Payment received — activating Pro…
-        </div>
-      ) : isAuthenticated ? (
+      {isAuthenticated ? (
         <div className="space-y-2">
           <button
             type="button"
-            disabled={isProcessing || !paddle}
+            disabled={isProcessing}
             onClick={() => {
               if (isVladik) {
                 clearVladikTimer()
                 setVladikStep('question')
                 setIsPurchaseModalOpen(true)
               } else {
-                handlePurchase()
+                router.push(`/purchase?plan=${planId ?? 'pro-yearly'}`)
               }
             }}
             className={`inline-flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-red-500 to-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-red-500/20 transition-all hover:from-red-600 hover:to-amber-600 ${
-              isProcessing || !paddle ? 'cursor-not-allowed opacity-70' : ''
+              isProcessing ? 'cursor-not-allowed opacity-70' : ''
             }`}
           >
             {isProcessing ? 'Loading…' : `Purchase for ${priceLabel}`}
           </button>
-          {activationError ? (
-            <p className="text-xs text-center text-red-600 dark:text-red-400">
-              {activationError}
-            </p>
-          ) : null}
         </div>
       ) : (
         <button
