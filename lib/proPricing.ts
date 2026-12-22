@@ -1,7 +1,7 @@
 // Display prices in USD. Paddle confirms the final total at checkout.
 const monthlyCents = 499
 const yearlyCents = 4999
-const lifetimeCents = 9999
+const lifetimeCents = 12999
 const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
 export const proPricing = {
@@ -33,7 +33,7 @@ function holidayPrice(regularCents: number, saleCents: number) {
 }
 
 export const holidayPrices = {
-  lifetime: holidayPrice(lifetimeCents, 5000),
+  lifetime: holidayPrice(lifetimeCents, Math.round(lifetimeCents / 2)),
   yearly: holidayPrice(yearlyCents, 2500),
   monthly: holidayPrice(monthlyCents, 299),
 }
