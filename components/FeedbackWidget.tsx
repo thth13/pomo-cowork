@@ -1,12 +1,13 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { Check, MessageCircle, Send, X } from 'lucide-react'
+import { MessageCircle, Send, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { feedbackCopy } from '@/lib/i18n/feedback'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
+import { useSupportChat } from '@/hooks/useSupportChat'
 
 const SEEN_KEY = 'feedback_widget_seen'
 const PROMPT_ANIM_MS = 300
@@ -18,11 +19,11 @@ export default function FeedbackWidget() {
 
   if (pathname === '/purchase' || scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
 
-  return <FeedbackWidgetContent />
+  return <FeedbackWidgetContent key={user.id} />
 }
 
 function FeedbackWidgetContent() {
-  const { user, isAuthenticated, token } = useAuthStore()
+  const { user, token } = useAuthStore()
   const { language } = useI18n()
   const copy = feedbackCopy[language]
   const [open, setOpen] = useState(false)
@@ -30,11 +31,13 @@ function FeedbackWidgetContent() {
   const [promptMounted, setPromptMounted] = useState(false)
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const widgetRef = useRef<HTMLDivElement | null>(null)
+  const logRef = useRef<HTMLDivElement>(null)
+  const { entries, unread, status, send, retry } = useSupportChat(token, open)
+  const lastEntryId = entries.at(-1)?.id
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -62,7 +65,7 @@ function FeedbackWidgetContent() {
     return undefined
   }, [showPrompt, promptMounted])
 
-  const canSubmit = useMemo(() => message.trim().length > 0, [message])
+  const canSubmit = message.trim().length > 0
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -73,34 +76,27 @@ function FeedbackWidgetContent() {
     setError(null)
 
     try {
-      const authToken = token ?? (typeof window !== 'undefined' ? localStorage.getItem('token') : null)
-
-      const response = await fetch('/api/support', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
-        body: JSON.stringify({
-          subject: 'Website feedback',
-          ...(isAuthenticated && user?.email ? { email: user.email } : {}),
-          ...(isAuthenticated && user?.username ? { name: user.username } : {}),
-          message: message.trim(),
-        }),
-      })
-
-      if (!response.ok) {
-        setError(copy.error)
-        return
-      }
-
-      setSuccess(true)
+      await send(message.trim(), { name: user?.username, email: user?.email })
       setMessage('')
-    } catch (err) {
+    } catch {
       setError(copy.error)
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleInputKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.form?.requestSubmit()
+  }
+
+  const formatTime = (value: string) => {
+    const date = new Date(value)
+    const today = date.toDateString() === new Date().toDateString()
+    return new Intl.DateTimeFormat(language, today
+      ? { hour: '2-digit', minute: '2-digit' }
+      : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
   }
 
   const handleOpen = () => {
@@ -124,6 +120,10 @@ function FeedbackWidgetContent() {
   }, [open])
 
   useEffect(() => {
+    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
+  }, [open, lastEntryId])
+
+  useEffect(() => {
     if (!open) return
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null
@@ -142,6 +142,7 @@ function FeedbackWidgetContent() {
 
   return (
     <div ref={widgetRef} className="feedback-widget fixed bottom-6 right-6 z-50 flex items-end justify-end"
+      lang={language} data-no-translate
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
           event.stopPropagation()
@@ -166,34 +167,47 @@ function FeedbackWidgetContent() {
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
+            <div ref={logRef} className="feedback-log" role="log" aria-label={copy.conversation} tabIndex={0}>
+              <p id="feedback-description" className="feedback-bubble feedback-bubble-team">{copy.description}</p>
+              {status === 'loading' && <p className="feedback-note" role="status">{copy.loading}</p>}
+              {status === 'error' && <div className="feedback-note" role="alert">
+                {copy.loadError} <button type="button" className="feedback-retry" onClick={retry}>{copy.retry}</button>
+              </div>}
+              {entries.map((entry) => (
+                <div key={entry.id} className={`feedback-bubble feedback-bubble-${entry.from}`}>
+                  <span className="sr-only">{entry.from === 'user' ? copy.you : copy.team}: </span>
+                  <p dir="auto">{entry.message}</p>
+                  <time dateTime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
+                </div>
+              ))}
+            </div>
             <form onSubmit={handleSubmit} noValidate className="feedback-form" aria-busy={loading}>
-              <p id="feedback-description" className="feedback-description">{copy.description}</p>
-              <label htmlFor="feedback-message" className="feedback-label">{copy.label}</label>
-              <textarea id="feedback-message" ref={inputRef} value={message}
-                onChange={(event) => {
-                  setMessage(event.target.value)
-                  if (error) setError(null)
-                  if (success) setSuccess(false)
-                }}
-                className="feedback-input resize-none" placeholder={copy.placeholder}
-                maxLength={4000} required disabled={loading}
-                aria-describedby={error ? 'feedback-error' : 'feedback-description'} />
               {error && <p id="feedback-error" role="alert" className="feedback-status feedback-error">{error}</p>}
-              {success && <p role="status" className="feedback-status feedback-success">
-                <Check size={16} aria-hidden="true" />{copy.success}
-              </p>}
-              <button type="submit" disabled={!canSubmit || loading} className="feedback-send">
-                <Send size={15} aria-hidden="true" />
-                <span role="status">{loading ? copy.sending : copy.send}</span>
-              </button>
+              <div className="feedback-composer">
+                <label htmlFor="feedback-message" className="sr-only">{copy.label}</label>
+                <textarea id="feedback-message" ref={inputRef} value={message} rows={2}
+                  onChange={(event) => {
+                    setMessage(event.target.value)
+                    if (error) setError(null)
+                  }}
+                  onKeyDown={handleInputKeyDown}
+                  className="feedback-input" placeholder={copy.placeholder}
+                  maxLength={4000} required readOnly={loading}
+                  aria-describedby={error ? 'feedback-error' : 'feedback-description'} />
+                <button type="submit" disabled={!canSubmit || loading} className="feedback-send"
+                  aria-label={loading ? copy.sending : copy.send} title={copy.send}>
+                  <Send size={16} aria-hidden="true" />
+                </button>
+              </div>
             </form>
           </section>
         )}
         <button ref={triggerRef} type="button" onClick={open ? handleClose : handleOpen}
-          className="feedback-trigger" aria-label={open ? copy.close : copy.open}
+          className="feedback-trigger" aria-label={open ? copy.close : unread ? `${copy.open} · ${copy.unread(unread)}` : copy.open}
           aria-expanded={open} aria-controls={open ? 'feedback-panel' : undefined}
           aria-haspopup="dialog" title={open ? copy.close : copy.open}>
           {open ? <X size={21} aria-hidden="true" /> : <MessageCircle size={21} aria-hidden="true" />}
+          {!open && unread > 0 && <span className="menu-unread-badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
         </button>
       </div>
     </div>

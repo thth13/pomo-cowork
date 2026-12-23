@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store/useAuthStore'
 import NotificationToast from '@/components/NotificationToast'
 import CommunityDialog from '@/components/CommunityDialog'
+import AdminSupportReplies from '@/components/admin/AdminSupportReplies'
 import type {
   ReferralLink,
   ReferralPurchaseEntry,
@@ -1042,6 +1043,12 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                     </Link>
                   </div>
                 ) : null}
+                <AdminSupportReplies
+                  entry={entry}
+                  onReplied={(reply) => setSupportMessages((current) => current.map((item) =>
+                    item.id === entry.id ? { ...item, status: 'ANSWERED', replies: [...item.replies, reply] } : item
+                  ))}
+                />
               </div>
             ))
           )}

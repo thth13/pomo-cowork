@@ -582,10 +582,24 @@ model SupportMessage {
   message   String
   status    String   @default("NEW")
   createdAt DateTime @default(now())
+  replies   SupportReply[]
 
   @@index([createdAt])
   @@index([userId])
   @@map("support_messages")
+}
+
+// Answers from the team, shown to the author in the feedback chat.
+model SupportReply {
+  id               String         @id @default(cuid())
+  supportMessageId String
+  supportMessage   SupportMessage @relation(fields: [supportMessageId], references: [id], onDelete: Cascade)
+  message          String
+  createdAt        DateTime       @default(now())
+  readAt           DateTime?
+
+  @@index([supportMessageId, createdAt])
+  @@map("support_replies")
 }
 
 model UserWallMessage {

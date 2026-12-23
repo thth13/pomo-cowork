@@ -11,6 +11,7 @@
   box-shadow: 4px 4px 0 var(--pixel-shadow), 0 12px 28px rgb(0 0 0 / 10%);
 }
 .feedback-trigger {
+  position: relative;
   display: grid;
   place-items: center;
   width: 48px;
@@ -54,24 +55,32 @@
 .feedback-close { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--theme-control-radius, 2px); cursor: pointer; }
 .feedback-close:hover { background: var(--pixel-paper); }
 .feedback-close:active { background: var(--pixel-screen); }
-.feedback-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.feedback-description {
-  padding: 12px 14px;
+.feedback-log { display: flex; flex-direction: column; gap: 10px; min-height: 120px; height: 340px; flex-shrink: 1; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+.feedback-log:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: -2px; }
+.feedback-bubble {
+  max-width: 85%;
+  padding: 9px 12px;
   border: 1px solid var(--pixel-line);
-  border-left: 3px solid var(--pixel-tomato-ink);
   border-radius: var(--theme-control-radius, 2px);
-  background: var(--pixel-screen);
   color: var(--pixel-ink);
   font-size: 14px;
-  font-weight: 500;
-  line-height: 1.65;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
-.feedback-label { font-size: 12px; font-weight: 600; }
+.feedback-bubble p { white-space: pre-wrap; }
+.feedback-bubble time { display: block; margin-top: 3px; color: var(--pixel-muted); font-size: 11px; }
+.feedback-bubble-team { align-self: flex-start; background: var(--pixel-screen); border-left: 3px solid var(--pixel-tomato-ink); }
+.feedback-bubble-user { align-self: flex-end; background: color-mix(in srgb, var(--pixel-tomato) 12%, var(--pixel-paper)); }
+.feedback-bubble-user time { text-align: right; }
+.feedback-note { color: var(--pixel-muted); font-size: 12px; line-height: 1.6; text-align: center; }
+.feedback-retry { min-height: 24px; color: var(--pixel-ink); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.feedback-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--pixel-line); flex-shrink: 0; }
+.feedback-composer { display: flex; align-items: flex-end; gap: 8px; }
 .feedback-input {
-  width: 100%;
-  min-height: 140px;
-  flex-shrink: 0;
-  padding: 12px;
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  padding: 9px 12px;
   resize: none;
   border: 1px solid var(--pixel-line);
   border-radius: var(--theme-control-radius, 2px);
@@ -82,26 +91,21 @@
 }
 .feedback-input:focus { outline: none; border-color: var(--pixel-accent); }
 .feedback-input::placeholder { color: var(--pixel-muted); opacity: 1; }
-.feedback-input:disabled { opacity: .7; cursor: wait; }
+.feedback-input:read-only { opacity: .7; cursor: wait; }
 .feedback-status { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid currentColor; border-radius: var(--theme-control-radius, 2px); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-.feedback-status svg { flex-shrink: 0; margin-top: 1px; }
 .feedback-error { color: var(--feedback-error-ink, #b42318); background: color-mix(in srgb, currentColor 7%, transparent); }
 .dark .feedback-widget { --feedback-error-ink: #fca5a5; }
-.feedback-success { color: var(--pixel-growth); background: color-mix(in srgb, currentColor 7%, transparent); }
 .feedback-send {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
-  padding: 10px 16px;
   border: 1px solid var(--pixel-tomato-ink);
   border-radius: var(--theme-control-radius, 2px);
   background: var(--pixel-tomato);
   color: #fff3ed;
-  font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
 }
 .feedback-send:hover:not(:disabled) { background: var(--pixel-tomato-hover); }
@@ -123,6 +127,7 @@
 }
 .feedback-prompt-visible { opacity: 1; transform: translateY(0); }
 @media (max-width: 719px) {
+  .feedback-input { font-size: 16px; }
   .feedback-widget { right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
   .feedback-panel, .feedback-prompt { width: min(360px, calc(100vw - 32px - env(safe-area-inset-right) - env(safe-area-inset-left))); }
 }

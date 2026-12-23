@@ -287,6 +287,20 @@ export interface ReferralPurchaseEntry {
   user: ReferralSignupUser
 }
 
+export interface SupportReplyEntry {
+  id: string
+  message: string
+  createdAt: string
+  readAt: string | null
+}
+
+export interface SupportChatEntry {
+  id: string
+  from: 'user' | 'team'
+  message: string
+  createdAt: string
+}
+
 export interface SupportMessageEntry {
   id: string
   name?: string | null
@@ -295,11 +309,13 @@ export interface SupportMessageEntry {
   message: string
   status: string
   createdAt: string
+  replies: SupportReplyEntry[]
   user?: {
     id: string
     username: string
     email: string
     avatarUrl?: string | null
+    isAnonymous: boolean
   } | null
 }
 
