@@ -31,6 +31,9 @@ function ReplyQuote({ message }: { message: ChatReply }) {
   )
 }
 
+// Set to true to show started sessions in the general chat again.
+const SHOW_STARTED_SESSIONS = false
+
 type DisplayMessage = ChatMessage & { unsaved?: boolean }
 type HistoryCursor = Pick<ChatMessage, 'id' | 'timestamp'>
 
@@ -59,7 +62,7 @@ interface ChatProps {
   mode?: 'all' | 'messages' | 'activities'
 }
 
-export default function Chat({ matchHeightSelector, isVisible = true, roomId, title, className = '', mode = 'all' }: ChatProps) {
+export default function Chat({ matchHeightSelector, isVisible = true, roomId, title, className = '', mode = SHOW_STARTED_SESSIONS ? 'all' : 'messages' }: ChatProps) {
   const router = useRouter()
   const { t, language } = useI18n()
   const copy = language === 'es'
