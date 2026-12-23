@@ -32,7 +32,7 @@ export default function Purchase({ plan, holiday, backHref }: PurchaseProps) {
           <span><Lock size={14} aria-hidden />{paywall.secure}</span>
         </header>
 
-        {isLoading ? <Status busy title={paywall.loading} /> :
+        {isLoading ? <CheckoutLayout plan={plan} /> :
           !token || !user || user.isAnonymous ? (
             <Status title={copy.signIn}>
               <button type="button" className="community-button community-button-primary" onClick={() => setAuthOpen(true)}>
@@ -68,20 +68,24 @@ function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: stri
     </Status>
   )
 
+  return <CheckoutLayout plan={props.plan} ready={state.status === 'ready' ? state : undefined} />
+}
+
+function CheckoutLayout({ plan, ready }: { plan: ProPlan; ready?: { data: CheckoutEventsData; sale: boolean } }) {
+  const { t: { purchase: copy, paywall } } = useI18n()
+
   return (
     <div className={styles.columns}>
-      <aside className={styles.summary} aria-label={copy.summary}>
+      <aside className={styles.summary} aria-label={copy.summary} aria-busy={!ready}>
         <div className={`community-panel ${styles.receipt}`}>
           <div className={styles.plan}>
             <Crown className={styles.emblem} strokeWidth={1.6} aria-hidden />
             <div>
               <h1>Pomo Cowork <span>Pro</span></h1>
-              <p>{props.plan === 'lifetime' ? paywall.holiday.lifetime : props.plan === 'yearly' ? copy.yearly : paywall.monthlyBilling}</p>
+              <p>{plan === 'lifetime' ? paywall.holiday.lifetime : plan === 'yearly' ? copy.yearly : paywall.monthlyBilling}</p>
             </div>
           </div>
-          {state.status === 'ready'
-            ? <Totals data={state.data} sale={state.sale} plan={props.plan} />
-            : <p className={styles.waiting} role="status">{copy.calculating}</p>}
+          {ready ? <Totals {...ready} plan={plan} /> : <TotalsSkeleton plan={plan} />}
         </div>
         <footer className={`community-panel ${styles.links}`}>
           <Link href="/terms" target="_blank">{paywall.terms}</Link>
@@ -90,13 +94,60 @@ function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: stri
         </footer>
       </aside>
 
-      <section className={`community-panel ${styles.payment}`} aria-labelledby="payment-title" aria-busy={state.status === 'loading'}>
+      <section className={`community-panel ${styles.payment}`} aria-labelledby="payment-title" aria-busy={!ready}>
         <h2 id="payment-title">{copy.payment}</h2>
-        {state.status === 'loading' && <div className={styles.loading} role="status">
-          <span className="community-spinner" aria-hidden />{copy.loading}
-        </div>}
-        <div className="pomo-checkout" aria-hidden={state.status === 'loading'} />
+        {!ready && <PaymentSkeleton />}
+        <div className="pomo-checkout" aria-hidden={!ready} />
       </section>
+    </div>
+  )
+}
+
+function Skeleton({ width = '100%', height = 13 }: { width?: string; height?: number }) {
+  return <span className={`personal-skeleton-line ${styles.skeleton}`} style={{ width, height }} aria-hidden />
+}
+
+function TotalsSkeleton({ plan }: { plan: ProPlan }) {
+  return (
+    <div className={styles.breakdown} aria-hidden>
+      <dl>
+        <div><dt><Skeleton width="6em" /></dt><dd><Skeleton width="4em" /></dd></div>
+        <div><dt><Skeleton width="3em" /></dt><dd><Skeleton width="3em" /></dd></div>
+        <div className={styles.total}>
+          <dt><Skeleton width="6em" height={16} /></dt>
+          <dd><Skeleton width="4em" height={24} /></dd>
+        </div>
+      </dl>
+      <div className={`${styles.renewal} ${styles.notes}`}>
+        {plan !== 'lifetime' && <Skeleton width="85%" />}
+        <Skeleton width="56%" />
+      </div>
+    </div>
+  )
+}
+
+function PaymentSkeleton() {
+  return (
+    <div className={styles.paymentSkeleton} aria-hidden>
+      <Skeleton width="24%" />
+      <Skeleton width="62%" height={17} />
+      <div className={styles.fields}>
+        <Skeleton width="32%" />
+        <Skeleton height={44} />
+      </div>
+      <div className={styles.fields}>
+        <Skeleton width="42%" />
+        <Skeleton height={44} />
+        <div className={styles.split}>
+          <Skeleton height={44} />
+          <Skeleton height={44} />
+        </div>
+      </div>
+      <Skeleton height={48} />
+      <div className={styles.notes}>
+        <Skeleton height={10} />
+        <Skeleton width="72%" height={10} />
+      </div>
     </div>
   )
 }
@@ -162,8 +213,12 @@ function Status({ title, busy, children }: { title: string; busy?: boolean; chil
   return (
     <section className={`community-panel ${styles.status}`}>
       <Crown className={styles.emblem} strokeWidth={1.6} aria-hidden />
-      <h1 role="status">{title}</h1>
-      {busy && <span className="community-spinner" aria-hidden />}
+      {busy ? (
+        <div className={styles.activation} role="status" aria-label={title}>
+          <Skeleton height={26} />
+          <Skeleton width="70%" height={44} />
+        </div>
+      ) : <h1 role="status">{title}</h1>}
       {children}
     </section>
   )
