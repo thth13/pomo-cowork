@@ -389,4 +389,5 @@ body:has(.admin-shell) { background: #f5f7fa; }
 
 .admin-conversion-records { margin-top: 24px; }
 .admin-support-reply { padding: 10px 14px; margin-left: 24px; border: 1px solid var(--admin-accent-line); border-radius: 8px; background: var(--admin-accent-soft); color: var(--admin-ink); }
+.admin-support-reply-user { margin-left: 0; border-color: var(--admin-line); background: var(--admin-surface); }
 .admin-support-input { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--admin-line); background: var(--admin-surface); color: var(--admin-ink); resize: vertical; }

@@ -41,14 +41,23 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    await recordUserCountry(request, user.id)
+    // Carried with the session so the feedback badge needs no request of its own.
+    const [supportUnread] = await Promise.all([
+      user.isAnonymous ? 0 : prisma.supportReply.count({
+        where: { fromTeam: true, readAt: null, supportMessage: { userId: user.id } },
+      }).catch((error) => {
+        console.error('Support unread count failed:', error)
+        return 0
+      }),
+      recordUserCountry(request, user.id),
+    ])
 
     const syncedUser = await syncExpiredProStatus(user)
 
     // Remove password from response
     const { password: _, countryCode: _countryCode, ...userWithoutPassword } = syncedUser
 
-    return NextResponse.json(userWithoutPassword)
+    return NextResponse.json({ ...userWithoutPassword, supportUnread })
 
   } catch (error) {
     console.error('Auth check error:', error)

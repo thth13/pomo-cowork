@@ -69,9 +69,21 @@
 }
 .feedback-bubble p { white-space: pre-wrap; }
 .feedback-bubble time { display: block; margin-top: 3px; color: var(--pixel-muted); font-size: 11px; }
-.feedback-bubble-team { align-self: flex-start; background: var(--pixel-screen); border-left: 3px solid var(--pixel-tomato-ink); }
+.feedback-team { display: flex; align-items: flex-start; gap: 8px; max-width: 92%; }
+.feedback-avatar { width: 32px; height: 32px; flex-shrink: 0; object-fit: contain; }
+.feedback-team-body { min-width: 0; }
+.feedback-author { margin-bottom: 3px; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.feedback-team .feedback-bubble { width: fit-content; max-width: 100%; }
+.feedback-bubble-team { background: var(--pixel-screen); border-left: 3px solid var(--pixel-tomato-ink); }
 .feedback-bubble-user { align-self: flex-end; background: color-mix(in srgb, var(--pixel-tomato) 12%, var(--pixel-paper)); }
 .feedback-bubble-user time { text-align: right; }
+.feedback-skeleton { animation: feedback-skeleton 1.4s ease-in-out infinite; }
+.feedback-skeleton span { display: block; max-width: 100%; height: 12px; margin: 5px 0; border-radius: var(--theme-control-radius, 2px); background: color-mix(in srgb, var(--pixel-ink) 16%, transparent); }
+.feedback-skeleton .feedback-skeleton-time { width: 48px; height: 9px; margin-top: 8px; }
+.feedback-bubble-user .feedback-skeleton-time { margin-left: auto; }
+.feedback-skeleton .feedback-skeleton-author { width: 38px; height: 10px; margin: 3px 0 7px; }
+.feedback-skeleton .feedback-skeleton-avatar { flex-shrink: 0; width: 32px; height: 32px; margin: 0; border-radius: 50%; }
+@keyframes feedback-skeleton { 50% { opacity: .5; } }
 .feedback-note { color: var(--pixel-muted); font-size: 12px; line-height: 1.6; text-align: center; }
 .feedback-retry { min-height: 24px; color: var(--pixel-ink); font-weight: 600; text-decoration: underline; cursor: pointer; }
 .feedback-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--pixel-line); flex-shrink: 0; }

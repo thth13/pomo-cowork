@@ -1,6 +1,7 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { FormEvent, KeyboardEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { MessageCircle, Send, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
@@ -36,7 +37,7 @@ function FeedbackWidgetContent() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const widgetRef = useRef<HTMLDivElement | null>(null)
   const logRef = useRef<HTMLDivElement>(null)
-  const { entries, unread, status, send, retry } = useSupportChat(token, open)
+  const { entries, unread, status, send, retry } = useSupportChat(user, token, open)
   const lastEntryId = entries.at(-1)?.id
 
   useEffect(() => {
@@ -168,18 +169,22 @@ function FeedbackWidgetContent() {
               </button>
             </header>
             <div ref={logRef} className="feedback-log" role="log" aria-label={copy.conversation} tabIndex={0}>
-              <p id="feedback-description" className="feedback-bubble feedback-bubble-team">{copy.description}</p>
-              {status === 'loading' && <p className="feedback-note" role="status">{copy.loading}</p>}
+              <TeamMessage><p id="feedback-description">{copy.description}</p></TeamMessage>
+              {status === 'loading' && <ChatSkeleton label={copy.loading} />}
               {status === 'error' && <div className="feedback-note" role="alert">
                 {copy.loadError} <button type="button" className="feedback-retry" onClick={retry}>{copy.retry}</button>
               </div>}
-              {entries.map((entry) => (
-                <div key={entry.id} className={`feedback-bubble feedback-bubble-${entry.from}`}>
-                  <span className="sr-only">{entry.from === 'user' ? copy.you : copy.team}: </span>
+              {entries.map((entry) => {
+                const content = <>
                   <p dir="auto">{entry.message}</p>
                   <time dateTime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
-                </div>
-              ))}
+                </>
+                return entry.from === 'team'
+                  ? <TeamMessage key={entry.id}>{content}</TeamMessage>
+                  : <div key={entry.id} className="feedback-bubble feedback-bubble-user">
+                    <span className="sr-only">{copy.you}: </span>{content}
+                  </div>
+              })}
             </div>
             <form onSubmit={handleSubmit} noValidate className="feedback-form" aria-busy={loading}>
               {error && <p id="feedback-error" role="alert" className="feedback-status feedback-error">{error}</p>}
@@ -212,4 +217,36 @@ function FeedbackWidgetContent() {
       </div>
     </div>
   )
+}
+
+/** Mirrors the bubbles that replace it: a message, a reply and another message. */
+function ChatSkeleton({ label }: { label: string }) {
+  return <>
+    <span className="sr-only" role="status">{label}</span>
+    <div className="feedback-bubble feedback-bubble-user feedback-skeleton" aria-hidden="true">
+      <span style={{ width: 170 }} /><span style={{ width: 110 }} /><span className="feedback-skeleton-time" />
+    </div>
+    <div className="feedback-team feedback-skeleton" aria-hidden="true">
+      <span className="feedback-skeleton-avatar" />
+      <div className="feedback-team-body">
+        <span className="feedback-skeleton-author" />
+        <div className="feedback-bubble feedback-bubble-team">
+          <span style={{ width: 180 }} /><span style={{ width: 130 }} /><span className="feedback-skeleton-time" />
+        </div>
+      </div>
+    </div>
+    <div className="feedback-bubble feedback-bubble-user feedback-skeleton" aria-hidden="true">
+      <span style={{ width: 120 }} /><span className="feedback-skeleton-time" />
+    </div>
+  </>
+}
+
+function TeamMessage({ children }: { children: ReactNode }) {
+  return <div className="feedback-team">
+    <Image src="/icons/favicon-192.png" alt="" width={32} height={32} className="feedback-avatar" />
+    <div className="feedback-team-body">
+      <p className="feedback-author">Pomo</p>
+      <div className="feedback-bubble feedback-bubble-team">{children}</div>
+    </div>
+  </div>
 }

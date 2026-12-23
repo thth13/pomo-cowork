@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { authorizeAdmin } from '@/lib/adminRequest'
+import { byLastActivity, supportReplySelect } from '@/lib/supportThreads'
 
 export const dynamic = 'force-dynamic'
-
-const replySelect = { id: true, message: true, createdAt: true, readAt: true }
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,11 +24,11 @@ export async function GET(request: NextRequest) {
         user: {
           select: { id: true, username: true, email: true, avatarUrl: true, isAnonymous: true },
         },
-        replies: { orderBy: { createdAt: 'asc' }, select: replySelect },
+        replies: { orderBy: { createdAt: 'asc' }, select: supportReplySelect },
       },
     })
 
-    return NextResponse.json(messages)
+    return NextResponse.json(messages.sort(byLastActivity))
   } catch (error) {
     console.error('Support messages error:', error)
     return NextResponse.json({ error: 'Failed to load support messages' }, { status: 500 })
@@ -64,7 +63,7 @@ export async function POST(request: NextRequest) {
     }
 
     const [reply] = await prisma.$transaction([
-      prisma.supportReply.create({ data: { supportMessageId: messageId, message }, select: replySelect }),
+      prisma.supportReply.create({ data: { supportMessageId: messageId, message, fromTeam: true }, select: supportReplySelect }),
       prisma.supportMessage.update({ where: { id: messageId }, data: { status: 'ANSWERED' } }),
     ])
     return NextResponse.json(reply, { status: 201 })

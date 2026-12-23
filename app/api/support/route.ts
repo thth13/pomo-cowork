@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { supportReplySelect } from '@/lib/supportThreads'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,17 +38,17 @@ export async function GET(request: NextRequest) {
         id: true,
         message: true,
         createdAt: true,
-        replies: { select: { id: true, message: true, createdAt: true, readAt: true } },
+        replies: { select: supportReplySelect },
       },
     })
 
     const entries = messages
       .flatMap(({ replies, ...message }) => [
         { ...message, from: 'user' as const },
-        ...replies.map(({ readAt, ...reply }) => ({ ...reply, from: 'team' as const })),
+        ...replies.map(({ readAt, fromTeam, ...reply }) => ({ ...reply, from: fromTeam ? 'team' as const : 'user' as const })),
       ])
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-    const unread = messages.reduce((sum, { replies }) => sum + replies.filter((reply) => !reply.readAt).length, 0)
+    const unread = messages.reduce((sum, { replies }) => sum + replies.filter((reply) => reply.fromTeam && !reply.readAt).length, 0)
 
     return NextResponse.json({ entries, unread }, { headers: noStore })
   } catch (error) {
@@ -69,7 +70,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await prisma.supportReply.updateMany({
-      where: { readAt: null, createdAt: { lte: readThrough }, supportMessage: { userId } },
+      where: { fromTeam: true, readAt: null, createdAt: { lte: readThrough }, supportMessage: { userId } },
       data: { readAt: new Date() },
     })
     return new NextResponse(null, { status: 204, headers: noStore })

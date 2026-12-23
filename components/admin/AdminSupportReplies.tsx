@@ -40,9 +40,9 @@ export default function AdminSupportReplies({ entry, onReplied }: {
   }
 
   return <div className="mt-4 space-y-3">
-    {entry.replies.map(reply => <div key={reply.id} className="admin-support-reply">
+    {entry.replies.map(reply => <div key={reply.id} className={`admin-support-reply${reply.fromTeam ? '' : ' admin-support-reply-user'}`}>
       <p className="whitespace-pre-wrap break-words" dir="auto">{reply.message}</p>
-      <p className="admin-data-note">Your team · {date(reply.createdAt)} · {reply.readAt ? 'Read' : 'Not read yet'}</p>
+      <p className="admin-data-note">{reply.fromTeam ? 'Your team' : entry.user?.username ?? 'User'} · {date(reply.createdAt)}{reply.fromTeam && (reply.readAt ? ' · Read' : ' · Not read yet')}</p>
     </div>)}
     {canReply ? <form onSubmit={submit} className="space-y-2" aria-busy={sending}>
       <label htmlFor={fieldId} className="sr-only">Reply to {entry.user?.username}</label>

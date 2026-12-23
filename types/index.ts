@@ -17,6 +17,7 @@ export interface User {
   longestStreak?: number
   lastStreakDate?: string | null
   settings?: UserSettings
+  supportUnread?: number
 }
 
 export interface UserSettings {
@@ -290,6 +291,7 @@ export interface ReferralPurchaseEntry {
 export interface SupportReplyEntry {
   id: string
   message: string
+  fromTeam: boolean
   createdAt: string
   readAt: string | null
 }

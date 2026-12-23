@@ -589,14 +589,15 @@ model SupportMessage {
   @@map("support_messages")
 }
 
-// Answers from the team, shown to the author in the feedback chat.
+// Replies to a support message, shown to its author in the feedback chat.
 model SupportReply {
   id               String         @id @default(cuid())
   supportMessageId String
   supportMessage   SupportMessage @relation(fields: [supportMessageId], references: [id], onDelete: Cascade)
   message          String
+  fromTeam         Boolean        @default(true)
   createdAt        DateTime       @default(now())
-  readAt           DateTime?
+  readAt           DateTime? // When the author saw a team reply.
 
   @@index([supportMessageId, createdAt])
   @@map("support_replies")

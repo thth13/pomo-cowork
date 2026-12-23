@@ -1,14 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SupportChatEntry } from '@/types'
+import type { SupportChatEntry, User } from '@/types'
 
-const OPEN_POLL_MS = 10_000
-const CLOSED_POLL_MS = 60_000
+const POLL_MS = 10_000
 
-export function useSupportChat(token: string | null, open: boolean) {
+// The count from sign-in goes stale once replies are read; this outlives widget remounts.
+const knownUnread = new Map<string, number>()
+
+/** Makes no requests while the chat is closed. */
+export function useSupportChat(user: User | null, token: string | null, open: boolean) {
+  const userId = user?.id ?? ''
   const [entries, setEntries] = useState<SupportChatEntry[]>([])
-  const [unread, setUnread] = useState(0)
+  const [unread, setUnread] = useState(() => knownUnread.get(userId) ?? user?.supportUnread ?? 0)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   // Only the latest request may update the chat, so a slow poll cannot hide a message that was just sent.
   const request = useRef(0)
@@ -34,10 +38,13 @@ export function useSupportChat(token: string | null, open: boolean) {
     }
   }, [authorization])
 
+  useEffect(() => { knownUnread.set(userId, unread) }, [userId, unread])
+
   useEffect(() => {
+    if (!open) return
     const refresh = () => { if (document.visibilityState === 'visible') void load() }
     refresh()
-    const timer = window.setInterval(refresh, open ? OPEN_POLL_MS : CLOSED_POLL_MS)
+    const timer = window.setInterval(refresh, POLL_MS)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
@@ -48,7 +55,8 @@ export function useSupportChat(token: string | null, open: boolean) {
   useEffect(() => () => { request.current++ }, [])
 
   useEffect(() => {
-    if (!open || !unread) return
+    // Until the replies have loaded, the count from sign-in has nothing on screen to match.
+    if (!open || !unread || status !== 'ready') return
     const newest = entries.filter((entry) => entry.from === 'team').at(-1)
     if (!newest) return
     setUnread(0)
@@ -58,7 +66,7 @@ export function useSupportChat(token: string | null, open: boolean) {
       headers: { 'Content-Type': 'application/json', ...authorization() },
       body: JSON.stringify({ readThrough: newest.createdAt }),
     }).catch(() => undefined)
-  }, [open, unread, entries, authorization])
+  }, [open, unread, status, entries, authorization])
 
   const send = useCallback(async (message: string, sender: { name?: string; email?: string }) => {
     const response = await fetch('/api/support', {
