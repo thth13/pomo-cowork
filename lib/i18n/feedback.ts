@@ -22,3 +22,30 @@ export const feedbackCopy = {
     unread: (count: number) => `${count} ${count === 1 ? 'respuesta sin leer' : 'respuestas sin leer'}`,
   },
 } as const
+
+export const supportCopy = {
+  en: {
+    title: 'Support',
+    intro: 'Ask a question, report a problem or share an idea about Pomo on the web or on iPhone.',
+    chat: 'Chat with Pomo',
+    write: 'Write to us',
+    guest: 'We reply by email, usually within 1–2 business days.',
+    logIn: 'Log in', logInHint: 'to see replies right on this page.',
+    email: 'Your email', emailError: 'Enter an email address we can reply to.',
+    message: 'Your message', messageError: 'Write a message first.',
+    sent: (email: string) => `Thank you! We received your message and will reply to ${email}.`,
+    another: 'Write another message',
+  },
+  es: {
+    title: 'Ayuda',
+    intro: 'Haz una pregunta, informa de un problema o comparte una idea sobre Pomo en la web o en el iPhone.',
+    chat: 'Chat con Pomo',
+    write: 'Escríbenos',
+    guest: 'Respondemos por correo, normalmente en 1 o 2 días laborables.',
+    logIn: 'Inicia sesión', logInHint: 'para ver las respuestas en esta misma página.',
+    email: 'Tu correo electrónico', emailError: 'Escribe un correo al que podamos responder.',
+    message: 'Tu mensaje', messageError: 'Escribe primero un mensaje.',
+    sent: (email: string) => `¡Gracias! Hemos recibido tu mensaje y responderemos a ${email}.`,
+    another: 'Escribir otro mensaje',
+  },
+} as const

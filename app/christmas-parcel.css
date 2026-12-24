@@ -109,6 +109,20 @@
     box-shadow: none;
   }
 
+  /* The shared session replaces the parcel timer, so it needs its own surface over the photo. */
+  html[data-window-design="christmas-parcel"] #workspace-timer #friends-session {
+    --pixel-growth: #bce2af;
+    --pixel-accent: var(--parcel-gold);
+    --ink: var(--parcel-cream);
+    --paper: #1a392e;
+    padding: 18px 12px;
+    border: 1px solid var(--parcel-gold);
+    border-radius: var(--window-radius);
+    background: var(--parcel-face);
+    box-shadow: inset 0 1px 0 #ffffff26, 0 5px 0 -2px #224133, 0 10px 20px -10px #160910aa;
+    text-shadow: none;
+  }
+
   @container christmas-parcel (min-width: 0px) {
     .persistent-timer-slot { display: flow-root; padding-inline: 6px; }
 

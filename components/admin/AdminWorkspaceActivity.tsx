@@ -128,7 +128,7 @@ function AnnouncementClicks({ page, onPage }: { page: number; onPage: (page: num
 }
 
 const menuPageIcons = {
-  Timer, Projects: BookOpen, Blogs: Sprout, Rooms: Users, Leaderboard: Trophy,
+  Timer, Projects: BookOpen, Blogs: Sprout, 'Project catalog': Sprout, Rooms: Users, Leaderboard: Trophy,
   Statistics: BarChart3, Habits: CalendarCheck, Profile: User, Settings,
 }
 

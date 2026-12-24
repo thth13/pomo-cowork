@@ -11,14 +11,16 @@ export async function projectsApi(request: NextRequest, id?: string) {
       stats: await focusStats(user.id, id)
     })
     const page = pageNumber(request.nextUrl.searchParams.get('page'))
-    if (request.nextUrl.searchParams.get('picker') === '1') {
+    const picker = request.nextUrl.searchParams.get('picker')
+    if (picker === '1' || picker === 'all') {
+      const size = picker === 'all' ? 100 : 20
       const options = await prisma.project.findMany({
         where: { userId: user.id },
         select: { id: true, name: true, visibility: true },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 21, skip: (page - 1) * 20,
+        take: size + 1, skip: (page - 1) * size,
       })
-      return NextResponse.json({ items: options.slice(0, 20), hasMore: options.length > 20 })
+      return NextResponse.json({ items: options.slice(0, size), hasMore: options.length > size })
     }
     const projects = await prisma.project.findMany({
       where: {

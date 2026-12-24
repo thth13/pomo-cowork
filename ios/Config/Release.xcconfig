@@ -1,0 +1,4 @@
+#include "Shared.xcconfig"
+// The www host is required: the apex redirects, and redirects drop the Authorization header.
+API_BASE_URL = https:/$()/www.pomo-co.work
+SOCKET_URL = https:/$()/pomo-cowork-socket-production.up.railway.app

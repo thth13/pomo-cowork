@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
 } as const
 
 export async function resolveGoogleUser(
-  profile: { email: string; name?: string; picture?: string },
+  profile: { email: string; name?: string; picture?: string; isPrivateEmail?: boolean },
   anonymousId: string | null,
 ) {
   const email = profile.email.toLowerCase()
@@ -24,7 +24,8 @@ export async function resolveGoogleUser(
   })
   let convertedAnonymousId: string | null = null
   if (!user) {
-    const username = await generateUniqueUsername(profile.name || profile.email.split('@')[0])
+    // Apple's relay addresses are random, so they make no name.
+    const username = await generateUniqueUsername(profile.name || (profile.isPrivateEmail ? '' : profile.email.split('@')[0]))
     const data = {
       email,
       username,

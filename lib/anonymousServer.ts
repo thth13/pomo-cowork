@@ -107,7 +107,7 @@ export const resolveExistingOrAnonymousUserId = async (
   options: { createAnonymous?: boolean } = {}
 ): Promise<string | null> => {
   if (token) {
-    const payload = verifyToken(token)
+    const payload = verifyToken(token, { allowGuest: true })
     if (payload) {
       const authenticatedUser = await prisma.user.findUnique({
         where: { id: payload.userId },

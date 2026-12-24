@@ -11,9 +11,9 @@ export const dynamic = 'force-dynamic'
 const noCache = { 'Cache-Control': 'no-store' }
 async function account(request: NextRequest) {
   const token = getTokenFromHeader(request.headers.get('authorization'))
-  const payload = token ? verifyToken(token) : null
+  const payload = token ? verifyToken(token, { allowGuest: true }) : null
   if (!payload) return null
-  return prisma.user.findFirst({ where: { id: payload.userId, isAnonymous: false }, include: { settings: true } })
+  return prisma.user.findUnique({ where: { id: payload.userId }, include: { settings: true } })
 }
 
 export async function GET(request: NextRequest) {

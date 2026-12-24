@@ -10,7 +10,8 @@ export function shouldRecordPageVisit(pathname: string) {
 export const menuPages = [
   { path: '/', name: 'Timer' },
   { path: '/projects', name: 'Projects' },
-  { path: '/projects/public', name: 'Blogs' },
+  { path: '/feed', name: 'Blogs' },
+  { path: '/projects/public', name: 'Project catalog' },
   { path: '/rooms', name: 'Rooms' },
   { path: '/leaderboard', name: 'Leaderboard' },
   { path: '/statistics', name: 'Statistics' },

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
 function owner(request: NextRequest) {
   const token = getTokenFromHeader(request.headers.get('authorization'))
-  return token ? verifyToken(token)?.userId : undefined
+  return token ? verifyToken(token, { allowGuest: true })?.userId : undefined
 }
 
 export async function GET(request: NextRequest) {

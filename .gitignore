@@ -50,3 +50,6 @@ prisma/dev.db-journal
 
 # OS
 Thumbs.db
+
+# Promo videos
+/promo/

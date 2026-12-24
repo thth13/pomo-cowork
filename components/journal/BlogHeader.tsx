@@ -9,7 +9,7 @@ import { Plus, Timer } from 'lucide-react'
 import AuthModal from '@/components/AuthModal'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useJournalText } from '@/lib/journal/client'
-import { userProfileHref } from '@/lib/userProfile'
+import { profileHref } from '@/lib/journal/types'
 
 export default function BlogHeader() {
   const pathname = usePathname()
@@ -19,13 +19,13 @@ export default function BlogHeader() {
   const [authOpen, setAuthOpen] = useState(false)
   const signedIn = user && !user.isAnonymous
   const links = [
-    { href: '/projects/public', label: t('Projects', 'Proyectos'), active: pathname === '/projects/public' || /^\/@[^/]+\/projects\//.test(pathname) },
     { href: '/feed', label: t('Feed', 'Novedades'), active: pathname === '/feed' },
+    { href: '/projects/public', label: t('Projects', 'Proyectos'), active: pathname === '/projects/public' || /^\/@[^/]+\/projects\//.test(pathname) },
   ]
 
   return <header className="blog-header" data-i18n-ignore>
     <div className="blog-header-inner">
-      <Link href="/projects/public" className="blog-header-brand" aria-label={t('Pomo Cowork blogs', 'Blogs de Pomo Cowork')}>
+      <Link href="/feed" className="blog-header-brand" aria-label={t('Pomo Cowork blogs', 'Blogs de Pomo Cowork')}>
         <strong>Pomo<span className="blog-header-word">blogs</span></strong>
       </Link>
       <nav className="blog-header-nav" aria-label={t('Blog navigation', 'Navegación de blogs')}>
@@ -34,7 +34,7 @@ export default function BlogHeader() {
       <div className="blog-header-actions">
         <HomeLink className="blog-header-timer" aria-label={t('Open timer', 'Abrir temporizador')} title={t('Open timer', 'Abrir temporizador')}><Timer size={17} aria-hidden="true" /><span>{t('Timer', 'Temporizador')}</span></HomeLink>
         <Link href="/projects/public/new" className="blog-header-publish" aria-label={t('Share project', 'Compartir proyecto')} title={t('Share project', 'Compartir proyecto')}><Plus size={16} aria-hidden="true" /><span>{t('Share project', 'Compartir proyecto')}</span></Link>
-        {signedIn ? <Link href={`${userProfileHref(user)}?view=blogs`} className="blog-header-account" title={user.username} aria-label={t('Open my profile', 'Abrir mi perfil')}>
+        {signedIn ? <Link href={profileHref(user.username)} className="blog-header-account" title={user.username} aria-label={t('Open my microblog', 'Abrir mi microblog')}>
           {user.avatarUrl ? <Image unoptimized src={user.avatarUrl} alt="" width={34} height={34} /> : <span aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>}
         </Link> : <button type="button" className="blog-header-signin" disabled={loading} onClick={() => setAuthOpen(true)}>{t('Sign in', 'Iniciar sesión')}</button>}
       </div>

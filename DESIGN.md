@@ -2053,6 +2053,10 @@ and forced colors retain the same geometry. The anchored panel stays non-modal,
 keeps its draft on dismissal, focuses the message on opening and supports Escape
 with focus return. English/Spanish copy lives in `lib/i18n/feedback.ts`.
 
+`/support` shows the same conversation as a full panel, at every width; the corner
+widget is not mounted there. Both surfaces render `SupportConversation`. Signed-out and
+guest visitors get an email form in the same panel instead, with a log-in link.
+
 ## Public project pages
 
 Public project pages extend the existing journal identity: a wide 4:1 cover,

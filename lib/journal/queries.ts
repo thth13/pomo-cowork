@@ -13,6 +13,7 @@ export const postInclude = ({
       id: true,
       name: true,
       slug: true,
+      imageUrl: true,
       visibility: true
     }
   },
@@ -66,7 +67,7 @@ export const profileByUsername = cache(async (username: string) => {
 export async function profileData(username: string, tab: string, page: number) {
   const user = await profileByUsername(username)
   if (!user) return null
-  const [focus, projects, projectCount, pinned, posts, activity] = await Promise.all([profileFocusStatistics(user.id), prisma.project.findMany({
+  const [focus, projects, projectCount, pinned, activity] = await Promise.all([profileFocusStatistics(user.id), prisma.project.findMany({
     where: {
       userId: user.id,
       visibility: 'PUBLIC'
@@ -100,20 +101,7 @@ export async function profileData(username: string, tab: string, page: number) {
         take: 1
       }
     }
-  }), tab === 'updates' ? prisma.journalPost.findMany({
-    where: {
-      authorId: user.id,
-      ...publicPost
-    },
-    include: postInclude,
-    orderBy: [{
-      publishedAt: 'desc'
-    }, {
-      id: 'desc'
-    }],
-    skip: (page - 1) * 12,
-    take: 13
-  }) : [], tab === 'activity' ? prisma.activityEvent.findMany({
+  }), tab === 'activity' ? prisma.activityEvent.findMany({
     where: {
       userId: user.id,
       AND: [{
@@ -173,10 +161,9 @@ export async function profileData(username: string, tab: string, page: number) {
       ...pinned,
       stats: projectStats.get(pinned.id) ?? { seconds: 0, sessions: 0 }
     } : null,
-    posts: posts.slice(0, 12),
     activity: activity.slice(0, 20),
     streak: focus.streak,
-    hasMore: tab === 'updates' ? posts.length > 12 : tab === 'activity' ? activity.length > 20 : projects.length > 12
+    hasMore: tab === 'activity' ? activity.length > 20 : projects.length > 12
   }
 }
 export const publicProjectData = cache(async (username: string, slug: string, page = 1) => {

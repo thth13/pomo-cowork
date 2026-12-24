@@ -39,6 +39,9 @@ async function friendAction(tx: Tx, userId: string, body: Extract<Action, { frie
     await tx.notification.create({ data: { userId: friendId, type: 'FOCUS_FRIEND', title: username, message } })
   }
   if (action === 'request' && !link) {
+    if (await tx.userBlock.findFirst({ where: { OR: [
+      { blockerId: userId, blockedId: friendId }, { blockerId: friendId, blockedId: userId },
+    ] } })) throw new Conflict()
     await tx.focusFriend.create({ data: { senderId: userId, recipientId: friendId } })
     return notify('Sent you a friend request.')
   }

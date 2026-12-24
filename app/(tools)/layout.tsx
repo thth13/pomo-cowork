@@ -18,7 +18,7 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
       {children}
       <footer className="seo-footer">
         <HomeLink className="seo-brand">Pomo Cowork</HomeLink>
-        <nav aria-label="Footer navigation"><Link href="/weekly-study-planner">Plan your study</Link><Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
+        <nav aria-label="Footer navigation"><Link href="/weekly-study-planner">Plan your study</Link><Link href="/pricing">Pricing</Link><Link href="/support">Support</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
       </footer>
     </div>
   )

@@ -11,7 +11,7 @@ export function guestAccessKey(secret: string) {
 
 export async function premiumRequestUserId(request: NextRequest) {
   const auth = request.headers.get('authorization')
-  if (auth) return verifyToken(getTokenFromHeader(auth) ?? '')?.userId
+  if (auth) return verifyToken(getTokenFromHeader(auth) ?? '', { allowGuest: true })?.userId
   const id = request.headers.get('x-anonymous-id')
   const secret = request.headers.get('x-guest-access')
   if (!isValidAnonymousId(id) || !secret) return null

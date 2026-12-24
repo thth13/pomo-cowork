@@ -94,6 +94,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
   const deletedMessageIds = useRef(new Set<string>())
   const [{ text: input, replyTo }, setDraft] = useState<{ text: string; replyTo: ChatReply | null }>({ text: '', replyTo: null })
   const [replyError, setReplyError] = useState(false)
+  const [languageError, setLanguageError] = useState(false)
   const sendingRef = useRef(false)
   const [sending, setSending] = useState(false)
   const [restriction, setRestriction] = useState<{
@@ -467,6 +468,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
           })
         }
         if (response.status === 401 || response.status === 403) setIsAuthModalOpen(true)
+        setLanguageError(response.status === 422)
         restoreDraft(response.status === 409)
       }
     } catch (error) {
@@ -480,6 +482,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
 
   const onInputChange = (v: string) => {
     setDraft(current => ({ ...current, text: v }))
+    setLanguageError(false)
     if (!canWrite) return
     emitChatTyping(true, {
       userId: user?.id || null,
@@ -739,6 +742,7 @@ export default function Chat({ matchHeightSelector, isVisible = true, roomId, ti
             ? (language === 'es' ? `Ya enviaste este mensaje. Cámbialo o vuelve a enviarlo a las ${retryTime}.` : `You already sent this message. Edit it or send it again at ${retryTime}.`)
             : (language === 'es' ? `Has enviado varios mensajes seguidos. Puedes enviar otro a las ${retryTime}.` : `You’re sending messages quickly. You can send another at ${retryTime}.`)}
         </p>}
+        {languageError && <p role="alert" className="mb-2 text-xs">{language === 'es' ? 'El mensaje contiene lenguaje no permitido aquí.' : 'This message contains language that isn’t allowed here.'}</p>}
         {replyError && <p role="alert" className="mb-2 text-xs">{language === 'es' ? 'El mensaje original ya no está disponible.' : 'The original message is no longer available.'}</p>}
         {replyTo && (
           <div className="mb-2 flex items-center gap-2">

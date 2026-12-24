@@ -1,7 +1,10 @@
 import { recordUserCountry } from '@/lib/userCountry'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { comparePasswords, verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { exchangeAppleCode } from '@/lib/appleSignIn'
+import { exchangeGoogleCode } from '@/lib/googleCode'
+import { deleteAccount } from '@/lib/deleteAccount'
 import { syncExpiredProStatus } from '@/lib/pro'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +21,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const payload = verifyToken(token)
+    const payload = verifyToken(token, { allowGuest: true })
     if (!payload) {
       return NextResponse.json(
         { error: 'Invalid token' },
@@ -34,10 +37,11 @@ export async function GET(request: NextRequest) {
       }
     })
 
+    // A deleted account signs out its remaining devices.
     if (!user) {
       return NextResponse.json(
         { error: 'User not found' },
-        { status: 404 }
+        { status: 401 }
       )
     }
 
@@ -65,5 +69,45 @@ export async function GET(request: NextRequest) {
       { error: 'Server error' },
       { status: 500 }
     )
+  }
+}
+
+// Permanently deletes the signed-in account. The password, or a fresh Apple or Google sign-in, confirms that its owner is asking.
+export async function DELETE(request: NextRequest) {
+  try {
+    const token = getTokenFromHeader(request.headers.get('authorization'))
+    const payload = token ? verifyToken(token) : null
+    const user = payload && await prisma.user.findUnique({ where: { id: payload.userId }, select: { id: true, email: true, password: true } })
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    const body = (await request.json().catch(() => null)) as { password?: unknown; appleCode?: unknown; googleCode?: unknown; codeVerifier?: unknown } | null
+    // Accounts created with Apple or Google have no password their owner knows.
+    if (body?.appleCode !== undefined) {
+      const profile = await exchangeAppleCode(body.appleCode)
+      const identity = profile && await prisma.appleIdentity.findUnique({ where: { id: profile.id }, select: { userId: true } })
+      if (identity?.userId !== user.id) {
+        return NextResponse.json({ error: 'This Apple Account does not match your profile.' }, { status: 403 })
+      }
+      await deleteAccount(user.id)
+      return NextResponse.json({ success: true })
+    }
+    if (body?.googleCode !== undefined) {
+      const profile = await exchangeGoogleCode(request, body.googleCode, body.codeVerifier)
+      if (profile?.email.toLowerCase() !== user.email.toLowerCase()) {
+        return NextResponse.json({ error: 'This Google account does not match your profile.' }, { status: 403 })
+      }
+      await deleteAccount(user.id)
+      return NextResponse.json({ success: true })
+    }
+    if (typeof body?.password !== 'string' || !await comparePasswords(body.password, user.password)) {
+      // Not 401: the session itself is still valid.
+      return NextResponse.json({ error: 'Wrong password', fieldErrors: { password: 'Wrong password' } }, { status: 403 })
+    }
+
+    await deleteAccount(user.id)
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Account deletion failed:', error)
+    return NextResponse.json({ error: 'Could not delete the account. Please try again or contact support.' }, { status: 500 })
   }
 }

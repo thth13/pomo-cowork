@@ -38,6 +38,7 @@ export async function findPeople(userId: string, term: string) {
   return prisma.user.findMany({
     where: {
       isAnonymous: false, id: { not: userId },
+      blocks: { none: { blockedId: userId } }, blockedBy: { none: { blockerId: userId } },
       ...(term ? { OR: [{ username: contains }, { displayName: contains }] } : {
         sentFriendRequests: { none: { recipientId: userId } },
         receivedFriendRequests: { none: { senderId: userId } },

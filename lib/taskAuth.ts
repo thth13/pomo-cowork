@@ -13,7 +13,7 @@ export const resolveTaskUserId = async (
   const token = getTokenFromHeader(request.headers.get('authorization'))
 
   if (token) {
-    const payload = verifyToken(token)
+    const payload = verifyToken(token, { allowGuest: true })
     if (payload) {
       const authenticatedUser = await prisma.user.findUnique({
         where: { id: payload.userId },

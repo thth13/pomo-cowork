@@ -5,6 +5,16 @@ import { body, text, flag, choice, date, requireUser, ownProject, ownedImages, J
 import { postTypes, milestoneTypes, slugify } from './validation'
 import { focusStats, weekStart } from './stats'
 import { postInclude } from './queries'
+import { hydratePosts } from './feedApi'
+import { FocusPeriod, focusPeriods, joinQuote, periodEnd, splitQuote } from './postContent'
+
+/** The browser sends its local midnight; accept only the current day or week. */
+function periodStart(period: FocusPeriod, value: unknown) {
+  if (period === 'total') return undefined
+  const from = date(value, period === 'week' ? weekStart() : new Date(new Date().setUTCHours(0, 0, 0, 0)))
+  if (Date.now() - from.getTime() > (period === 'day' ? 26 : 8 * 24) * 3600000) throw new JournalError('Choose the current day or week.', 400, 'period')
+  return from
+}
 export async function postsApi(request: NextRequest, id?: string) {
   const user = await requireUser(request)
   const current = id ? await prisma.journalPost.findFirst({
@@ -18,7 +28,7 @@ export async function postsApi(request: NextRequest, id?: string) {
   }) : null
   if (id && !current) throw new JournalError('Update not found.', 404)
   if (request.method === 'GET') {
-    if (current) return NextResponse.json(current)
+    if (current) return NextResponse.json({ ...current, ...splitQuote(current.content) })
     const page = pageNumber(request.nextUrl.searchParams.get('page'))
     const posts = await prisma.journalPost.findMany({
       where: {
@@ -34,7 +44,7 @@ export async function postsApi(request: NextRequest, id?: string) {
       skip: (page - 1) * 20
     })
     return NextResponse.json({
-      items: posts.slice(0, 20),
+      items: await hydratePosts(posts.slice(0, 20), user.id),
       hasMore: posts.length > 20
     })
   }
@@ -55,7 +65,6 @@ export async function postsApi(request: NextRequest, id?: string) {
   const project = projectId ? await ownProject(projectId, user.id) : null
   if (type === 'MILESTONE' && !project) throw new JournalError('Choose a project for this milestone.', 400, 'projectId')
   const title = text(data, 'title', 160, type === 'MILESTONE') || null
-  const content = text(data, 'content', 20000, type !== 'MILESTONE')
   const visibility = choice(data.visibility, (['PUBLIC', 'PRIVATE'] as const), 'PRIVATE')
   const published = flag(data, 'published')
   if (published && visibility === 'PUBLIC' && project?.visibility === 'PRIVATE') throw new JournalError('Make the project public before publishing its update.', 400, 'visibility')
@@ -63,15 +72,46 @@ export async function postsApi(request: NextRequest, id?: string) {
   const now = new Date()
   const achievedAt = type === 'MILESTONE' ? date(data.achievedAt) : now
   if (project && achievedAt < project.startedAt && type === 'MILESTONE') throw new JournalError('The milestone date must be on or after the project start date.', 400, 'achievedAt')
-  const from = type !== 'MILESTONE' ? weekStart(date(data.weekStart, now)) : undefined
-  const to = from ? new Date(Math.min(now.getTime(), from.getTime() + 7 * 86400000 - 1)) : new Date(Math.min(now.getTime(), achievedAt.getTime() + 86400000 - 1))
   const showFocusStats = flag(data, 'showFocusStats')
+  const stored = current ? splitQuote(current.content) : null
+  const quoteId = data.quoteId === undefined ? stored?.quoteId ?? null : text(data, 'quoteId', 40) || null
+  if (quoteId && quoteId !== stored?.quoteId && !await prisma.journalPost.findFirst({ where: { id: quoteId, ...publicPost }, select: { id: true } })) throw new JournalError('The quoted post is no longer available.', 404, 'quoteId')
+  // An attachment can stand on its own; otherwise a post needs words.
+  const content = text(data, 'content', 20000, type !== 'MILESTONE' && !images.length && !quoteId && !showFocusStats)
+  const storedContent = joinQuote(content, quoteId)
+  if (createId && await prisma.journalPost.count({ where: { authorId: user.id, createdAt: { gte: new Date(now.getTime() - 3600000) } } }) >= 30) throw new JournalError('You are posting very quickly. Try again in a little while.', 429)
+
+  const period = data.period === undefined ? null : choice(data.period, focusPeriods, 'total')
+  const sameMilestoneDate = type !== 'MILESTONE' || current?.milestone?.achievedAt.getTime() === achievedAt.getTime()
   // Preserve historical snapshots when editing prose; recompute only if the scope changes.
-  const sameScope = current && current.type === type && current.projectId === projectId && (current.statsFrom?.getTime() ?? null) === (from?.getTime() ?? null) && (type !== 'MILESTONE' || current.milestone?.achievedAt.getTime() === achievedAt.getTime())
-  const stats = sameScope && current.focusedSecondsSnapshot !== null ? {
-    seconds: current.focusedSecondsSnapshot,
+  const sameScope = current && !period && current.type === type && current.projectId === projectId && sameMilestoneDate && current.focusedSecondsSnapshot !== null
+  const milestoneEnd = new Date(Math.min(now.getTime(), achievedAt.getTime() + 86400000 - 1))
+  let from: Date | undefined
+  let to: Date
+  if (sameScope) {
+    from = current.statsFrom ?? undefined
+    to = current.statsTo ?? now
+  } else if (period) {
+    from = periodStart(period, data.periodFrom)
+    to = from && period !== 'total' ? periodEnd(period, from) : milestoneEnd
+  } else if (type === 'MILESTONE') {
+    to = milestoneEnd
+  } else if (current && current.type !== 'MILESTONE' && current.statsTo) {
+    from = current.statsFrom ?? undefined
+    to = current.statsTo
+  } else {
+    from = weekStart(date(data.weekStart, now))
+    to = new Date(Math.min(now.getTime(), from.getTime() + 7 * 86400000 - 1))
+  }
+  const stats = sameScope ? {
+    seconds: current.focusedSecondsSnapshot ?? 0,
     sessions: current.sessionsSnapshot ?? 0
   } : await focusStats(user.id, projectId ?? undefined, from, to)
+  // A milestone always records the whole path to it, whichever period the post shows.
+  const milestoneStats = type !== 'MILESTONE' ? null : sameScope && current.milestone ? {
+    seconds: current.milestone.focusedSecondsSnapshot,
+    sessions: current.milestone.sessionsSnapshot
+  } : from ? await focusStats(user.id, projectId ?? undefined, undefined, milestoneEnd) : stats
   const result = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1::int FROM pg_advisory_xact_lock(hashtext(${user.id}))`
     if (createId) {
@@ -87,7 +127,7 @@ export async function postsApi(request: NextRequest, id?: string) {
       projectId,
       type,
       title,
-      content,
+      content: storedContent,
       images,
       important: flag(data, 'important'),
       visibility,
@@ -95,7 +135,7 @@ export async function postsApi(request: NextRequest, id?: string) {
       focusedSecondsSnapshot: Math.round(stats.seconds),
       sessionsSnapshot: stats.sessions,
       statsFrom: from ?? null,
-      statsTo: sameScope ? current.statsTo : to,
+      statsTo: to,
       publishedAt: published ? current?.publishedAt ?? now : null,
       ...(current ? {
         editedAt: now
@@ -114,7 +154,7 @@ export async function postsApi(request: NextRequest, id?: string) {
         slug: `${slugify(title || 'update')}-${randomUUID().slice(0, 8)}`
       }
     })
-    if (type === 'MILESTONE' && projectId && title) {
+    if (type === 'MILESTONE' && projectId && title && milestoneStats) {
       const milestone = {
         projectId,
         title,
@@ -122,8 +162,8 @@ export async function postsApi(request: NextRequest, id?: string) {
         type: choice(data.milestoneType, milestoneTypes, 'CUSTOM'),
         imageUrl: images[0] ?? null,
         achievedAt,
-        focusedSecondsSnapshot: Math.round(stats.seconds),
-        sessionsSnapshot: stats.sessions
+        focusedSecondsSnapshot: Math.round(milestoneStats.seconds),
+        sessionsSnapshot: milestoneStats.sessions
       }
       await tx.projectMilestone.upsert({
         where: {
@@ -169,35 +209,18 @@ export async function postsApi(request: NextRequest, id?: string) {
     }
     return post
   })
+  const [saved] = await hydratePosts(await prisma.journalPost.findMany({ where: { id: result.id }, include: postInclude }), user.id)
   return NextResponse.json({
-    ...result,
+    ...saved,
     username: user.username
-  })
-}
-export async function feedApi(request: NextRequest) {
-  await requireUser(request)
-  const page = pageNumber(request.nextUrl.searchParams.get('page'))
-  const posts = await prisma.journalPost.findMany({
-    where: publicPost,
-    include: postInclude,
-    orderBy: [{
-      publishedAt: 'desc'
-    }, {
-      id: 'desc'
-    }],
-    take: 13,
-    skip: (page - 1) * 12
-  })
-  return NextResponse.json({
-    items: posts.slice(0, 12),
-    hasMore: posts.length > 12
   })
 }
 export async function weeklyApi(request: NextRequest) {
   const user = await requireUser(request)
   const projectId = request.nextUrl.searchParams.get('projectId') || undefined
   if (projectId) await ownProject(projectId, user.id)
-  const from = request.nextUrl.searchParams.get('period') === 'total' ? undefined : weekStart()
+  const requested = request.nextUrl.searchParams.get('period')
+  const from = requested === 'day' || requested === 'week' ? periodStart(requested, request.nextUrl.searchParams.get('from') ?? undefined) : requested === 'total' ? undefined : weekStart()
   const at = request.nextUrl.searchParams.get('at')
   const to = at ? new Date(Math.min(Date.now(), date(at).getTime() + 86400000 - 1)) : new Date()
   return NextResponse.json({

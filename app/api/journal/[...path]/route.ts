@@ -4,7 +4,8 @@ import { projectFollowApi, projectViewApi } from '@/lib/journal/projectSocialApi
 import { publicProjectsApi } from '@/lib/journal/publicProjectsApi'
 import { projectsApi, workProjectsApi } from '@/lib/journal/projectApi'
 import { profileApi, followApi, discoverApi } from '@/lib/journal/profileApi'
-import { postsApi, feedApi, weeklyApi } from '@/lib/journal/postApi'
+import { postsApi, weeklyApi } from '@/lib/journal/postApi'
+import { feedApi, feedSidebarApi, freshPostsApi } from '@/lib/journal/feedApi'
 import { commentsApi, reactionsApi, imagesApi } from '@/lib/journal/interactionApi'
 export const dynamic = 'force-dynamic'
 async function route(request: NextRequest, {
@@ -21,6 +22,8 @@ async function route(request: NextRequest, {
     if (resource === 'profile' && !id && ['GET', 'PUT'].includes(method)) return await profileApi(request)
     if (resource === 'discover' && !id && method === 'GET') return await discoverApi(request)
     if (resource === 'weekly' && !id && method === 'GET') return await weeklyApi(request)
+    if (resource === 'feed' && id === 'sidebar' && !action && method === 'GET') return await feedSidebarApi(request)
+    if (resource === 'feed' && id === 'fresh' && !action && method === 'GET') return await freshPostsApi(request)
     if (resource === 'feed' && !id && method === 'GET') return await feedApi(request)
     if (resource === 'follow' && id && !action && ['GET', 'PUT', 'DELETE'].includes(method)) return await followApi(request, id)
     if (resource === 'work-projects' && !id && method === 'GET') return await workProjectsApi(request)

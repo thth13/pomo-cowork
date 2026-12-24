@@ -1,14 +1,13 @@
 'use client'
 
-import { FormEvent, KeyboardEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { MessageCircle, Send, X } from 'lucide-react'
+import { MessageCircle, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
+import SupportConversation, { useSupportConversation } from '@/components/SupportConversation'
 import { feedbackCopy } from '@/lib/i18n/feedback'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
-import { useSupportChat } from '@/hooks/useSupportChat'
 
 const SEEN_KEY = 'feedback_widget_seen'
 const PROMPT_ANIM_MS = 300
@@ -18,27 +17,22 @@ export default function FeedbackWidget() {
   const scene = useHomeTimerScene()
   const pathname = usePathname()
 
-  if (pathname === '/purchase' || scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
+  // The support page shows the same conversation itself.
+  if (pathname === '/purchase' || pathname === '/support' || scene || isLoading || !isAuthenticated || !user || user.isAnonymous) return null
 
   return <FeedbackWidgetContent key={user.id} />
 }
 
 function FeedbackWidgetContent() {
-  const { user, token } = useAuthStore()
   const { language } = useI18n()
   const copy = feedbackCopy[language]
   const [open, setOpen] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
   const [promptMounted, setPromptMounted] = useState(false)
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   const widgetRef = useRef<HTMLDivElement | null>(null)
-  const logRef = useRef<HTMLDivElement>(null)
-  const { entries, unread, status, send, retry } = useSupportChat(user, token, open)
-  const lastEntryId = entries.at(-1)?.id
+  const conversation = useSupportConversation(open)
+  const { unread } = conversation
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -66,43 +60,9 @@ function FeedbackWidgetContent() {
     return undefined
   }, [showPrompt, promptMounted])
 
-  const canSubmit = message.trim().length > 0
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (!canSubmit || loading) return
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      await send(message.trim(), { name: user?.username, email: user?.email })
-      setMessage('')
-    } catch {
-      setError(copy.error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleInputKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    event.currentTarget.form?.requestSubmit()
-  }
-
-  const formatTime = (value: string) => {
-    const date = new Date(value)
-    const today = date.toDateString() === new Date().toDateString()
-    return new Intl.DateTimeFormat(language, today
-      ? { hour: '2-digit', minute: '2-digit' }
-      : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
-  }
-
   const handleOpen = () => {
     setOpen(true)
-    setError(null)
+    conversation.setError(null)
     if (typeof window !== 'undefined') {
       try { localStorage.setItem(SEEN_KEY, '1') } catch { /* Optional prompt preference. */ }
     }
@@ -115,14 +75,6 @@ function FeedbackWidgetContent() {
     }
     setOpen(false)
   }, [])
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus({ preventScroll: true })
-  }, [open])
-
-  useEffect(() => {
-    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
-  }, [open, lastEntryId])
 
   useEffect(() => {
     if (!open) return
@@ -168,43 +120,7 @@ function FeedbackWidgetContent() {
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
-            <div ref={logRef} className="feedback-log" role="log" aria-label={copy.conversation} tabIndex={0}>
-              <TeamMessage><p id="feedback-description">{copy.description}</p></TeamMessage>
-              {status === 'loading' && <ChatSkeleton label={copy.loading} />}
-              {status === 'error' && <div className="feedback-note" role="alert">
-                {copy.loadError} <button type="button" className="feedback-retry" onClick={retry}>{copy.retry}</button>
-              </div>}
-              {entries.map((entry) => {
-                const content = <>
-                  <p dir="auto">{entry.message}</p>
-                  <time dateTime={entry.createdAt}>{formatTime(entry.createdAt)}</time>
-                </>
-                return entry.from === 'team'
-                  ? <TeamMessage key={entry.id}>{content}</TeamMessage>
-                  : <div key={entry.id} className="feedback-bubble feedback-bubble-user">
-                    <span className="sr-only">{copy.you}: </span>{content}
-                  </div>
-              })}
-            </div>
-            <form onSubmit={handleSubmit} noValidate className="feedback-form" aria-busy={loading}>
-              {error && <p id="feedback-error" role="alert" className="feedback-status feedback-error">{error}</p>}
-              <div className="feedback-composer">
-                <label htmlFor="feedback-message" className="sr-only">{copy.label}</label>
-                <textarea id="feedback-message" ref={inputRef} value={message} rows={2}
-                  onChange={(event) => {
-                    setMessage(event.target.value)
-                    if (error) setError(null)
-                  }}
-                  onKeyDown={handleInputKeyDown}
-                  className="feedback-input" placeholder={copy.placeholder}
-                  maxLength={4000} required readOnly={loading}
-                  aria-describedby={error ? 'feedback-error' : 'feedback-description'} />
-                <button type="submit" disabled={!canSubmit || loading} className="feedback-send"
-                  aria-label={loading ? copy.sending : copy.send} title={copy.send}>
-                  <Send size={16} aria-hidden="true" />
-                </button>
-              </div>
-            </form>
+            <SupportConversation conversation={conversation} descriptionId="feedback-description" focusOnMount />
           </section>
         )}
         <button ref={triggerRef} type="button" onClick={open ? handleClose : handleOpen}
@@ -217,36 +133,4 @@ function FeedbackWidgetContent() {
       </div>
     </div>
   )
-}
-
-/** Mirrors the bubbles that replace it: a message, a reply and another message. */
-function ChatSkeleton({ label }: { label: string }) {
-  return <>
-    <span className="sr-only" role="status">{label}</span>
-    <div className="feedback-bubble feedback-bubble-user feedback-skeleton" aria-hidden="true">
-      <span style={{ width: 170 }} /><span style={{ width: 110 }} /><span className="feedback-skeleton-time" />
-    </div>
-    <div className="feedback-team feedback-skeleton" aria-hidden="true">
-      <span className="feedback-skeleton-avatar" />
-      <div className="feedback-team-body">
-        <span className="feedback-skeleton-author" />
-        <div className="feedback-bubble feedback-bubble-team">
-          <span style={{ width: 180 }} /><span style={{ width: 130 }} /><span className="feedback-skeleton-time" />
-        </div>
-      </div>
-    </div>
-    <div className="feedback-bubble feedback-bubble-user feedback-skeleton" aria-hidden="true">
-      <span style={{ width: 120 }} /><span className="feedback-skeleton-time" />
-    </div>
-  </>
-}
-
-function TeamMessage({ children }: { children: ReactNode }) {
-  return <div className="feedback-team">
-    <Image src="/icons/favicon-192.png" alt="" width={32} height={32} className="feedback-avatar" />
-    <div className="feedback-team-body">
-      <p className="feedback-author">Pomo</p>
-      <div className="feedback-bubble feedback-bubble-team">{children}</div>
-    </div>
-  </div>
 }

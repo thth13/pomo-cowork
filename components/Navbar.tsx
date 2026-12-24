@@ -779,7 +779,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
               {[
                 { href: language === 'es' ? '/es' : '/', label: t.nav.timer, icon: Timer, active: (pathname === '/' || pathname === '/es') },
                 ...(isAuthenticated && user ? [{ href: '/projects', label: language === 'es' ? 'Proyectos' : 'Projects', icon: BookOpen, active: pathname.startsWith('/projects') && !pathname.startsWith('/projects/public') }] : []),
-                { href: '/projects/public', label: 'Blogs', icon: Sprout, active: pathname.startsWith('/projects/public') },
+                { href: '/feed', label: 'Blogs', icon: Sprout, active: pathname === '/feed' || pathname.startsWith('/projects/public') },
                 { href: '/rooms', label: t.nav.rooms, icon: Users, active: pathname.startsWith('/rooms') },
                 { href: '/leaderboard', label: t.nav.leaderboard, icon: Trophy, active: pathname === '/leaderboard' },
                 { href: '/statistics', label: statisticsCopy[language].navigation, icon: BarChart3, active: pathname === '/statistics' },

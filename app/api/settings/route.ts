@@ -73,7 +73,7 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    const payload = verifyToken(token)
+    const payload = verifyToken(token, { allowGuest: true })
     if (!payload) {
       return NextResponse.json(
         { error: 'Invalid token' },
@@ -85,6 +85,7 @@ export async function PUT(request: NextRequest) {
 
     // Handle user profile updates
     if (data.username !== undefined || data.email !== undefined || data.description !== undefined || data.removeAvatar === true) {
+      if (payload.guest) return NextResponse.json({ error: 'Registration required' }, { status: 403 })
       const updateData: any = {}
       
       if (data.username !== undefined) {

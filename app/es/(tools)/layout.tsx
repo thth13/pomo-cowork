@@ -17,7 +17,7 @@ export default function SpanishToolsLayout({ children }: { children: React.React
       <footer className="seo-footer">
         <HomeLink className="seo-brand">Pomo Cowork</HomeLink>
         <nav aria-label="Navegación del pie de página">
-          <Link href="/pricing">Planes</Link><Link href="/privacy">Privacidad</Link><Link href="/terms">Condiciones</Link>
+          <Link href="/pricing">Planes</Link><Link href="/support">Ayuda</Link><Link href="/privacy">Privacidad</Link><Link href="/terms">Condiciones</Link>
         </nav>
       </footer>
     </div>

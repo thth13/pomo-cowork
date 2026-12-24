@@ -23,7 +23,7 @@
 }
 .feedback-trigger:is(:hover, [aria-expanded="true"]) { background: var(--pixel-screen); }
 .feedback-trigger:active { transform: translate(1px, 1px); }
-.feedback-widget button:focus-visible {
+:is(.feedback-widget, .support-page) button:focus-visible {
   outline: 2px solid var(--pixel-accent);
   outline-offset: 3px;
 }
@@ -106,7 +106,7 @@
 .feedback-input:read-only { opacity: .7; cursor: wait; }
 .feedback-status { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid currentColor; border-radius: var(--theme-control-radius, 2px); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .feedback-error { color: var(--feedback-error-ink, #b42318); background: color-mix(in srgb, currentColor 7%, transparent); }
-.dark .feedback-widget { --feedback-error-ink: #fca5a5; }
+.dark :is(.feedback-widget, .support-page) { --feedback-error-ink: #fca5a5; }
 .feedback-send {
   display: inline-flex;
   align-items: center;
@@ -144,10 +144,51 @@
   .feedback-panel, .feedback-prompt { width: min(360px, calc(100vw - 32px - env(safe-area-inset-right) - env(safe-area-inset-left))); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feedback-widget *, .feedback-widget .feedback-pop { animation: none; transition: none; }
+  .feedback-widget *, .feedback-widget .feedback-pop, .support-page * { animation: none; transition: none; }
 }
 @media (forced-colors: active) {
-  .feedback-widget { --pixel-ink: CanvasText; --pixel-paper: Canvas; --pixel-screen: Canvas; --pixel-line: CanvasText; --pixel-accent: Highlight; --pixel-muted: CanvasText; --pixel-growth: CanvasText; --feedback-error-ink: CanvasText; }
+  .feedback-widget, .support-page { --pixel-ink: CanvasText; --pixel-paper: Canvas; --pixel-screen: Canvas; --pixel-line: CanvasText; --pixel-accent: Highlight; --pixel-muted: CanvasText; --pixel-growth: CanvasText; --feedback-error-ink: CanvasText; }
   .feedback-trigger, .feedback-panel, .feedback-prompt { box-shadow: none; }
-  .feedback-send { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .feedback-send, .support-submit { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
 }
+
+/* The support page shows the same conversation as a full panel. */
+.support-page { width: 100%; max-width: 680px; margin: 0 auto; padding: 40px 24px 64px; color: var(--pixel-ink); }
+.support-page h1 { font-size: 28px; font-weight: 600; line-height: 1.3; }
+.support-intro { margin-top: 8px; color: var(--pixel-muted); font-size: 15px; line-height: 1.6; }
+.support-panel {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+  overflow: hidden;
+  border: 2px solid var(--pixel-line);
+  border-radius: var(--theme-panel-radius, 3px);
+  background: var(--pixel-paper);
+}
+.support-panel .feedback-header { min-height: 44px; padding: 8px 14px; }
+.support-panel .feedback-log { height: min(480px, 55dvh); }
+.support-form { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.support-form > p, .support-sent p { font-size: 14px; line-height: 1.6; }
+.support-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.support-field label { font-weight: 600; }
+.support-field .feedback-input { flex: none; width: 100%; }
+.support-field input.feedback-input { height: 44px; }
+.support-field textarea.feedback-input { height: 140px; resize: vertical; }
+.support-field [aria-invalid="true"] { border-color: var(--feedback-error-ink, #b42318); }
+.support-field-error { color: var(--feedback-error-ink, #b42318); font-size: 13px; }
+.support-submit {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--pixel-tomato-ink);
+  border-radius: var(--theme-control-radius, 2px);
+  color: #fff3ed;
+  background: var(--pixel-tomato);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.support-submit:hover:not(:disabled) { background: var(--pixel-tomato-hover); }
+.support-submit:disabled { opacity: .55; cursor: wait; }
+.support-sent { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 719px) { .support-page { padding: 24px 16px 48px; } }

@@ -4,12 +4,12 @@
 
 - `/settings/profile`: choose a public username and edit the existing user profile.
 - `/projects`: private project management; `/projects/public/new` creates a public page for an existing work project, or creates both together.
-- `/@username`: public projects, updates, and activity.
+- `/@username`: the author's microblog, with milestones, media, projects, activity and achievements tabs.
 - `/@username/projects/slug`: public project, timeline, and updates.
 - `/@username/posts/slug`: permanent update URL; editing the title preserves its slug.
 - `/journal`: own published/private updates and drafts; `/journal/compose` is the editor.
 - `/journal/weekly`: completed focus time for the current UTC week; Write weekly update opens a draft composer.
-- `/feed`: only public, published updates from followed users, newest first.
+- `/feed`: public published posts from everyone, newest first, readable by guests; Following and Milestones tabs, `?tag=` and `?quote=<post id>`.
 - `/discover`: paginated people with public projects.
 - The root sitemap includes up to 10,000 recent public profiles, 10,000 projects, and
   10,000 published posts. Split into sitemap shards before exceeding this MVP cap.
@@ -119,7 +119,7 @@ an incognito browser:
    Try attaching another user's project or image by manually altering requests.
 6. Follow/unfollow, support/remove support, add a comment, and delete only your own.
    Repeated actions and request retries must not create duplicate relationships/posts.
-7. Confirm /feed contains followed users' published writing, with pagination; activity
+7. Confirm the Following tab of /feed contains followed users' published writing; activity
    milestones appear separately and ordinary session completions never flood the feed.
 8. Inspect 365-day heatmap tooltips by keyboard and pointer, mobile horizontal scroll,
    light/dark theme, narrow forms, reduced motion, loading, failure/retry, and empty states.
@@ -147,7 +147,7 @@ a transaction; request IDs make creation retryable. Existing unlinked pages rema
 available. Deleting a work project detaches its public page; deleting only the page
 preserves all work tasks and sessions. The page's posts/social records cascade.
 
-ProjectFollow stores independent subscriptions. `/feed` includes public published
+ProjectFollow stores independent subscriptions. `/feed?tab=following` includes own and public published
 posts from followed people OR followed projects, without duplicate posts.
 ProjectView stores a per-project visitor hash/day, with old deduplication keys removed
 on the next counted visit. The page keeps its lifetime counter. The HttpOnly visitor
@@ -180,3 +180,26 @@ Pagination retains `tab=map` and uses `overview.moreTasks`; totals cover the ent
 project while visible task lists cover the current page (explicitly labelled).
 Manual checks: hidden/empty tasks, mixed/all-completed tasks, more than 20 tasks,
 long names, mobile stacking, keyboard tab navigation and scenery/default themes.
+
+## Feed and microblogs (December 2026)
+
+No schema change or migration. `lib/journal/postContent.ts` owns the conventions,
+covered by `npx tsx --test lib/journal/postContent.test.ts`:
+
+- A quoted post is a trailing `[post:<id>]` marker in `JournalPost.content`. APIs
+  strip it and return `quoteId`/`quote`; an update without `quoteId` keeps the quote.
+  Quotes are resolved through the public-post gate on every read, so a post that is
+  deleted or made private disappears from posts quoting it.
+- Hashtags are parsed from the text. `/feed?tag=` matches the newest 500 tagged posts;
+  popular tags count the newest 300 posts of the last 30 days.
+- The attached focus time uses the existing snapshot columns. `statsFrom` null means
+  all time; an end exactly one day after the start means a day; anything else a week.
+  The browser sends its own local midnight, limited to the current day or week.
+- A milestone always stores the total focus before it, while its post may show a day
+  or a week. An earlier milestone is attached by quoting its post.
+- "Focusing now" exposes only that a session is running, never its task name.
+- Feed posts are limited to 1,000 characters in the composer; the full editor keeps
+  20,000. Accounts can create 30 posts per hour.
+
+Notifications for likes, replies and follows are not sent: they would need new
+NotificationType values, and therefore a migration.

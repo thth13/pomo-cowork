@@ -36,6 +36,7 @@ model User {
   updatedAt            DateTime  @updatedAt
   lastSeenAt           DateTime?
 
+  appleIdentities   AppleIdentity[]
   visitorIdentities VisitorIdentity[]
   pageVisits        PageVisit[]
   focusActivity     FocusFriendsActivity[] @relation("FocusActivityUser")
@@ -74,6 +75,8 @@ model User {
   // Relations
   sentFriendRequests FocusFriend[] @relation("FriendSender")
   receivedFriendRequests FocusFriend[] @relation("FriendRecipient")
+  blocks    UserBlock[] @relation("BlockBlocker")
+  blockedBy UserBlock[] @relation("BlockBlocked")
   sentFocusInvites FocusSession[] @relation("FocusSender")
   receivedFocusInvites FocusSession[] @relation("FocusRecipient")
   sessions PomodoroSession[]
@@ -136,6 +139,20 @@ model WorkspaceNotes {
 }
 
 // Minimal conversion marker prevents delayed requests from recreating a deleted visit.
+/// Links an account to Sign in with Apple. A table of its own keeps the token out of user responses.
+model AppleIdentity {
+  /// Apple's permanent ID of the person
+  id           String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  /// Needed to revoke access when the account is deleted
+  refreshToken String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@map("apple_identities")
+}
+
 model VisitorIdentity {
   id        String @id
   converted Boolean @default(false)
@@ -1000,6 +1017,19 @@ model TogglExport {
   @@index([nextAttempt])
   @@index([userId])
   @@map("toggl_exports")
+}
+
+// One person hides another everywhere they could meet: chat, search and friend requests.
+model UserBlock {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
 }
 
 // A single row represents the request and, once accepted, both subscriptions.

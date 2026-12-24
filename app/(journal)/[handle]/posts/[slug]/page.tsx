@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { publicPost, json } from '@/lib/journal/server'
@@ -6,7 +5,10 @@ import { postInclude, profileByUsername } from '@/lib/journal/queries'
 import { journalMetadata } from '@/lib/journal/metadata'
 import { usernameFromHandle } from '@/lib/journal/handles'
 import { Post, profileHref } from '@/lib/journal/types'
-import { UpdateCard } from '@/components/journal/Cards'
+import FeedPost from '@/components/journal/FeedPost'
+import { ProfileBackLink } from '@/components/journal/BlogProfile'
+import { hydratePosts } from '@/lib/journal/feedApi'
+import { splitQuote } from '@/lib/journal/postContent'
 export const dynamic = 'force-dynamic'
 type Props = {
   params: {
@@ -38,7 +40,7 @@ export async function generateMetadata({
   params
 }: Props) {
   const post = await load(params)
-  return post ? journalMetadata(`${post.title || 'Update'} by ${post.author.displayName || post.author.username} | Pomo Cowork`, post.content.slice(0, 155), `${profileHref(post.author.username)}/posts/${post.slug}`, 'article') : {
+  return post ? journalMetadata(`${post.title || splitQuote(post.content).content.replace(/\s+/g, ' ').slice(0, 60) || 'Post'} by ${post.author.displayName || post.author.username} | Pomo Cowork`, splitQuote(post.content).content.slice(0, 155), `${profileHref(post.author.username)}/posts/${post.slug}`, 'article') : {
     robots: {
       index: false
     }
@@ -49,9 +51,11 @@ export default async function PostPage({
 }: Props) {
   const post = await load(params)
   if (!post) notFound()
-  return <>
-  <Link href={`${profileHref(post.author.username)}?tab=updates`}>← All updates</Link>
-  <h1>{post.title || 'Project update'}</h1>
-  <UpdateCard full post={((json(post) as unknown) as Post)} />
-  </>
+  const [hydrated] = await hydratePosts([post])
+  const name = post.author.displayName || post.author.username
+  return <div className="mb-single">
+    <h1 className="sr-only">{post.title || `Post by ${name}`}</h1>
+    <ProfileBackLink username={post.author.username} name={name} />
+    <section className="journal-card mb-panel"><FeedPost full post={json(hydrated) as unknown as Post} /></section>
+  </div>
 }

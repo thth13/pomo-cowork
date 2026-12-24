@@ -132,7 +132,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-base font-semibold text-gray-900 dark:text-slate-100">9. Your rights and choices</h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              <span className="font-medium">Access, correction, deletion:</span> you may request access to, correction of, or deletion of your personal data.
+              <span className="font-medium">Access, correction, deletion:</span> you may request access to, correction of, or deletion of your personal data. In the iOS app you can delete your account yourself under Profile.
             </li>
             <li>
               <span className="font-medium">Objection / restriction:</span> you may object to or request restriction of certain processing where applicable.

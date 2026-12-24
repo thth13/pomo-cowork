@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { blockedIds } from '@/lib/blocks'
+import { isObjectionable } from '@/lib/chatFilter'
 import { CHAT_MINUTE_LIMIT, CHAT_WINDOW_MS, getChatRestriction, normalizeChatText } from '@/lib/chatPosting'
 import type { ChatMessage as PublicChatMessage } from '@/types'
 
@@ -53,12 +55,18 @@ export async function GET(request: Request) {
     }
   }
 
+  const viewerToken = getTokenFromHeader(request.headers.get('authorization'))
+  const viewer = viewerToken ? verifyToken(viewerToken) : null
+  const blocked = viewer ? await blockedIds(viewer.userId) : []
+
   // Для загрузки старых сообщений (при прокрутке вверх)
   const messages = await prisma.chatMessage.findMany({
     where: {
       ...(messageId ? { id: messageId } : {}),
       roomId: normalizedRoomId,
       ...(mode === 'messages' ? { type: 'message' } : mode === 'activities' ? { type: 'system', actionType: { in: ['work_start', 'time_tracking_start'] } } : {}),
+      // Guests have no user ID, and NOT IN alone would drop them.
+      ...(blocked.length ? { AND: { OR: [{ userId: null }, { userId: { notIn: blocked } }] } } : {}),
       // A timestamp and ID remain a usable cursor after the message is removed.
       ...(cursor && cursorDate ? { OR: [
         { createdAt: { lt: cursorDate } },
@@ -82,7 +90,7 @@ export async function GET(request: Request) {
       actionDuration: true,
       actionTask: true,
       createdAt: true,
-      replyTo: { select: { id: true, username: true, text: true } },
+      replyTo: { select: { id: true, userId: true, username: true, text: true } },
       user: {
         select: {
           avatarUrl: true
@@ -101,7 +109,8 @@ export async function GET(request: Request) {
     avatarUrl: m.user?.avatarUrl || undefined,
     roomId: m.roomId ?? null,
     text: m.text,
-    replyTo: m.replyTo,
+    replyTo: m.replyTo && !blocked.includes(m.replyTo.userId ?? '')
+      ? { id: m.replyTo.id, username: m.replyTo.username, text: m.replyTo.text } : null,
     timestamp: new Date(m.createdAt).getTime(),
     type: m.type === 'system' ? 'system' : 'message',
     ...(m.type === 'system' && m.actionType && {
@@ -254,6 +263,9 @@ export async function POST(request: Request) {
   } else {
     text = (body.text ?? '').toString().slice(0, MAX_LEN).trim()
     if (!normalizeChatText(text)) return NextResponse.json({ error: 'empty' }, { status: 400 })
+    if (isObjectionable(text)) {
+      return NextResponse.json({ error: 'This message contains language that isn’t allowed here.' }, { status: 422 })
+    }
   }
 
   const createMessage = (db: Prisma.TransactionClient, createdAt?: Date) => db.chatMessage.create({

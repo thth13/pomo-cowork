@@ -29,7 +29,8 @@ export async function GET(
         experience: true,
         _count: {
           select: {
-            sessions: true
+            sessions: true,
+            followers: true
           }
         }
       }
@@ -133,7 +134,8 @@ export async function GET(
         lastSeenAt: syncedUser.lastSeenAt,
         profileViews: syncedUser.profileViews,
         experience: syncedUser.experience,
-        totalSessions: syncedUser._count.sessions
+        totalSessions: syncedUser._count.sessions,
+        followers: syncedUser._count.followers
       },
       stats: {
         totalSessions,

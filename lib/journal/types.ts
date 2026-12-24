@@ -82,6 +82,7 @@ export interface Post {
     id: string;
     name: string;
     slug: string;
+    imageUrl: string | null;
     visibility: 'PUBLIC' | 'PRIVATE';
   } | null;
   milestone: Milestone | null;
@@ -89,12 +90,22 @@ export interface Post {
     reactions: number;
     comments: number;
   };
+  /** Added by hydratePosts. `liked` is null while a server-rendered page learns who is viewing. */
+  quoteId?: string | null;
+  quote?: Post | null;
+  liked?: boolean | null;
+  focusing?: boolean;
 }
 export interface Comment {
   id: string;
   content: string;
   createdAt: string;
   author: Author;
+}
+export interface FeedResult {
+  items: Post[];
+  hasMore: boolean;
+  nextCursor: string | null;
 }
 export interface PageResult<T> {
   items: T[];
@@ -103,6 +114,11 @@ export interface PageResult<T> {
 export function duration(seconds: number) {
   const minutes = Math.floor(seconds / 60)
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}
+/** Compact focus time for posts: `45m`, `3h`, `3h 20m`. */
+export function focusTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60)
+  return [hours && `${hours.toLocaleString('en-US')}h`, (minutes % 60 || !hours) && `${minutes % 60}m`].filter(Boolean).join(' ')
 }
 export function profileHref(username: string) {
   return `/@${encodeURIComponent(username)}`

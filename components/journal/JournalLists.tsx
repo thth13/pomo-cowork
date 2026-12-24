@@ -12,14 +12,11 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { useJournalQuery, useJournalText } from '@/lib/journal/client'
 import { PageResult, Post, Project, Author, profileHref } from '@/lib/journal/types'
 import { AuthGate, JournalLoading, QueryError } from './Primitives'
-import { UpdateCard } from './Cards'
+import FeedPost from './FeedPost'
 import { FocusProjectButton } from './ProjectPicker'
 import FollowButton from './FollowButton'
-export function Feed() {
-  return <AuthGate><Posts mode="feed" /></AuthGate>
-}
 export function MyUpdates() {
-  return <AuthGate><Posts mode="posts" /></AuthGate>
+  return <AuthGate><Posts /></AuthGate>
 }
 function usePage() {
   const params = useSearchParams(),
@@ -45,19 +42,15 @@ function Pagination({
   {more && <button onClick={() => move(page + 1)}>{t('Next', 'Siguiente')}</button>}
   </nav>
 }
-function Posts({
-  mode
-}: {
-  mode: 'feed' | 'posts';
-}) {
+function Posts() {
   const {
       page,
       move
     } = usePage(),
-    query = useJournalQuery<PageResult<Post>>(`${mode}?page=${page}`),
+    query = useJournalQuery<PageResult<Post>>(`posts?page=${page}`),
     t = useJournalText()
   return <section className="journal-posts">
-    {mode === 'feed' ? <h1 className="sr-only">{t('Feed', 'Actividad')}</h1> : <header className="journal-card journal-posts-header">
+    <header className="journal-card journal-posts-header">
     <div className="journal-row journal-posts-heading">
       <h1>{t('Your updates', 'Tus actualizaciones')}</h1>
       <Link className="journal-button" href="/journal/compose">{t('Post update', 'Publicar actualización')}</Link>
@@ -66,19 +59,13 @@ function Posts({
       <Link href="/discover">{t('Discover people', 'Descubrir personas')}</Link>
       <Link href="/journal/monthly">{t('Monthly Wrapped', 'Resumen del mes')}</Link>
     </div>
-    </header>}
+    </header>
     {query.loading ? <div className="journal-card journal-posts-state"><JournalLoading /></div> : query.error ? <div className="journal-card journal-posts-state"><QueryError error={query.error} retry={query.reload} /></div> : <>
       {query.data?.items.length === 0 && <section className="journal-card journal-empty journal-posts-empty">
-        <h2>{mode === 'feed' ? t('No public updates yet.', 'Todavía no hay actualizaciones públicas.') : t('Share what you have been working on.', 'Comparte en qué has estado trabajando.')}</h2>
+        <h2>{t('Share what you have been working on.', 'Comparte en qué has estado trabajando.')}</h2>
         <Link className="journal-button secondary" href="/journal/compose">{t('Post update', 'Publicar actualización')}</Link>
       </section>}
-      {query.data?.items.map(post => <div key={post.id}>
-        {mode === 'posts' && <div className="journal-row">
-          <span className="journal-badge">{post.publishedAt ? post.visibility.toLowerCase() : t('Draft', 'Borrador')}</span>
-          <Link href={`/journal/compose?edit=${post.id}`}>{t('Edit / unpublish', 'Editar / retirar publicación')}</Link>
-        </div>}
-        <UpdateCard post={post} />
-      </div>)}
+      {Boolean(query.data?.items.length) && <section className="journal-card mb-panel">{query.data?.items.map(post => <FeedPost key={post.id} post={post} onDeleted={query.reload} />)}</section>}
       <Pagination page={page} more={query.data?.hasMore || false} move={move} />
     </>}
   </section>

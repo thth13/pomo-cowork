@@ -1,6 +1,7 @@
 import { recordUserCountry } from '@/lib/userCountry'
 import { linkRequestGuestVisits } from '@/lib/guestVisits'
 import { NextRequest, NextResponse } from 'next/server'
+import { APP_STATE_PREFIX, appCallback } from '@/lib/googleCode'
 import { resolveGoogleUser } from '@/lib/googleUser'
 import { isValidAnonymousId } from '@/lib/anonymousProfile'
 import { generateToken } from '@/lib/auth'
@@ -27,6 +28,11 @@ export async function GET(request: NextRequest) {
     const state = searchParams.get('state')
     const error = searchParams.get('error')
     const referralCode = getReferralFromState(state)
+
+    // Sign-in started in the iOS app: hand the code back. Only the app holds the PKCE verifier it needs.
+    if (state?.startsWith(APP_STATE_PREFIX)) {
+      return NextResponse.redirect(appCallback(state, code, error))
+    }
 
     // Проверка на ошибки от Google
     if (error) {

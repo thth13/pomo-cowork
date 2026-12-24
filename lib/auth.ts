@@ -7,16 +7,19 @@ export interface JWTPayload {
   userId: string
   email: string
   username: string
+  /** Issued to an unregistered visitor of the iOS app. */
+  guest?: boolean
 }
 
 export function generateToken(payload: JWTPayload): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '365d' })
 }
 
-export function verifyToken(token: string): JWTPayload | null {
+/** Guest tokens are refused unless the caller supports guests, so account-only routes stay account-only. */
+export function verifyToken(token: string, { allowGuest = false } = {}): JWTPayload | null {
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload
-    return decoded
+    return decoded.guest && !allowGuest ? null : decoded
   } catch (error) {
     return null
   }

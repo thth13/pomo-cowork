@@ -47,6 +47,7 @@ export default function TermsOfServicePage() {
             <li>break the law or infringe the rights of others;</li>
             <li>attempt to access, probe, or disrupt our systems or security;</li>
             <li>upload malware, spam, or abusive content;</li>
+            <li>post objectionable content or harass, threaten, or abuse other people. We do not tolerate it: reported content may be removed and the account that posted it suspended;</li>
             <li>reverse engineer, decompile, or attempt to extract source code;</li>
             <li>use the Service to provide a competing product or service.</li>
           </ul>

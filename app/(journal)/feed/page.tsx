@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Feed } from '@/components/journal/JournalLists'
+import FeedPage from '@/components/journal/FeedPage'
 import { JournalLoading } from '@/components/journal/Primitives'
 import { privateMetadata } from '@/lib/journal/metadata'
 export const metadata = {
@@ -7,5 +7,5 @@ export const metadata = {
   title: 'Feed | Pomo Cowork'
 }
 export default function Page() {
-  return <Suspense fallback={<JournalLoading />}><Feed /></Suspense>
+  return <Suspense fallback={<JournalLoading />}><FeedPage /></Suspense>
 }

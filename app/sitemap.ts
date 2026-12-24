@@ -11,7 +11,7 @@ import { plannerSlugs } from '@/lib/plannerPages'
 // so published blog posts and the shared tool registry cannot fall out of sync.
 export const dynamic = 'force-dynamic'
 
-const publicPages = ['/pricing', '/rooms', '/leaderboard', '/privacy', '/terms', '/refund']
+const publicPages = ['/pricing', '/rooms', '/leaderboard', '/support', '/privacy', '/terms', '/refund']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, journalEntries] = await Promise.all([getBlogPosts(), journalSitemap(SITE_URL)])
