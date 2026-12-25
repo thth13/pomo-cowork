@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bookmark } from 'lucide-react'
 import AuthModal from '@/components/AuthModal'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -66,6 +67,7 @@ export default function FollowButton({
       <button onClick={query.reload}>{t('Retry', 'Reintentar')}</button>
     </p>}
     <Feedback state={state} />
-    <AuthModal isOpen={auth} onClose={() => setAuth(false)} />
+    {/* Themed cards restyle form fields and trap fixed dialogs. */}
+    {auth && createPortal(<AuthModal isOpen onClose={() => setAuth(false)} />, document.body)}
   </div>
 }

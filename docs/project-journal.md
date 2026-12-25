@@ -147,8 +147,8 @@ a transaction; request IDs make creation retryable. Existing unlinked pages rema
 available. Deleting a work project detaches its public page; deleting only the page
 preserves all work tasks and sessions. The page's posts/social records cascade.
 
-ProjectFollow stores independent subscriptions. `/feed?tab=following` includes own and public published
-posts from followed people OR followed projects, without duplicate posts.
+ProjectFollow stores independent subscriptions. `/feed?tab=following` includes public published
+posts, never the viewer's own, from followed people OR followed projects, without duplicate posts.
 ProjectView stores a per-project visitor hash/day, with old deduplication keys removed
 on the next counted visit. The page keeps its lifetime counter. The HttpOnly visitor
 cookie is random; no IP address is stored. Authenticated owner views are excluded;
@@ -200,6 +200,22 @@ covered by `npx tsx --test lib/journal/postContent.test.ts`:
 - "Focusing now" exposes only that a session is running, never its task name.
 - Feed posts are limited to 1,000 characters in the composer; the full editor keeps
   20,000. Accounts can create 30 posts per hour.
+
+### Photos and video
+
+- `JournalPost.images` holds up to four attachments of either kind; `lib/journal/media.ts`
+  tells them apart. Files can be picked, pasted, or dropped anywhere on a page with a composer.
+- Photos over 2 MB are re-encoded in the browser before upload.
+- Videos (MP4, MOV, WebM, up to 50 MB, 10 per account/day) go straight from the browser to
+  Vercel Blob with a one-file permit from `POST /api/journal/videos`. Blob addresses are
+  public but unguessable: unlike images, the video of a draft or private post opens for
+  anyone who has its address. A video is deleted when its last post drops it. An upload
+  that is never posted stays in storage.
+- `PostMedia` owns the grid and the full-screen viewer (arrows, swipe, Escape).
+
+The side column (`FeedSidebar`, `GET /api/journal/feed/sidebar`) shows the viewer's own
+week, who is focusing, public projects by focus in the last 7 days, people and tags.
+People the viewer blocked are left out.
 
 Notifications for likes, replies and follows are not sent: they would need new
 NotificationType values, and therefore a migration.

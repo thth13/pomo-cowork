@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { getBlobBaseUrl } from '@/lib/vercelBlob'
+import { isVideo, MAX_MEDIA, ownsVideo } from './media'
 export class JournalError extends Error {
   constructor(message: string, public status = 400, public field?: string) {
     super(message)
@@ -146,9 +148,10 @@ export async function visiblePost(id: string, userId?: string) {
 }
 export async function ownedImages(value: unknown, userId: string) {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.length > 4 || value.some(item => typeof item !== 'string')) throw new JournalError('Choose up to four images.')
+  if (!Array.isArray(value) || value.length > MAX_MEDIA || value.some(item => typeof item !== 'string')) throw new JournalError('Choose up to four photos or videos.')
   const urls = (value as string[])
-  const ids = urls.map(item => /^\/api\/journal\/images\/([a-z0-9]+)$/.exec(item)?.[1])
+  if (urls.some(item => isVideo(item) && !ownsVideo(item, userId, getBlobBaseUrl()))) throw new JournalError('Video not found.', 400)
+  const ids = urls.filter(item => !isVideo(item)).map(item => /^\/api\/journal\/images\/([a-z0-9]+)$/.exec(item)?.[1])
   if (ids.some(id => !id)) throw new JournalError('Upload images using Add image.')
   const count = await prisma.journalImage.count({
     where: {

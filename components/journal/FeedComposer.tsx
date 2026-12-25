@@ -9,9 +9,12 @@ import AuthModal from '@/components/AuthModal'
 import { useAuthStore } from '@/store/useAuthStore'
 import { journalApi, useJournalMutation, useJournalQuery, useJournalText } from '@/lib/journal/client'
 import { FEED_POST_LIMIT, FocusPeriod, localPeriodStart } from '@/lib/journal/postContent'
+import { isVideo, MAX_MEDIA, mediaAccept } from '@/lib/journal/media'
+import { useFileDrop, useMediaUpload } from '@/lib/journal/useMediaUpload'
 import { FeedResult, PageResult, Post, Project, Stats, focusTime } from '@/lib/journal/types'
 import { Feedback, JournalImage } from './Primitives'
 import { QuotedPost } from './FeedPost'
+import { DropOverlay, VideoThumb } from './PostMedia'
 
 export interface FeedComposerHandle { focus: () => void }
 type Period = FocusPeriod | 'none'
@@ -53,7 +56,11 @@ function Composer({ user, handle, quote, onQuote, onPosted }: {
   const requestKey = useRef<string>()
   const [text, setText] = useState(''), [restored, setRestored] = useState(false)
   const [active, setActive] = useState(false)
-  const [images, setImages] = useState<string[]>([]), [uploading, setUploading] = useState(false), [uploadError, setUploadError] = useState('')
+  const [images, setImages] = useState<string[]>([])
+  const media = useMediaUpload(images.length, url => setImages(previous => [...previous, url]))
+  const uploading = media.status !== null
+  const attach = (files: File[]) => { setActive(true); void media.add(files) }
+  const dragging = useFileDrop(attach)
   const [projectId, setProjectId] = useState('')
   const [milestone, setMilestone] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('none')
@@ -88,25 +95,6 @@ function Composer({ user, handle, quote, onQuote, onPosted }: {
   const empty = !text.trim() && !images.length && !quote && !hasFocus && !milestone?.trim()
   const blocked = state.busy || uploading || empty || missing || left < 0 || (period !== 'none' && stats.loading)
 
-  const upload = async (files: File[]) => {
-    const picked = files.filter(item => item.type.startsWith('image/')).slice(0, 4 - images.length)
-    if (!picked.length || uploading) return
-    setUploadError('')
-    setUploading(true)
-    try {
-      for (const item of picked) {
-        if (!['image/png', 'image/jpeg', 'image/webp'].includes(item.type) || item.size > 2 * 1024 * 1024) throw new Error(t('Choose a PNG, JPEG or WebP image up to 2 MB.', 'Elige una imagen PNG, JPEG o WebP de hasta 2 MB.'))
-        const body = new FormData()
-        body.append('image', item)
-        const { url } = await journalApi<{ url: string }>('images', { method: 'POST', body })
-        setImages(previous => [...previous, url].slice(0, 4))
-      }
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : t('Upload failed. Try again.', 'No se pudo subir. Inténtalo de nuevo.'))
-    } finally {
-      setUploading(false)
-    }
-  }
   const submit = () => {
     if (blocked) return
     void state.run(async () => {
@@ -140,21 +128,26 @@ function Composer({ user, handle, quote, onQuote, onPosted }: {
   const publicProjects = projects.data?.items.filter(project => project.visibility === 'PUBLIC') ?? []
   const periods: [Period, string][] = [['none', t('No time', 'Sin tiempo')], ['day', t('Today', 'Hoy')], ['week', t('This week', 'Esta semana')], ['total', t('All time', 'Total')]]
 
+  const pickerLabel = t('Add photos or video', 'Añadir fotos o video')
+  const picker = <button type="button" className="mb-action" disabled={uploading || images.length >= MAX_MEDIA} aria-busy={uploading} aria-label={pickerLabel} title={t('Add photos or video, or drop them anywhere on the page', 'Añade fotos o video, o suéltalos en la página')} onClick={() => file.current?.click()}><ImagePlus size={19} aria-hidden="true" /></button>
+
   return <form noValidate className="mb-composer" onSubmit={event => { event.preventDefault(); submit() }}>
     <span className="mb-avatar" style={{ width: 42, height: 42 }}>{user.avatarUrl ? <Image unoptimized src={user.avatarUrl} width={42} height={42} alt="" /> : <span aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>}</span>
+    <DropOverlay visible={dragging} />
+    <input ref={file} type="file" hidden multiple accept={mediaAccept} onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; attach(files) }} />
     <div className="mb-composer-main">
       <textarea
         ref={input} className="mb-composer-input" rows={1} value={text}
         aria-label={t('New post', 'Nueva publicación')} aria-invalid={left < 0}
         placeholder={quote ? t('Add a comment', 'Añade un comentario') : t('What are you working on?', '¿En qué estás trabajando?')}
         onFocus={() => setActive(true)} onChange={event => setText(event.target.value)}
-        onPaste={event => { if (event.clipboardData.files.length) { event.preventDefault(); void upload(Array.from(event.clipboardData.files)) } }}
+        onPaste={event => { if (event.clipboardData.files.length) { event.preventDefault(); attach(Array.from(event.clipboardData.files)) } }}
         onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) { event.preventDefault(); submit() } }}
       />
-      {images.length > 0 && <div className="mb-attachments">{images.map((src, index) => <div key={src}>
-        <JournalImage src={src} alt={t(`Attached image ${index + 1}`, `Imagen adjunta ${index + 1}`)} />
-        <button type="button" className="mb-remove" aria-label={t(`Remove image ${index + 1}`, `Quitar imagen ${index + 1}`)} onClick={() => setImages(images.filter(item => item !== src))}><X size={14} aria-hidden="true" /></button>
-      </div>)}</div>}
+      {(images.length > 0 || uploading) && <div className="mb-attachments">{images.map((src, index) => <div key={src}>
+        {isVideo(src) ? <VideoThumb src={src} /> : <JournalImage src={src} alt={t(`Attached image ${index + 1}`, `Imagen adjunta ${index + 1}`)} />}
+        <button type="button" className="mb-remove" aria-label={t(`Remove attachment ${index + 1}`, `Quitar adjunto ${index + 1}`)} onClick={() => setImages(images.filter(item => item !== src))}><X size={14} aria-hidden="true" /></button>
+      </div>)}{uploading && <p className="mb-uploading" role="status">{media.status}</p>}</div>}
       {quote && <div className="mb-composer-quote"><QuotedPost post={quote} /><button type="button" className="mb-remove" aria-label={t('Remove quoted post', 'Quitar publicación citada')} onClick={() => onQuote(null)}><X size={14} aria-hidden="true" /></button></div>}
       {expanded && <>
         <div className="mb-attach">
@@ -180,15 +173,15 @@ function Composer({ user, handle, quote, onQuote, onPosted }: {
         </div>
         {period !== 'none' && <p className="mb-period-value" role="status">{stats.loading ? t('Counting focus time…', 'Calculando tiempo…') : stats.error ? <>{stats.error} <button type="button" className="mb-more" onClick={stats.reload}>{t('Retry', 'Reintentar')}</button></> : hasFocus && stats.data ? <><b>{focusTime(stats.data.seconds)}</b> · {stats.data.sessions} {stats.data.sessions === 1 ? t('session', 'sesión') : t('sessions', 'sesiones')}</> : t('No focus time tracked here yet, so nothing will be attached.', 'Aún no hay tiempo registrado, no se adjuntará nada.')}</p>}
         <Feedback state={state} />
-        {uploadError && <p className="mb-error" role="alert">{uploadError}</p>}
+        {media.error && <p className="mb-error" role="alert">{media.error}</p>}
         <div className="mb-composer-foot">
-          <input ref={file} type="file" hidden multiple accept="image/png,image/jpeg,image/webp" onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ''; void upload(files) }} />
-          <button type="button" className="mb-action" disabled={uploading || images.length >= 4} aria-busy={uploading} aria-label={t('Add images', 'Añadir imágenes')} title={t('Add images', 'Añadir imágenes')} onClick={() => file.current?.click()}><ImagePlus size={19} aria-hidden="true" /></button>
+          {picker}
           <Link className="mb-link" href={`/journal/compose${projectId ? `?project=${projectId}` : ''}`}>{t('Full editor', 'Editor completo')}</Link>
           {left <= 200 && <span className="mb-count" data-over={left < 0 || undefined}>{left}</span>}
           <button className="mb-button" disabled={blocked}>{state.busy ? t('Posting…', 'Publicando…') : t('Post', 'Publicar')}</button>
         </div>
       </>}
     </div>
+    {!expanded && picker}
   </form>
 }

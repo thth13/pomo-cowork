@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { ArrowUp } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { journalApi, useJournalText } from '@/lib/journal/client'
@@ -12,16 +13,18 @@ import './feed.css'
 const FRESH_INTERVAL = 60000
 
 /** One timeline: loads by cursor, continues on scroll and owns the optional composer. */
-export default function FeedList({ query, initial, composer = false, live = false, quoteId, empty }: {
+export default function FeedList({ query, initial, composer = false, postedHref, live = false, quoteId, empty }: {
   query: string
   initial?: FeedResult
   composer?: boolean
+  /** Where a new post appears when this timeline does not include it. */
+  postedHref?: string
   /** Offer posts published after the page opened. */
   live?: boolean
   quoteId?: string | null
   empty: React.ReactNode
 }) {
-  const t = useJournalText()
+  const t = useJournalText(), router = useRouter()
   const token = useAuthStore(state => state.token), authLoading = useAuthStore(state => state.isLoading)
   const signedIn = useAuthStore(state => Boolean(state.user && !state.user.isAnonymous))
   const [posts, setPosts] = useState<Post[] | null>(() => initial?.items.map(post => ({ ...post, liked: null })) ?? null)
@@ -107,7 +110,7 @@ export default function FeedList({ query, initial, composer = false, live = fals
   }, [composer, quoteId, startQuote])
 
   return <div className="mb mb-timeline" ref={top}>
-    {composer && <FeedComposer ref={composerRef} quote={quote} onQuote={setQuote} onPosted={post => setPosts(previous => [post, ...previous ?? []])} />}
+    {composer && <FeedComposer ref={composerRef} quote={quote} onQuote={setQuote} onPosted={post => { if (postedHref) router.push(postedHref); else setPosts(previous => [post, ...previous ?? []]) }} />}
     {fresh > 0 && <button type="button" className="mb-fresh" onClick={() => { setVersion(value => value + 1); top.current?.scrollIntoView({ block: 'start' }) }}><ArrowUp size={15} aria-hidden="true" />{fresh === 1 ? t('1 new post', '1 publicación nueva') : t(`${fresh} new posts`, `${fresh} publicaciones nuevas`)}</button>}
     {posts?.map(post => <FeedPost key={post.id} post={post} onQuote={composer && signedIn ? startQuote : undefined} onDeleted={id => setPosts(previous => previous?.filter(item => item.id !== id) ?? null)} />)}
     {!posts && !error && <div className="mb-skeleton" role="status" aria-label={t('Loading posts', 'Cargando publicaciones')}>{Array.from({ length: 4 }, (_, index) => <div key={index} aria-hidden="true"><i /><span><b /><b /><b /></span></div>)}</div>}

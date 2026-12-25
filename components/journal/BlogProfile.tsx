@@ -77,7 +77,7 @@ export function ProfileTabs({ base, tab }: { base: string; tab: string }) {
 export function ProfileFeed({ userId, kind = 'all', initial }: { userId: string; kind?: 'all' | 'milestones' | 'media'; initial?: FeedResult }) {
   const t = useJournalText()
   const own = useAuthStore(state => state.user?.id) === userId
-  return <FeedList key={`${userId}:${kind}`} query={`author=${encodeURIComponent(userId)}&kind=${kind}`} initial={initial} composer={own && kind === 'all'} empty={<p>{kind === 'milestones' ? t('No milestones yet.', 'Aún no hay hitos.') : kind === 'media' ? t('No images yet.', 'Aún no hay imágenes.')
+  return <FeedList key={`${userId}:${kind}`} query={`author=${encodeURIComponent(userId)}&kind=${kind}`} initial={initial} composer={own && kind === 'all'} empty={<p>{kind === 'milestones' ? t('No milestones yet.', 'Aún no hay hitos.') : kind === 'media' ? t('No photos or videos yet.', 'Aún no hay fotos ni videos.')
     : own ? t('Your microblog starts with one post. What did you work on today?', 'Tu microblog empieza con una publicación. ¿En qué trabajaste hoy?') : t('No posts yet.', 'Aún no hay publicaciones.')}</p>} />
 }
 

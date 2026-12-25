@@ -6,6 +6,7 @@ import { projectsApi, workProjectsApi } from '@/lib/journal/projectApi'
 import { profileApi, followApi, discoverApi } from '@/lib/journal/profileApi'
 import { postsApi, weeklyApi } from '@/lib/journal/postApi'
 import { feedApi, feedSidebarApi, freshPostsApi } from '@/lib/journal/feedApi'
+import { videosApi } from '@/lib/journal/videoApi'
 import { commentsApi, reactionsApi, imagesApi } from '@/lib/journal/interactionApi'
 export const dynamic = 'force-dynamic'
 async function route(request: NextRequest, {
@@ -34,6 +35,7 @@ async function route(request: NextRequest, {
     if (resource === 'posts' && id && action === 'comments' && (!child && ['GET', 'POST'].includes(method) || child && method === 'DELETE')) return await commentsApi(request, id, child)
     if (resource === 'posts' && !action && (!id && ['GET', 'POST'].includes(method) || id && ['GET', 'PUT', 'DELETE'].includes(method))) return await postsApi(request, id)
     if (resource === 'images' && !action && (id && method === 'GET' || !id && method === 'POST')) return await imagesApi(request, id)
+    if (resource === 'videos' && !id && method === 'POST') return await videosApi(request)
     throw new JournalError('Not found.', 404)
   } catch (error) {
     return failure(error)

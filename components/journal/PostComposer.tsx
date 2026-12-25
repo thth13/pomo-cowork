@@ -9,7 +9,8 @@ import { journalApi, useJournalQuery, useJournalMutation, useJournalText, useUns
 import { milestoneTypes } from '@/lib/journal/validation'
 import { AuthGate, Feedback, QueryError, DeleteButton } from './Primitives'
 import PostComposerLoading from './PostComposerLoading'
-import { Field, Area, ImageAttachments, CancelEdit } from './FormFields'
+import { Field, Area, CancelEdit } from './FormFields'
+import MediaAttachments from './MediaAttachments'
 import Markdown from './Markdown'
 export default function PostComposer({
   edit,
@@ -171,9 +172,9 @@ function Composer({
       <button className="post-composer-preview-toggle" type="button" aria-expanded={preview} aria-controls="post-preview" onClick={() => setPreview(!preview)}><Eye size={16} aria-hidden="true" />{t('Preview', 'Vista previa')}</button>
       <section id="post-preview" className="post-composer-preview" hidden={!preview} aria-label={t('Preview', 'Vista previa')}>{values.content.trim() ? <Markdown content={values.content} /> : <p className="journal-muted">{t('Your preview will appear here as you write.', 'La vista previa aparecerá aquí mientras escribes.')}</p>}</section>
       <details className="project-editor-disclosure post-composer-media" open>
-      <summary><span className="project-editor-disclosure-label"><ImagePlus size={16} aria-hidden="true" />{t('Images', 'Imágenes')}</span></summary>
-      <ImageAttachments variant="gallery" images={images} onChange={items => {
-        setImages(items)
+      <summary><span className="project-editor-disclosure-label"><ImagePlus size={16} aria-hidden="true" />{t('Photos and video', 'Fotos y video')}</span></summary>
+      <MediaAttachments media={images} onChange={change => {
+        setImages(change)
         setDirty(true)
       }} onBusy={setUploading} />
       </details>

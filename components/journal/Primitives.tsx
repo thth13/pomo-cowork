@@ -74,6 +74,35 @@ export function OwnerActions({
     {!projectId && !postId && <Link href="/projects">{t('My projects', 'Mis proyectos')}</Link>}
   </div>
 }
+type Download = { users: number; controller: AbortController; ready: Promise<string>; url?: string }
+const downloads = new Map<string, Download>()
+
+/** Shares one authenticated download between a thumbnail and the full-screen viewer. */
+function acquireImage(src: string, token: string) {
+  const key = `${token} ${src}`
+  let download = downloads.get(key)
+  if (!download) {
+    const created: Download = { users: 0, controller: new AbortController(), ready: Promise.resolve('') }
+    created.ready = fetch(src, { headers: { Authorization: `Bearer ${token}` }, signal: created.controller.signal }).then(async response => {
+      if (!response.ok) throw new Error()
+      const blob = await response.blob()
+      created.controller.signal.throwIfAborted()
+      return created.url = URL.createObjectURL(blob)
+    })
+    downloads.set(key, download = created)
+  }
+  const current = download
+  current.users++
+  return {
+    ready: current.ready,
+    release: () => {
+      if (--current.users) return
+      if (downloads.get(key) === current) downloads.delete(key)
+      current.controller.abort()
+      if (current.url) URL.revokeObjectURL(current.url)
+    },
+  }
+}
 export function JournalImage({
   src,
   alt
@@ -88,26 +117,13 @@ export function JournalImage({
       setSource(src)
       return
     }
-    const controller = new AbortController()
-    let objectUrl: string | undefined
+    let active = true
+    const image = acquireImage(src, token)
     setSource(null)
-    fetch(src, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      },
-      signal: controller.signal
-    }).then(async response => {
-      if (!response.ok) throw new Error()
-      const blob = await response.blob()
-      if (controller.signal.aborted) return
-      objectUrl = URL.createObjectURL(blob)
-      setSource(objectUrl)
-    }).catch(() => {
-      if (!controller.signal.aborted) setSource(null)
-    })
+    image.ready.then(url => { if (active) setSource(url) }).catch(() => undefined)
     return () => {
-      controller.abort()
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      active = false
+      image.release()
     }
   }, [src, token])
   return source ? <Image unoptimized width={1200} height={675} src={source} alt={alt} loading="lazy" className="journal-image" /> : <div className="journal-image-placeholder" role="img" aria-label={alt} />

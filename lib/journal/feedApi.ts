@@ -2,20 +2,25 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
+import { blockedIds } from '@/lib/blocks'
+import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { buildStatistics } from '@/lib/statistics'
 import { choice, JournalError, publicAuthor, publicPost, viewer } from './server'
 import { postInclude } from './queries'
 import { extractTags, splitQuote, validTag } from './postContent'
 
 const PAGE = 15
+const DAY = 86400000
+const SIDEBAR_PROJECTS = 4
 const publicFeed = { AND: [publicPost], author: { isAnonymous: false } } satisfies Prisma.JournalPostWhereInput
 const newestFirst = [{ publishedAt: 'desc' }, { id: 'desc' }] satisfies Prisma.JournalPostOrderByWithRelationInput[]
 type StoredPost = Prisma.JournalPostGetPayload<{ include: typeof postInclude }>
 
-/** Which of these people have a running, publicly visible focus session. */
-async function focusingUsers(userIds: string[]) {
+/** Who has a running, publicly visible focus session, optionally only among these people. */
+async function focusingUsers(userIds?: string[]) {
   const sessions = await prisma.pomodoroSession.findMany({
     where: {
-      userId: { in: userIds },
+      ...(userIds ? { userId: { in: userIds } } : {}),
       status: 'ACTIVE',
       type: { in: ['WORK', 'TIME_TRACKING'] },
       startedAt: { gte: new Date(Date.now() - 12 * 3600000) },
@@ -91,8 +96,7 @@ export async function feedPage(options: {
     AND: [
       publicPost,
       ...(cursor ? [cursor] : []),
-      ...(following && viewerId ? [{ OR: [
-        { authorId: viewerId },
+      ...(following && viewerId ? [{ authorId: { not: viewerId }, OR: [
         { author: { followers: { some: { followerId: viewerId } } } },
         { project: { followers: { some: { userId: viewerId } } } },
       ] }] : []),
@@ -135,27 +139,81 @@ export async function freshPostsApi(request: NextRequest) {
   })
 }
 
+/** Minutes per local day of the current week, for the signed-in viewer only. */
+async function viewerWeek(userId: string, requestedZone: string | null) {
+  let timezone = requestedZone || 'UTC'
+  try { new Intl.DateTimeFormat('en', { timeZone: timezone }) } catch { timezone = 'UTC' }
+  const sessions = await prisma.pomodoroSession.findMany({
+    where: {
+      userId,
+      status: { in: ['COMPLETED', 'CANCELLED'] },
+      type: { in: ['WORK', 'TIME_TRACKING'] },
+      // A session counts on the day it ends; the margin covers long ones and time zones.
+      startedAt: { gte: new Date(Date.now() - 10 * DAY) },
+    },
+    select: { id: true, type: true, status: true, duration: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
+  })
+  const { details, summary, today } = buildStatistics(sessions.map(session => ({ ...session, task: '' })), 0, timezone)
+  return {
+    today,
+    sessions: summary.thisWeek.sessions,
+    seconds: summary.thisWeek.minutes * 60,
+    days: (details?.week ?? []).map(day => ({ date: day.date, minutes: day.minutes })),
+  }
+}
+
+/** Public projects with the most focus over the last seven days, topped up with the newest. */
+async function activeProjects(excluded: string[]) {
+  const visible = { visibility: 'PUBLIC', status: { not: 'ARCHIVED' }, user: { isAnonymous: false }, userId: { notIn: excluded } } satisfies Prisma.ProjectWhereInput
+  const since = new Date(Date.now() - 7 * DAY)
+  const totals = await prisma.$queryRaw<{ id: string; seconds: number }[]>`
+    SELECT p."id", SUM(${getEffectiveSessionMinutesSql('s')} * 60)::float8 AS seconds
+    FROM "pomodoro_sessions" "s"
+    JOIN "projects" p ON p."userId" = "s"."userId" AND ("s"."projectId" = p."id" OR "s"."workProjectId" = p."workProjectId")
+    WHERE p."visibility" = 'PUBLIC' AND "s"."status" IN ('COMPLETED', 'CANCELLED') AND "s"."type" IN ('WORK', 'TIME_TRACKING')
+      AND "s"."startedAt" >= ${new Date(since.getTime() - DAY)}
+      AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") BETWEEN ${since} AND ${new Date()}
+    GROUP BY p."id" ORDER BY seconds DESC LIMIT 30`
+  const seconds = new Map(totals.filter(row => row.seconds > 0).map(row => [row.id, row.seconds]))
+  const select = { id: true, name: true, slug: true, imageUrl: true, user: { select: publicAuthor } } satisfies Prisma.ProjectSelect
+  const ids = Array.from(seconds.keys())
+  const [busy, newest] = await Promise.all([
+    prisma.project.findMany({ where: { ...visible, id: { in: ids } }, select }),
+    prisma.project.findMany({ where: { ...visible, id: { notIn: ids } }, select, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: SIDEBAR_PROJECTS }),
+  ])
+  busy.sort((a, b) => (seconds.get(b.id) ?? 0) - (seconds.get(a.id) ?? 0))
+  return [...busy, ...newest].slice(0, SIDEBAR_PROJECTS).map(({ user, ...project }) => ({ ...project, author: user, seconds: seconds.get(project.id) ?? 0 }))
+}
+
 export async function feedSidebarApi(request: NextRequest) {
   const user = await viewer(request)
-  const [recent, people] = await Promise.all([
+  const blocked = user ? await blockedIds(user.id) : []
+  const others = { isAnonymous: false, id: { notIn: user ? [...blocked, user.id] : [] } } satisfies Prisma.UserWhereInput
+  const [recent, people, focusing, projects, week] = await Promise.all([
     prisma.journalPost.findMany({
-      where: { ...publicFeed, publishedAt: { gte: new Date(Date.now() - 30 * 86400000) } },
+      where: { ...publicFeed, publishedAt: { gte: new Date(Date.now() - 30 * DAY) } },
       select: { content: true }, orderBy: newestFirst, take: 300,
     }),
     prisma.user.findMany({
       where: {
-        isAnonymous: false,
-        journalPosts: { some: publicPost },
-        ...(user ? { id: { not: user.id }, followers: { none: { followerId: user.id } } } : {}),
+        ...others,
+        OR: [{ journalPosts: { some: publicPost } }, { projects: { some: { visibility: 'PUBLIC' } } }],
+        ...(user ? { followers: { none: { followerId: user.id } } } : {}),
       },
       select: { ...publicAuthor, description: true, _count: { select: { followers: true } } },
       orderBy: [{ followers: { _count: 'desc' } }, { id: 'desc' }], take: 4,
     }),
+    focusingUsers().then(ids => prisma.user.findMany({ where: { AND: [others, { id: { in: Array.from(ids) } }] }, select: publicAuthor, orderBy: { id: 'asc' } })),
+    activeProjects(blocked),
+    user ? viewerWeek(user.id, request.nextUrl.searchParams.get('timezone')) : null,
   ])
   const counts = new Map<string, number>()
   for (const post of recent) for (const tag of extractTags(post.content)) counts.set(tag, (counts.get(tag) ?? 0) + 1)
   return NextResponse.json({
     tags: Array.from(counts, ([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)).slice(0, 8),
     people,
+    focusing: { people: focusing.slice(0, 8), count: focusing.length },
+    projects,
+    week,
   })
 }

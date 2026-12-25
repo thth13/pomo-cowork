@@ -9,7 +9,8 @@ import { splitQuote } from '@/lib/journal/postContent'
 import { Post, focusTime, postHref, profileHref } from '@/lib/journal/types'
 import Markdown from './Markdown'
 import PostInteractions from './PostInteractions'
-import { DeleteButton, Feedback, JournalImage } from './Primitives'
+import PostMedia from './PostMedia'
+import { DeleteButton, Feedback } from './Primitives'
 import { Avatar, FocusReceipt, RelativeTime, usePeriodLabel } from './PostParts'
 import './feed.css'
 
@@ -85,7 +86,6 @@ export default function FeedPost({ post, full = false, onQuote, onDeleted }: {
   const isPublic = isPublicPost(post)
   const long = content.length > PREVIEW
   const url = isPublic ? postHref(post) : `/journal/compose?edit=${post.id}`
-  const images = post.images.slice(0, 4)
   const showFocus = post.showFocusStats && Boolean(post.focusedSecondsSnapshot)
   return <article className="mb mb-post" data-full={full || undefined}>
     <Avatar author={post.author} focusing={post.focusing} />
@@ -103,7 +103,7 @@ export default function FeedPost({ post, full = false, onQuote, onDeleted }: {
       <Milestone post={post} />
       {content && <Markdown content={expanded || !long ? content : `${content.slice(0, PREVIEW).trimEnd()}…`} />}
       {long && !expanded && <button type="button" className="mb-more" onClick={() => setExpanded(true)}>{t('Show more', 'Mostrar más')}</button>}
-      {images.length > 0 && <div className="mb-images" data-count={images.length}>{images.map((src, index) => <JournalImage key={src} src={src} alt={t(`Image ${index + 1} by ${post.author.username}`, `Imagen ${index + 1} de ${post.author.username}`)} />)}</div>}
+      <PostMedia media={post.images} author={post.author.username} />
       {(post.project || showFocus) && <FocusReceipt project={post.project} author={post.author} seconds={post.focusedSecondsSnapshot || 0} sessions={post.sessionsSnapshot || 0} period={periodLabel(post)} showFocus={showFocus} />}
       {post.quote ? <QuotedPost post={post.quote} /> : hasQuote && post.quote === null && <p className="mb-quote mb-muted">{t('The quoted post is no longer available.', 'La publicación citada ya no está disponible.')}</p>}
       <PostInteractions post={post} isPublic={isPublic} defaultOpen={full} onQuote={onQuote} />

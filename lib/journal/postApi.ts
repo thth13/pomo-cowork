@@ -6,6 +6,8 @@ import { postTypes, milestoneTypes, slugify } from './validation'
 import { focusStats, weekStart } from './stats'
 import { postInclude } from './queries'
 import { hydratePosts } from './feedApi'
+import { isVideo } from './media'
+import { deleteUnusedVideos } from './videoApi'
 import { FocusPeriod, focusPeriods, joinQuote, periodEnd, splitQuote } from './postContent'
 
 /** The browser sends its local midnight; accept only the current day or week. */
@@ -54,6 +56,7 @@ export async function postsApi(request: NextRequest, id?: string) {
         id
       }
     })
+    await deleteUnusedVideos(current?.images ?? [], user.id)
     return NextResponse.json({
       success: true
     })
@@ -160,7 +163,7 @@ export async function postsApi(request: NextRequest, id?: string) {
         title,
         description: content,
         type: choice(data.milestoneType, milestoneTypes, 'CUSTOM'),
-        imageUrl: images[0] ?? null,
+        imageUrl: images.find(item => !isVideo(item)) ?? null,
         achievedAt,
         focusedSecondsSnapshot: Math.round(milestoneStats.seconds),
         sessionsSnapshot: milestoneStats.sessions
@@ -209,6 +212,7 @@ export async function postsApi(request: NextRequest, id?: string) {
     }
     return post
   })
+  if (current) await deleteUnusedVideos(current.images.filter(item => !images.includes(item)), user.id)
   const [saved] = await hydratePosts(await prisma.journalPost.findMany({ where: { id: result.id }, include: postInclude }), user.id)
   return NextResponse.json({
     ...saved,
