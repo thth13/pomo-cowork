@@ -1,6 +1,6 @@
 /*
  * Microblog: the shared feed, posts, composer and blog profiles.
- * Used inside the journal shell and on /user pages. The doubled .mb scope outranks
+ * Used inside the journal shell. The doubled .mb scope outranks
  * the journal shell's element rules for buttons, fields and headings.
  */
 .mb-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 300px); justify-content: center; align-items: start; gap: 24px; }
@@ -42,9 +42,6 @@
 .mb.mb.mb-tabs a[aria-current=page] { color: var(--pixel-ink); font-weight: 650; }
 .mb.mb.mb-tabs a[aria-current=page]::after { content: ''; position: absolute; bottom: 0; height: 3px; width: 44px; border-radius: 3px 3px 0 0; background: var(--pixel-tomato); }
 .mb.mb.mb-tabs a:focus-visible { outline-offset: -4px; }
-.mb.mb.mb-user-tabs { padding-block: 0; margin-bottom: 24px; }
-.mb.mb.mb-user-tabs a { flex: 0 0 auto; }
-.mb.mb.mb-user-tabs .mb-tabs-end { margin-left: auto; color: var(--pixel-tomato-ink); }
 .mb.mb.mb-tag-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 4px 12px 4px 20px; border-bottom: 1px solid var(--pixel-line); }
 .mb.mb.mb-tag-head h2 { margin: 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
 

@@ -577,7 +577,7 @@ authorization rules beyond the earlier visual-only redesign.
 | Journal Date | Native input[type=date] | OS picker accepted; ISO date values validated on server, UTC attribution |
 | Journal feedback | NotificationToast / JournalToast | Existing toast renderer; persistent inline error is also provided |
 | Journal images | /api/journal/images | Owner/private or currently published parent gates, no-store; see attachment lifecycle in docs/project-journal.md |
-| Feed and microblogs | FeedPage, FeedSidebar, FeedList, FeedPost, PostMedia, FeedComposer, BlogProfile, lib/journal/feedApi.ts | /feed is the blog home; /@username and the Posts tab of /user show one author's timeline. Cursor pages of 15 continue on scroll with a visible Show more button; failures stop automatic loading until retried. Quotes, hashtags and focus periods use existing columns, see docs/project-journal.md |
+| Feed and microblogs | FeedPage, FeedSidebar, FeedList, FeedPost, PostMedia, FeedComposer, BlogProfile, lib/journal/feedApi.ts | /feed is the blog home; /@username shows one author's timeline. The ordinary profile at /user/[id] has no posts: statistics, wall and recent sessions on one page. Cursor pages of 15 continue on scroll with a visible Show more button; failures stop automatic loading until retried. Quotes, hashtags and focus periods use existing columns, see docs/project-journal.md |
 | Public/owner collections | Project, activity and owner lists in JournalLists | URL page parameters, bounded requests, explicit previous/next |
 
 Project create/edit returns to My projects. Private/draft post saves return to My updates;

@@ -4,7 +4,7 @@ import { currentHomeHref } from '@/lib/homeNavigation'
 
 import { userProfileHref } from '@/lib/userProfile'
 import { useState, useEffect, useMemo } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
 import Highcharts from 'highcharts'
@@ -23,9 +23,6 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
 import Navbar from '@/components/Navbar'
 import BlogHeader from '@/components/journal/BlogHeader'
-import FollowButton from '@/components/journal/FollowButton'
-import { ProfileFeed } from '@/components/journal/BlogProfile'
-import { profileHref } from '@/lib/journal/types'
 import ActiveSessionTimer, { type ProfileActiveSession } from '@/components/ActiveSessionTimer'
 import WeeklyActivityChart from '@/components/WeeklyActivityChart'
 import PersonalNavigation from '@/components/PersonalNavigation'
@@ -43,7 +40,6 @@ interface UserProfile {
     isPro?: boolean
     lastSeenAt?: string | null
     profileViews?: number
-    followers: number
   }
   stats: {
     totalSessions: number
@@ -105,17 +101,6 @@ interface WallMessage {
 export default function UserProfilePage({ userId, isAnonymous, navigation = 'workspace' }: { userId: string; isAnonymous: boolean; navigation?: 'workspace' | 'blogs' }) {
   const inBlogs = navigation === 'blogs'
   const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
-  // The achievements list expands through its own `tab=achievements` link.
-  const requestedTab = searchParams.get('tab')
-  const tab = requestedTab === 'wall' ? 'wall' : isAnonymous || requestedTab === 'stats' || requestedTab === 'achievements' ? 'stats' : 'posts'
-  const tabHref = (value: string) => {
-    const query = new URLSearchParams(searchParams.toString())
-    for (const key of Array.from(query.keys())) if (key === 'tab' || key.startsWith('achievement')) query.delete(key)
-    if (value !== 'posts') query.set('tab', value)
-    return `${pathname}${query.size ? `?${query}` : ''}`
-  }
   const { language, t } = useI18n()
   const copy = communityCopy[language]
   const locale = language === 'es' ? 'es-ES' : 'en-US'
@@ -525,14 +510,6 @@ export default function UserProfilePage({ userId, isAnonymous, navigation = 'wor
     </main></div>
   }
 
-  const recentSessions = <aside className="community-panel" aria-labelledby="profile-recent-heading">
-    <header className="community-panel-heading"><h2 id="profile-recent-heading">{copy.recent}</h2></header>
-    {profile.recentSessions.length ? <div className="profile-recent-list">{profile.recentSessions.map(session => <div key={session.id} className="profile-session">
-      {session.type === 'WORK' || session.type === 'TIME_TRACKING' ? <Clock size={16} aria-hidden="true" /> : <Coffee size={16} aria-hidden="true" />}
-      <div><strong>{getSessionTypeLabel(session.type)}</strong><p>{session.task}</p></div><div className="profile-session-time"><strong>{session.duration}:00</strong><time dateTime={session.createdAt}>{formatTime(session.createdAt)}</time></div>
-    </div>)}</div> : <p className="community-muted">{copy.noSessions}</p>}
-  </aside>
-
   return (
     <div className={`community-page garden-page profile-page${inBlogs ? ' blog-profile-page' : ''}`} lang={language} data-no-translate>
       {inBlogs ? <BlogHeader /> : <Navbar compact />}
@@ -554,20 +531,11 @@ export default function UserProfilePage({ userId, isAnonymous, navigation = 'wor
             <div className="profile-meta"><span><Calendar size={13} aria-hidden="true" />{copy.joined} {formatDate(profile.user.createdAt)}</span><span><Eye size={13} aria-hidden="true" />{(profile.user.profileViews ?? 0).toLocaleString(locale)} {copy.views}</span></div>
             {!isUserOnline && <p className="community-muted mt-2">{getLastSeenLabel(profile.user.lastSeenAt)}</p>}
             {isOwnProfile && <div className="community-actions mt-4"><Link href="/settings" className="community-button"><Pencil size={14} aria-hidden="true" />{copy.edit}</Link><button type="button" className="community-button" onClick={handleLogout}><LogOut size={14} aria-hidden="true" />{copy.logout}</button></div>}
-            {!isAnonymous && !isOwnProfile && <div className="mb mt-4"><FollowButton userId={userId} count={profile.user.followers} /></div>}
           </div>
           <ActiveSessionTimer activeSession={profile.activeSession} isUserOnline={isUserOnline} isUserWorking={isUserWorking} />
           {!isAnonymous && <ProfileFriends key={currentUser?.id} userId={userId} inBlogs={inBlogs} />}
         </header>
 
-        <nav className="community-panel mb mb-tabs mb-user-tabs" aria-label={language === 'es' ? 'Secciones del perfil' : 'Profile sections'}>
-          {[...(isAnonymous ? [] : [['posts', language === 'es' ? 'Publicaciones' : 'Posts']]), ['stats', language === 'es' ? 'Estadísticas' : 'Statistics'], ['wall', language === 'es' ? 'Muro' : 'Wall']].map(([key, label]) => <Link key={key} href={tabHref(key)} scroll={false} aria-current={tab === key ? 'page' : undefined}>{label}</Link>)}
-          {!isAnonymous && <Link className="mb-tabs-end" href={profileHref(profile.user.username)}>{language === 'es' ? 'Abrir microblog' : 'Open microblog'}</Link>}
-        </nav>
-
-        {tab === 'posts' && <div className="profile-columns"><section className="community-panel mb-panel"><ProfileFeed userId={userId} /></section>{recentSessions}</div>}
-
-        {tab === 'stats' && <>
         {userStats ? <section className="community-metrics profile-metrics" aria-label={copy.workTime}>
           <div className="community-metric"><span><Clock size={14} aria-hidden="true" />{copy.workTime}</span><strong>{totalFocusDisplay}</strong></div>
           <div className="community-metric"><span><Flame size={14} aria-hidden="true" />{copy.pomodoros}</span><strong>{totalPomodoros.toLocaleString(locale)}</strong></div>
@@ -609,12 +577,6 @@ export default function UserProfilePage({ userId, isAnonymous, navigation = 'wor
             <section className="community-panel"><header className="community-panel-heading"><div><h2>{copy.weekly}</h2><p>{copy.weekHint}</p></div></header>
               {userStats ? <WeeklyActivityChart Highcharts={Highcharts} weeklyData={weeklyData} weeklyCategories={weeklyCategories} weeklyActivity={userStats.weeklyActivity} /> : <p className="community-muted">{copy.statsUnavailable}</p>}
             </section>
-          </div>
-          {recentSessions}
-        </div>
-        </>}
-
-        {tab === 'wall' && <>
             <section className="community-panel" aria-labelledby="profile-wall-heading">
               <header className="community-panel-heading"><h2 id="profile-wall-heading"><MessageSquare size={18} aria-hidden="true" />{copy.wall}</h2><span className="community-badge">{copy.wallHint}</span></header>
               {canPostWallMessage ? <form noValidate onSubmit={handleWallSubmit}>
@@ -631,7 +593,15 @@ export default function UserProfilePage({ userId, isAnonymous, navigation = 'wor
               </div>
               {wallHasMore && !wallLoading && <button type="button" className="community-button mt-4" disabled={wallLoadingMore} onClick={loadMoreWallMessages}>{wallLoadingMore ? copy.loadingMessages : copy.more}</button>}
             </section>
-        </>}
+          </div>
+          <aside className="community-panel" aria-labelledby="profile-recent-heading">
+            <header className="community-panel-heading"><h2 id="profile-recent-heading">{copy.recent}</h2></header>
+            {profile.recentSessions.length ? <div className="profile-recent-list">{profile.recentSessions.map(session => <div key={session.id} className="profile-session">
+              {session.type === 'WORK' || session.type === 'TIME_TRACKING' ? <Clock size={16} aria-hidden="true" /> : <Coffee size={16} aria-hidden="true" />}
+              <div><strong>{getSessionTypeLabel(session.type)}</strong><p>{session.task}</p></div><div className="profile-session-time"><strong>{session.duration}:00</strong><time dateTime={session.createdAt}>{formatTime(session.createdAt)}</time></div>
+            </div>)}</div> : <p className="community-muted">{copy.noSessions}</p>}
+          </aside>
+        </div>
       </main>
       <CommunityDialog open={Boolean(pendingWallDelete)} title={copy.deleteMessageTitle} description={copy.deleteMessageHint} busy={Boolean(wallDeletingId)} onClose={() => setPendingWallDelete(null)}>
         {wallError && <p className="community-error" role="alert">{wallError}</p>}
