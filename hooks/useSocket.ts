@@ -75,6 +75,7 @@ const withSessionProfile = (session: ActiveSession): ActiveSession => {
     avatarUrl: user?.avatarUrl,
     experience: user?.experience ?? 0,
     isPro: Boolean(user?.isPro && (!user.proExpiresAt || new Date(user.proExpiresAt) > new Date())),
+    platform: /iPhone|Android.+Mobile/.test(navigator.userAgent) ? 'mobile' : undefined,
   }
 }
 

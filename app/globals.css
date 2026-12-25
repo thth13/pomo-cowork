@@ -2649,6 +2649,11 @@ button .inbox-message { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box
   color: var(--pixel-tomato-ink);
 }
 
+.coworker-tile-mobile {
+  flex: none;
+  opacity: .7;
+}
+
 .coworker-tile-task {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;

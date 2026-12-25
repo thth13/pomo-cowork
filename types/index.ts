@@ -183,6 +183,8 @@ export interface ActiveSession {
   type: SessionType
   startedAt: string
   status?: SessionStatus
+  /** Set when the timer was started on a phone. */
+  platform?: 'mobile'
 }
 
 export interface SessionStats {

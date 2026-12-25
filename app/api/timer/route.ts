@@ -1,42 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { hasActiveProAccess } from '@/lib/pro'
 import { POST as createSession } from '@/app/api/sessions/route'
 import { PUT as updateSession } from '@/app/api/sessions/[id]/route'
+import { noCache, timerAccount as account, timerSnapshot } from '@/lib/timerSnapshot'
 import { SessionType } from '@/types'
 
 export const dynamic = 'force-dynamic'
-
-const noCache = { 'Cache-Control': 'no-store' }
-async function account(request: NextRequest) {
-  const token = getTokenFromHeader(request.headers.get('authorization'))
-  const payload = token ? verifyToken(token, { allowGuest: true }) : null
-  if (!payload) return null
-  return prisma.user.findUnique({ where: { id: payload.userId }, include: { settings: true } })
-}
 
 export async function GET(request: NextRequest) {
   try {
     const user = await account(request)
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: noCache })
-    const relatedSessionId = request.nextUrl.searchParams.get('relatedSessionId')
-    const [session, lastSession, relatedSession] = await Promise.all([
-      prisma.pomodoroSession.findFirst({
-        where: { userId: user.id, status: { in: ['ACTIVE', 'PAUSED'] } },
-        orderBy: { createdAt: 'desc' },
-        include: { room: { select: { id: true, name: true, backgroundGradientKey: true } } },
-      }),
-      prisma.pomodoroSession.findFirst({ where: { userId: user.id, status: { in: ['COMPLETED', 'CANCELLED'] } }, orderBy: { endedAt: 'desc' } }),
-      relatedSessionId && relatedSessionId.length <= 200
-        ? prisma.pomodoroSession.findFirst({ where: { id: relatedSessionId, userId: user.id } })
-        : Promise.resolve(null),
-    ])
-    return NextResponse.json({
-      serverNow: Date.now(), session, lastSession,
-      ...(relatedSessionId ? { relatedSession } : {}),
-      user: { id: user.id, username: user.username, canTimeTrack: hasActiveProAccess(user), settings: user.settings },
-    }, { headers: noCache })
+    return NextResponse.json(await timerSnapshot(user, request.nextUrl.searchParams.get('relatedSessionId')), { headers: noCache })
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500, headers: noCache })
   }
@@ -61,6 +37,7 @@ export async function POST(request: NextRequest) {
         type: body.mode, duration, task: typeof body.task === 'string' && body.task.trim() ? body.task.trim().slice(0, 500) : labels[body.mode as SessionType],
         ...(body.mode === SessionType.WORK || body.mode === SessionType.TIME_TRACKING ? { workProjectId: body.workProjectId, taskRecordId: body.taskRecordId } : {}),
         expectedSessionId: null,
+        ...(body.id !== undefined ? { id: body.id } : {}),
       }))
     }
     if (!['pause', 'resume', 'stop', 'complete'].includes(body.action)) return NextResponse.json({ error: 'INVALID_SETTINGS' }, { status: 400 })

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
+import { isClientSessionId } from '@/lib/offlineSessions'
 import { SessionType } from '@/types'
 import { dismissResults, waitingStatuses, participating, settleDue } from '@/lib/friends/sessions'
 
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
   try {
     const authHeader = request.headers.get('authorization')
     const token = getTokenFromHeader(authHeader)
-    const { task, duration, type, anonymousId, startedAt, roomId, projectId, workProjectId, taskRecordId, expectedSessionId } = await request.json()
+    const { task, duration, type, anonymousId, startedAt, roomId, projectId, workProjectId, taskRecordId, expectedSessionId, id } = await request.json()
 
     if (
       typeof task !== 'string' ||
@@ -177,6 +178,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A task requires a project' }, { status: 400 })
     }
 
+    // A client that lost the reply asks again with the same ID.
+    const sessionId = isClientSessionId(id) ? id : undefined
+    if (sessionId) {
+      const existing = await prisma.pomodoroSession.findUnique({ where: { id: sessionId } })
+      if (existing) return existing.userId === userId
+        ? NextResponse.json(existing)
+        : NextResponse.json({ error: 'STALE' }, { status: 409 })
+    }
+
     if (token) await settleDue(userId)
     const session = await prisma.$transaction(async (tx) => {
       // Serialize session creation per user, including concurrent browser tabs.
@@ -213,6 +223,7 @@ export async function POST(request: NextRequest) {
 
       return tx.pomodoroSession.create({
         data: {
+          ...(sessionId ? { id: sessionId } : {}),
           userId,
           projectId: focusProjectId,
           ...(normalizedRoomId ? { roomId: normalizedRoomId } : {}),

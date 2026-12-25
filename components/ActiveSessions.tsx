@@ -5,7 +5,7 @@ import { userProfileHref } from '@/lib/userProfile'
 import { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Clock, Crown, User, ExternalLink, MoreHorizontal } from 'lucide-react'
+import { Clock, Crown, User, ExternalLink, MoreHorizontal, Smartphone } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { TIME_TRACKER_DURATION_MINUTES } from '@/store/useTimerStore'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -262,8 +262,8 @@ function SessionCard({
         <Link
           href={userProfileHref({ id: session.userId, username: session.username, isAnonymous: isUnregistered })}
           className="coworker-tile-profile"
-          aria-label={`${displayName}${session.isPro ? ' · Pro' : ''} · ${t.activeSessions.online} · ${statusLabel} · ${session.task || ''} · ${formatTime(elapsedSeconds)}`}
-          title={`${displayName}${session.isPro ? ' · Pro' : ''}${isCurrentUser ? ` (${t.activeSessions.you})` : ''} · ${statusLabel} · ${session.task || ''}`}
+          aria-label={`${displayName}${session.isPro ? ' · Pro' : ''} · ${t.activeSessions.online}${session.platform === 'mobile' ? ` · ${t.activeSessions.onMobile}` : ''} · ${statusLabel} · ${session.task || ''} · ${formatTime(elapsedSeconds)}`}
+          title={`${displayName}${session.isPro ? ' · Pro' : ''}${isCurrentUser ? ` (${t.activeSessions.you})` : ''}${session.platform === 'mobile' ? ` · ${t.activeSessions.onMobile}` : ''} · ${statusLabel} · ${session.task || ''}`}
         >
           <span className="coworker-tile-portrait">
             <span className="coworker-tile-avatar">
@@ -278,6 +278,7 @@ function SessionCard({
             <span className="coworker-tile-identity">
               <span className="coworker-tile-name">{nameContent}</span>
               {session.isPro && <Crown className="coworker-tile-pro" size={12} aria-hidden="true" />}
+              {session.platform === 'mobile' && <Smartphone className="coworker-tile-mobile" size={12} aria-hidden="true" />}
             </span>
             <span className="coworker-tile-task">{session.task || getSessionTypeLabel(session.type)}</span>
             <span className="coworker-tile-time">{formatTime(elapsedSeconds)}</span>
@@ -383,6 +384,11 @@ function SessionCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 sm:mb-2 flex-wrap">
               <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">{nameContent}</h3>
+              {session.platform === 'mobile' && (
+                <span title={t.activeSessions.onMobile} className="text-gray-500 dark:text-slate-400">
+                  <Smartphone size={14} role="img" aria-label={t.activeSessions.onMobile} />
+                </span>
+              )}
               {isCurrentUser && (
                 <span className="text-xs px-2 py-0.5 sm:py-1 rounded-full font-medium bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 whitespace-nowrap">
                   {t.activeSessions.you}

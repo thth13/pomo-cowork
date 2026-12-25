@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { randomUUID } from 'crypto'
 import { flushTogglExports } from '@/lib/toggl'
 import { prisma } from '@/lib/db'
 import { notifyChatRemoval } from '@/lib/chatRemoval'
@@ -7,6 +6,7 @@ import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { SessionStatus, SessionType } from '@/types'
 import { finishSession } from '@/lib/finishSession'
+import { notifyRankUp } from '@/lib/rankUpNotification'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,28 +171,7 @@ export async function PUT(
         }
       }
 
-      const rankUp = completionResult.progression?.rankUp
-      if (rankUp?.shouldNotify) {
-        try {
-          const title = `New rank: ${rankUp.rankName}`
-          const message = `Congratulations! You reached ${rankUp.rankName} with ${rankUp.experience.toLocaleString('en-US')} XP.`
-
-          // Raw SQL avoids stale generated-client enum validation in long-running dev processes.
-          await prisma.$executeRaw`
-            INSERT INTO "notifications" ("id", "userId", "type", "title", "message", "createdAt")
-            VALUES (
-              ${randomUUID()},
-              ${effectiveUserId},
-              CAST('RANK_UP' AS "NotificationType"),
-              ${title},
-              ${message},
-              CURRENT_TIMESTAMP
-            )
-          `
-        } catch (error) {
-          console.error('Failed to create rank-up notification:', error)
-        }
-      }
+      await notifyRankUp(effectiveUserId, completionResult.progression?.rankUp)
 
       return NextResponse.json({
         ...completionResult.session,

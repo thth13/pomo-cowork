@@ -95,6 +95,9 @@ export async function finishSession(
       )
     : 0
   const longestStreak = Math.max(user.longestStreak, nextStreak)
+  // A session that arrives late must not move the streak back.
+  const progressionDay = getUtcDayStart(progressionDate)
+  const lastStreakDate = user.lastStreakDate && user.lastStreakDate > progressionDay ? user.lastStreakDate : progressionDay
   const previousRank = getRank(user.experience)
   const updatedExperience = user.experience + experienceAwarded
   const updatedRank = getRank(updatedExperience)
@@ -116,7 +119,7 @@ export async function finishSession(
           ? {
               currentStreak: nextStreak,
               longestStreak,
-              lastStreakDate: getUtcDayStart(progressionDate),
+              lastStreakDate,
             }
           : {}),
       },

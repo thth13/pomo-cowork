@@ -25,6 +25,11 @@ interface PomodoroSession {
   duration: number
   status?: 'PAUSED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
   socketId?: string
+  // The device the timer was started on, shown next to the person.
+  platform?: 'mobile'
+  // A phone closes its socket when the app leaves the screen, while its timer goes on.
+  background?: boolean
+  leftAt?: number
   lastUpdate?: number
   startTime: number
   chatMessageId?: string
@@ -74,6 +79,9 @@ const sessionActivity = new Map<string, { session: PomodoroSession; touchedAt: n
 const startOperations = new Map<string, Promise<void>>()
 const endOperations = new Map<string, Promise<void>>()
 const ACTIVITY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+// How long an app in the background keeps a session without an end of its own in the list.
+const BACKGROUND_PAUSED_MS = 60 * 60 * 1000
+const BACKGROUND_TRACKING_MS = 12 * 60 * 60 * 1000
 const onlineUsers = new Map<string, number>()
 const socketUserMap = new Map<string, string>()
 const userConnectionCounts = new Map<string, number>()
@@ -293,8 +301,17 @@ const serializeSessions = () =>
     duration: session.duration,
     timeRemaining: session.timeRemaining,
     startedAt: session.startedAt,
-    status: session.status
+    status: session.status,
+    platform: session.platform
   }))
+
+const hasLeft = (session: PomodoroSession) => {
+  if (!session.leftAt) return false
+  const away = Date.now() - session.leftAt
+  if (session.status === 'PAUSED') return away > BACKGROUND_PAUSED_MS
+  if (session.type === 'TIME_TRACKING') return away > BACKGROUND_TRACKING_MS
+  return Date.now() > session.startTime + session.duration * 60_000
+}
 
 // Periodic cleanup of outdated sessions (every minute)
 setInterval(() => {
@@ -312,7 +329,7 @@ setInterval(() => {
   let cleaned = 0
   sessions.forEach((session, sessionId) => {
     const elapsed = (Date.now() - session.startTime) / 1000
-    if (session.status !== 'PAUSED' && elapsed > session.duration * 60 + 300) {
+    if ((session.status !== 'PAUSED' && elapsed > session.duration * 60 + 300) || hasLeft(session)) {
       sessions.delete(sessionId)
       cleaned += 1
     }
@@ -582,6 +599,9 @@ io.on('connection', (socket) => {
     const startTime = new Date(sessionData.startedAt).getTime() || Date.now()
     const sessionRecord: PomodoroSession = {
       ...sessionData,
+      platform: sessionData.platform === 'mobile' ? 'mobile' : undefined,
+      background: undefined,
+      leftAt: undefined,
       status: sessionData.status ?? 'ACTIVE',
       timeRemaining: sessionData.timeRemaining ?? sessionData.duration * 60,
       socketId: socket.id,
@@ -742,6 +762,10 @@ io.on('connection', (socket) => {
 
     sessions.set(sessionData.id, {
       ...sessionData,
+      platform: existingSession ? existingSession.platform : sessionData.platform === 'mobile' ? 'mobile' : undefined,
+      // Only the app itself says that it is back; an open tab of the website does not.
+      background: sessionData.background === false ? false : existingSession?.background,
+      leftAt: undefined,
       status: sessionData.status ?? existingSession?.status ?? 'ACTIVE',
       timeRemaining: effectiveTimeRemaining,
       socketId: socket.id,
@@ -753,6 +777,15 @@ io.on('connection', (socket) => {
     })
 
     io.emit('session-update', serializeSessions())
+  })
+
+  // The app is about to disconnect because it left the screen. Its session stays in the list.
+  socket.on('session-background', (sessionId: string, acknowledge?: (accepted: boolean) => void) => {
+    const session = sessions.get(sessionId)
+    const ownerId = socketUserMap.get(socket.id) ?? anonymousSockets.get(socket.id)
+    const accepted = Boolean(session && ownerId && session.userId === ownerId)
+    if (session && accepted) session.background = true
+    if (typeof acknowledge === 'function') acknowledge(accepted)
   })
 
   socket.on('session-pause', (sessionId: string) => {
@@ -972,8 +1005,13 @@ io.on('connection', (socket) => {
       if (session.socketId === socket.id) {
         const activity = sessionActivity.get(sessionId)
         if (activity) activity.touchedAt = Date.now()
-        sessions.delete(sessionId)
         disconnectedSessionIds.push(sessionId)
+        if (session.background) {
+          session.socketId = undefined
+          session.leftAt = Date.now()
+        } else {
+          sessions.delete(sessionId)
+        }
       }
     })
     if (disconnectedSessionIds.length > 0) {
