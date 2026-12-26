@@ -1,24 +1,49 @@
 import { useEffect, useReducer } from 'react'
-import useSWR from 'swr'
+import useSWR, { mutate as mutateCache } from 'swr'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useFocusPreferencesStore } from '@/store/useFocusPreferencesStore'
 import type { PublicPair } from '@/lib/friends/types'
+import { useConnectionStore } from '@/store/useConnectionStore'
 import { useRoomStore } from '@/store/useRoomStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { SessionStatus } from '@/types'
 
 export const activePairsUrl = '/api/friends/active'
 
-async function fetchPairs(url: string) {
-  const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) throw new Error('Could not load active pairs')
-  const { pairs, serverNow }: { pairs: PublicPair[]; serverNow: number } = await response.json()
+export type PairsMessage = { pairs: PublicPair[]; serverNow: number }
+
+const onLocalClock = ({ pairs, serverNow }: PairsMessage) => {
   const offset = serverNow - Date.now()
   return pairs.map(pair => ({ ...pair, start: pair.start - offset, end: pair.end - offset }))
 }
 
+async function fetchPairs(url: string) {
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) throw new Error('Could not load active pairs')
+  const { pairs, serverNow }: PairsMessage = await response.json()
+  // The CDN can replay this response for a few seconds, and Age says for how long.
+  const age = Number(response.headers.get('age')) || 0
+  return onLocalClock({ pairs, serverNow: serverNow + age * 1000 })
+}
+
+/** Null means the socket has no list right now, so polling takes over. */
+export function receivePairs(message: PairsMessage | null) {
+  useConnectionStore.setState({ pairsLive: Boolean(message) })
+  if (message) void mutateCache(activePairsUrl, onLocalClock(message), { revalidate: false })
+}
+
+// Your own pair has just changed, so skip the shared CDN copy once.
+export function refreshActivePairs() {
+  return mutateCache(activePairsUrl, fetchPairs(`${activePairsUrl}?fresh=${Date.now()}`), { revalidate: false })
+}
+
 export function useActivePairs(enabled: boolean, now: number) {
-  const { data, error, mutate } = useSWR(enabled ? activePairsUrl : null, fetchPairs, { refreshInterval: 10000 })
+  const live = useConnectionStore(state => state.pairsLive)
+  const { data, error, mutate } = useSWR(enabled ? activePairsUrl : null, fetchPairs, {
+    // Polling is only the fallback while the socket is not sending pairs.
+    refreshInterval: live ? 0 : 10000,
+    revalidateIfStale: !live, revalidateOnFocus: !live, revalidateOnReconnect: !live,
+  })
   return { pairs: data?.filter(pair => pair.end > now), error, refreshPairs: mutate }
 }
 

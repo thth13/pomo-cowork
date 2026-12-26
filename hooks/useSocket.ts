@@ -7,6 +7,7 @@ import { useTimerStore } from '@/store/useTimerStore'
 import { SessionStatus, type ActiveSession, type ChatMessage, type User } from '@/types'
 import { useFocusPreferencesStore } from '@/store/useFocusPreferencesStore'
 import { useConnectionStore } from '@/store/useConnectionStore'
+import { receivePairs, refreshActivePairs } from '@/hooks/useRoomSessions'
 import { getOrCreateAnonymousId, getAnonymousUsername } from '@/lib/anonymousUser'
 
 // Singleton socket to avoid multiple connections per tab
@@ -31,6 +32,8 @@ type SessionEvent = {
 const pendingSessionEvents: SessionEvent[] = []
 const sessionSnapshots = new Map<string, ActiveSession>()
 const inFlightSessionEvents = new Set<SessionEvent>()
+// Friends to signal once the socket is back.
+const unsentFriends = new Set<string>()
 
 const currentOwnerId = () => useAuthStore.getState().user?.id ?? getOrCreateAnonymousId()
 
@@ -118,6 +121,8 @@ function createLiveSocket(mode: 'observer' | 'workspace') {
     if (mode === 'observer' || !useFocusPreferencesStore.getState().offline) setActiveSessions(sessions)
   })
 
+  socket.on('pairs-update', receivePairs)
+
   socket.on('user-online', (data: { userId: string, online: boolean }) => {
     updateUserPresence(data.userId, data.online)
   })
@@ -134,6 +139,7 @@ function createLiveSocket(mode: 'observer' | 'workspace') {
   const reset = () => {
     setActiveSessions([])
     resetPresence()
+    receivePairs(null)
     setConnectionStatus(false)
   }
   socket.on('connect_error', reset)
@@ -167,6 +173,8 @@ function connectWorkspaceSocket() {
   socket.on('friends-changed', () => window.dispatchEvent(new Event('pomo:friends-changed')))
 
   const unsubscribePreferences = useFocusPreferencesStore.subscribe((state, previous) => {
+    // Going offline also hides your pair, once the account has saved it.
+    if (previous.syncStatus === 'saving' && state.syncStatus === 'saved') socket.emit('pairs-changed')
     if (state.offline === previous.offline) return
     if (state.offline) {
       pendingSessionEvents.length = 0
@@ -185,9 +193,19 @@ function connectWorkspaceSocket() {
     }
   })
 
+  let missedSignals = false
+  const missSignals = () => { missedSignals = true }
+  socket.on('disconnect', missSignals)
+  socket.on('connect_error', missSignals)
+
   // Socket.IO fires connect on both initial connection and every reconnect.
   socket.on('connect', () => {
     socket.emit('join-presence', buildPresencePayload(useAuthStore.getState().user))
+    const friendIds = Array.from(unsentFriends)
+    unsentFriends.clear()
+    friendIds.forEach(notifyFriendsChanged)
+    if (missedSignals) window.dispatchEvent(new Event('pomo:friends-changed'))
+    missedSignals = false
     flushSessionEvents()
     syncCurrentSession()
   })
@@ -246,7 +264,15 @@ export function useWorkspaceSocketConnection() {
 // Only invalidate the other workspace. All private state comes from the authenticated API.
 export function notifyFriendsChanged(friendId: string) {
   const { token } = useAuthStore.getState()
-  if (token && sharedSocket?.connected) sharedSocket.emit('friends-changed', { token, friendId })
+  if (!token) return
+  if (sharedSocket?.connected) sharedSocket.emit('friends-changed', { token, friendId })
+  else unsentFriends.add(friendId)
+}
+
+/** Your own pair started, changed phase or ended. */
+export function notifyPairsChanged() {
+  if (sharedSocket?.connected) sharedSocket.emit('pairs-changed')
+  if (!useConnectionStore.getState().pairsLive) void refreshActivePairs().catch(() => {})
 }
 
 export function useSocket() {

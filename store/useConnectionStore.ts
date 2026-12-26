@@ -3,6 +3,8 @@ import { create } from 'zustand'
 interface ConnectionState {
   isConnected: boolean
   isChecking: boolean
+  /** The socket is sending focus pairs, so nothing has to poll for them. */
+  pairsLive: boolean
   onlineUserIds: Record<string, true>
   onlineUserCount: number
   anonymousOnlineCount: number
@@ -19,6 +21,7 @@ interface ConnectionState {
 export const useConnectionStore = create<ConnectionState>((set) => ({
   isConnected: false,
   isChecking: true,
+  pairsLive: false,
   onlineUserIds: {},
   onlineUserCount: 0,
   anonymousOnlineCount: 0,

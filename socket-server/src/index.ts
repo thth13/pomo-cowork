@@ -1,5 +1,6 @@
 import dotenv from 'dotenv'
 import { registerFocusVideo } from './focusVideo'
+import { registerFocusPairs } from './focusPairs'
 import { registerBodyDoubling } from './bodyDoubling'
 import express from 'express'
 import type { Server } from 'http'
@@ -170,6 +171,7 @@ const clearReactionsTargetingUser = (userId: string, ioServer: IOServer) => {
 // URL to Next.js API
 const API_URL = process.env.API_URL || 'http://localhost:3000'
 registerFocusVideo(io, API_URL)
+const refreshFocusPairs = registerFocusPairs(io, API_URL)
 
 // Function to save system messages to database via API
 const saveSystemMessageToDB = async (message: ChatMessage) => {
@@ -468,14 +470,27 @@ io.on('connection', (socket) => {
     emitPresenceSnapshot()
   })
 
+  // Clients rarely poll for friends, so signals sent close together wait for each other instead of being dropped.
+  const friendTargets = new Set<string>()
+  let friendToken: string | undefined
+  let friendTimer: NodeJS.Timeout | undefined
   let lastFriendUpdate = 0
-  socket.on('friends-changed', async (payload?: { token?: string; friendId?: string }) => {
-    const target = payload?.friendId
-    if (typeof target !== 'string' || !target || target.length > 150 || Date.now() - lastFriendUpdate < 300) return
+  const announceFriends = async () => {
+    friendTimer = undefined
     lastFriendUpdate = Date.now()
-    const author = await getChatAuthor(payload?.token)
+    const rooms = Array.from(friendTargets, id => `user-${id}`)
+    friendTargets.clear()
+    const author = await getChatAuthor(friendToken)
     if (!author) return
-    socket.to(`user-${target}`).to(`user-${author.id}`).emit('friends-changed')
+    socket.to([...rooms, `user-${author.id}`]).emit('friends-changed')
+    refreshFocusPairs()
+  }
+  socket.on('friends-changed', (payload?: { token?: string; friendId?: string }) => {
+    const target = payload?.friendId
+    if (typeof target !== 'string' || !target || target.length > 150 || friendTargets.size >= 20) return
+    friendTargets.add(target)
+    friendToken = payload?.token
+    friendTimer ??= setTimeout(() => void announceFriends(), Math.max(0, lastFriendUpdate + 300 - Date.now()))
   })
 
   let chatLookupTimes: number[] = []

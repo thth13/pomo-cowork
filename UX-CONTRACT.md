@@ -298,6 +298,16 @@ own-timer restoration retain their existing API owners. The retired active-list 
 also supplied admin-only registration dates; these are no longer shown in online
 cards and are never added to the public socket payload.
 
+Active Focus Friends pairs in the same list belong to the website. The socket server
+reads `/api/friends/active` after a change, at a phase end and every minute, then sends
+`pairs-update`. Clients poll that route every 10 seconds only while the socket sends no pairs.
+
+Private Focus Friends state never travels over the socket, whose presence IDs are not
+authenticated. `friends-changed` only tells a page to read `/api/friends` again. Signals
+are kept while disconnected and a reconnect triggers one read. While connected, polling is
+a safety net: every 2 minutes, or 30 seconds in a shared session. Pending invitations,
+the ready check and the open panel keep their short intervals.
+
 Timer ownership is fixed when the local session starts. Changing identity clears
 that local timer and its service-worker countdown; it does not cancel its database
 record or publish it under the next account. Same-account profile changes still

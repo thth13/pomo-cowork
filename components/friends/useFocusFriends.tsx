@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import useSWR, { mutate as refreshCache } from 'swr'
-import { activePairsUrl } from '@/hooks/useRoomSessions'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerActionsStore } from '@/store/useTimerActionsStore'
 import { useTimerStore } from '@/store/useTimerStore'
-import { notifyFriendsChanged, useSocket } from '@/hooks/useSocket'
+import { notifyFriendsChanged, notifyPairsChanged, useSocket } from '@/hooks/useSocket'
 import { recordFocusFriendsClick } from '@/lib/workspaceActivityClient'
 import { notifyTimerChanged } from '@/lib/timerEvents'
 import { sendMessageToServiceWorker } from '@/lib/serviceWorker'
@@ -32,20 +32,29 @@ export function useFocusFriends(home: boolean) {
   const [saving, setSaving] = useState(false)
   const [issue, setIssue] = useState<'stale' | 'error' | 'ended'>()
   const pending = useRef(false)
+  const missed = useRef(false)
+  const connected = useConnectionStore(state => state.isConnected)
+  const [pollEvery, setPollEvery] = useState(30000)
   const closedInvite = useRef<string>()
   const { emitSessionEnd } = useSocket()
   const personal = useTimerStore(state => state.currentSession?.id)
   const busy = useTimerActionsStore(state => state.busy)
   const { data, mutate, error } = useSWR<Awaited<ReturnType<typeof syncFriends>>>(home && token && owner ? ['/api/friends', owner] : null,
     () => syncFriends(token!, open), {
-      refreshInterval: state => state?.round?.waiting ? 2000 : state?.round && !state.round.complete ? 5000 : state?.invitation ? 3000 : open ? 7000 : 30000,
+      // A plain number, because SWR restarts the wait whenever a new function is passed.
+      refreshInterval: pollEvery,
       dedupingInterval: 800, refreshWhenHidden: false, errorRetryCount: 2,
     })
   const round = data?.round
+  // The socket signals changes and local timers cover deadlines, so a connected page only polls as a safety net.
+  // An open panel also shows friends' personal timers, which send no signal.
+  const nextPoll = round?.waiting ? 2000 : round && !round.complete ? (connected ? 30000 : 5000)
+    : data?.invitation ? 3000 : open ? 7000 : connected ? 120000 : 30000
+  useEffect(() => setPollEvery(nextPoll), [nextPoll])
   const publicPhase = round && !round.waiting && !round.complete && !round.alone ? round.end : null
   const lastPhase = useRef<number | null>(null)
   useEffect(() => {
-    if (lastPhase.current !== publicPhase) void refreshCache(activePairsUrl).catch(() => {})
+    if (lastPhase.current !== publicPhase) notifyPairsChanged()
     lastPhase.current = publicPhase
   }, [publicPhase])
   const invitation = data?.invitation
@@ -91,7 +100,8 @@ export function useFocusFriends(home: boolean) {
       if (timer !== undefined) return
       timer = window.setTimeout(() => {
         timer = undefined
-        if (!pending.current) void mutate().catch(() => {})
+        if (pending.current) missed.current = true
+        else void mutate().catch(() => {})
       }, 150)
     }
     window.addEventListener('pomo:friends-changed', update)
@@ -168,6 +178,9 @@ export function useFocusFriends(home: boolean) {
     } finally {
       pending.current = false
       setSaving(false)
+      // The reply may be older than a change signalled while it was on its way.
+      if (missed.current) void mutate().catch(() => {})
+      missed.current = false
     }
   }
 
