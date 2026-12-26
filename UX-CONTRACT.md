@@ -744,6 +744,13 @@ state through `/api/paddle/payment-method`. Past due shows Payment failed and Up
 payment method, which opens Paddle's page with a freshly requested link. A paid
 subscription whose webhook is late shows Paid and Check again.
 
+`usePaymentState` shares that answer across the site; accounts with Pro or without a
+linked subscription never request it. While a payment is overdue, PaywallModal shows
+PaymentFailedDialog instead of plans, and the navbar replaces Upgrade and the holiday
+sale with Payment failed; the holiday popup stays closed. PaymentFailedToast stays in the
+corner until closed and returns after 24 hours. It waits for other dialogs and toasts,
+and is hidden on Settings and Purchase, which explain the problem themselves.
+
 Checkout repeats the check on the server and returns 402 for a past-due or renewing
 subscription, so a second one cannot be bought. If Paddle cannot be reached, checkout
 fails instead of risking a double charge. Late `past_due` and `canceled` events of a

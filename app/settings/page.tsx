@@ -114,7 +114,7 @@ function AccountSettings() {
   const hasScheduledCancellation = Boolean(
     user?.paddleCancelAt && new Date(user.paddleCancelAt) > new Date()
   )
-  const payment = usePaymentState(user?.id, !isProMember && Boolean(user?.paddleSubscriptionId))
+  const payment = usePaymentState()
   const shouldPromptRegister = !isAuthenticated || user?.isAnonymous
 
   const openPaywallOrRegister = () => {

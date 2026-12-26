@@ -36,6 +36,7 @@ import { I18nProvider } from '@/components/I18nProvider'
 import RankUpToast from '@/components/RankUpToast'
 import JournalToast from '@/components/journal/JournalToast'
 import PremiumGrantModal from '@/components/PremiumGrantModal'
+import PaymentFailedToast from '@/components/PaymentFailedToast'
 import WalkingCompanion from '@/components/companion/WalkingCompanion'
 import { SHOW_MR_BEEP, SHOW_SUPPORT_POMO } from '@/lib/uiFeatures'
 import WorkspaceBoundary from '@/components/WorkspaceBoundary'
@@ -126,6 +127,7 @@ export default function RootLayout({
             <I18nProvider>
               <AppearanceProvider>
                 <AuthProvider>
+                  <PaymentFailedToast />
                   <RankUpToast />
                   <PremiumGrantModal />
                   <ProductUpdateProvider />

@@ -14,6 +14,8 @@ import { hasActiveProAccess } from '@/lib/proAccess'
 import { useHolidaySale } from '@/hooks/useHolidaySale'
 import { holidayPrices, proPlans, proPricing, type ProPlan } from '@/lib/proPricing'
 import PaywallFeatures from './PaywallFeatures'
+import PaymentFailedDialog from './PaymentFailedDialog'
+import { usePaymentState } from '@/hooks/usePaymentState'
 
 interface PaywallModalProps {
   onClose: () => void
@@ -23,7 +25,17 @@ interface PaywallModalProps {
   feature?: 'statistics' | 'rooms' | 'appearance' | 'sounds' | 'notes' | 'tracker'
 }
 
-export const PaywallModal = ({ onClose, initialPlan = 'yearly', trackOpen = true, description, feature }: PaywallModalProps) => {
+export const PaywallModal = (props: PaywallModalProps) => {
+  const { status } = usePaymentState()
+  // Once the overdue payment is settled this closes instead of turning into an offer.
+  const blocked = useRef(false)
+  if (status === 'past_due' || status === 'active') blocked.current = true
+  return blocked.current || status === 'checking'
+    ? <PaymentFailedDialog onClose={props.onClose} />
+    : <PlansModal {...props} />
+}
+
+const PlansModal = ({ onClose, initialPlan = 'yearly', trackOpen = true, description, feature }: PaywallModalProps) => {
   const [selectedPlan, setSelectedPlan] = useState<ProPlan>(initialPlan)
   const sale = useHolidaySale()
   const router = useRouter()
