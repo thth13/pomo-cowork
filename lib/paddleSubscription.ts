@@ -22,6 +22,7 @@ interface PaddleSubscriptionScheduledChange {
 
 interface PaddleSubscriptionManagementUrls {
   cancel?: string | null
+  update_payment_method?: string | null
 }
 
 export interface PaddleSubscription {
@@ -50,9 +51,10 @@ export async function paddleRequest<T>(path: string, init?: RequestInit): Promis
   const payload = await response.json()
 
   if (!response.ok) {
-    console.error('Paddle cancel subscription error:', payload)
+    console.error('Paddle request error:', payload)
     const message = payload?.error?.detail ?? payload?.error?.message ?? 'Paddle request failed'
-    const err = new Error(message) as Error & { code?: string }
+    const err = new Error(message) as Error & { code?: string; status?: number }
+    err.status = response.status
     if (response.status === 403) {
       err.code = 'paddle_forbidden'
     }
@@ -126,6 +128,40 @@ export async function findSubscriptionForUser(user: {
   }
 
   return response.data.find((subscription) => subscription.status === 'active') ?? response.data[0] ?? null
+}
+
+export interface PaymentState {
+  /** past_due: Paddle is still collecting a failed payment. active: paid, even if our webhook is late. */
+  status: 'past_due' | 'active' | 'none'
+  updateUrl: string | null
+}
+
+/**
+ * Asks Paddle about the subscription of an account that has no Pro access.
+ * Throws when Paddle cannot be asked, so that callers never mistake an outage for no debt.
+ */
+export async function getPaymentState(paddleSubscriptionId: string | null): Promise<PaymentState> {
+  const none: PaymentState = { status: 'none', updateUrl: null }
+  if (!paddleSubscriptionId) return none
+  try {
+    let id: string | null = paddleSubscriptionId
+    // Older transaction webhooks stored txn_ instead of the linked sub_ ID.
+    if (id.startsWith('txn_')) {
+      const transaction: { data: { subscription_id: string | null } } = await paddleRequest(`/transactions/${encodeURIComponent(id)}`)
+      id = transaction.data.subscription_id
+    }
+    if (!id) return none
+    const { data } = await paddleRequest<{ data: PaddleSubscription }>(`/subscriptions/${encodeURIComponent(id)}`)
+    if (data.status === 'past_due') {
+      return { status: 'past_due', updateUrl: data.management_urls?.update_payment_method ?? null }
+    }
+    // A subscription that is about to end will not be charged again.
+    const renews = data.status === 'active' || data.status === 'trialing'
+    return renews && data.scheduled_change?.action !== 'cancel' ? { status: 'active', updateUrl: null } : none
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return none
+    throw error
+  }
 }
 
 /** Stops billing at once, for accounts that are being deleted. Throws if billing could not be stopped. */

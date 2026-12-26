@@ -50,7 +50,7 @@ export default function Purchase({ plan, holiday, backHref }: PurchaseProps) {
 }
 
 function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: string; userId: string; email: string }) {
-  const { t: { purchase: copy, paywall }, language } = useI18n()
+  const { t: { purchase: copy, paywall, billing }, language } = useI18n()
   const { state, retry } = usePaddleCheckout({ ...props, language })
 
   if (state.status === 'active') return <Active />
@@ -58,6 +58,13 @@ function Checkout(props: Pick<PurchaseProps, 'plan' | 'holiday'> & { token: stri
   if (state.status === 'expired') return (
     <Status title={copy.expired}>
       <Link className="community-button" href="/pricing" replace>{paywall.choosePlan}</Link>
+    </Status>
+  )
+  if (state.status === 'past_due' || state.status === 'settled') return (
+    <Status title={state.status === 'settled' ? billing.settledHelp : copy.pastDue}>
+      <Link className="community-button community-button-primary" href="/settings#subscription">
+        {copy.openSettings}<ArrowRight size={16} aria-hidden />
+      </Link>
     </Status>
   )
   if (state.status === 'pending' || state.status === 'error' || state.status === 'unavailable') return (

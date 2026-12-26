@@ -330,6 +330,20 @@ export const translations = {
       congratulations: 'Congratulations!',
       active: 'Pomo Cowork Pro is active.',
       timer: 'Go to timer',
+      pastDue: 'Your last Pro payment didn’t go through. Update your payment method instead of buying again.',
+      openSettings: 'Open subscription settings',
+    },
+    billing: {
+      checking: 'Checking subscription…',
+      status: 'Status',
+      failed: 'Payment failed',
+      failedHelp: 'Update your payment method and pay the overdue amount to restore Pro. You don’t need to buy a new subscription.',
+      update: 'Update payment method',
+      opening: 'Checking payment…',
+      openError: 'Could not reach Paddle. Please try again.',
+      settled: 'Paid',
+      settledHelp: 'Your subscription is paid. Pro may take a minute to come back.',
+      refresh: 'Check again',
     },
     paywall: {
       holiday: {
@@ -750,6 +764,20 @@ export const translations = {
       congratulations: '¡Felicidades!',
       active: 'Pomo Cowork Pro está activo.',
       timer: 'Ir al temporizador',
+      pastDue: 'No se pudo cobrar tu último pago de Pro. Actualiza tu método de pago en lugar de volver a comprar.',
+      openSettings: 'Abrir ajustes de suscripción',
+    },
+    billing: {
+      checking: 'Comprobando la suscripción…',
+      status: 'Estado',
+      failed: 'Pago fallido',
+      failedHelp: 'Actualiza tu método de pago y abona el importe pendiente para recuperar Pro. No necesitas comprar otra suscripción.',
+      update: 'Actualizar método de pago',
+      opening: 'Comprobando el pago…',
+      openError: 'No se pudo conectar con Paddle. Inténtalo de nuevo.',
+      settled: 'Pagado',
+      settledHelp: 'Tu suscripción está pagada. Pro puede tardar un minuto en volver.',
+      refresh: 'Comprobar de nuevo',
     },
     paywall: {
       holiday: {

@@ -27,6 +27,7 @@ import AvatarUploader from '@/components/AvatarUploader'
 import { useI18n } from '@/components/I18nProvider'
 import AuthModal from '@/components/AuthModal'
 import { PaywallModal } from '@/components/PaywallModal'
+import { usePaymentState } from '@/hooks/usePaymentState'
 import { TIMER_SOUNDS } from '@/lib/timerSounds'
 import { playStartSound, playEndSound, disposeNotificationSound } from '@/lib/notificationSound'
 
@@ -113,6 +114,7 @@ function AccountSettings() {
   const hasScheduledCancellation = Boolean(
     user?.paddleCancelAt && new Date(user.paddleCancelAt) > new Date()
   )
+  const payment = usePaymentState(user?.id, !isProMember && Boolean(user?.paddleSubscriptionId))
   const shouldPromptRegister = !isAuthenticated || user?.isAnonymous
 
   const openPaywallOrRegister = () => {
@@ -184,11 +186,15 @@ function AccountSettings() {
       value: isProMember ? 'Pro' : 'Free',
       helper: isProMember ? 'Unlimited focus rooms and analytics.' : 'Upgrade to unlock Pro perks.',
     },
-    {
-      label: 'Status',
-      value: isProMember ? 'Active' : 'Inactive',
-      helper: isProMember ? 'Your subscription is currently active.' : 'No active subscription found.',
-    },
+    payment.status === 'past_due'
+      ? { label: t.billing.status, value: t.billing.failed, helper: t.billing.failedHelp }
+      : payment.status === 'active'
+        ? { label: t.billing.status, value: t.billing.settled, helper: t.billing.settledHelp }
+        : {
+          label: 'Status',
+          value: isProMember ? 'Active' : 'Inactive',
+          helper: isProMember ? 'Your subscription is currently active.' : 'No active subscription found.',
+        },
     ...(isProMember
       ? [
           {
@@ -778,7 +784,7 @@ function AccountSettings() {
             </div>
           </section>
 
-          <section className="settings-panel">
+          <section id="subscription" className="settings-panel">
             <div className="relative space-y-6">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-start gap-3">
@@ -810,6 +816,17 @@ function AccountSettings() {
                           : 'Cancel subscription'}
                     </button>
                   </div>
+                ) : payment.status === 'checking' ? (
+                  <button type="button" disabled className="settings-button">{t.billing.checking}</button>
+                ) : payment.status !== 'none' ? (
+                  <button
+                    type="button"
+                    onClick={payment.updatePaymentMethod}
+                    disabled={payment.opening}
+                    className="settings-button settings-button-primary"
+                  >
+                    {payment.opening ? t.billing.opening : payment.status === 'active' ? t.billing.refresh : t.billing.update}
+                  </button>
                 ) : !isProMember ? (
                   <button
                     type="button"
@@ -829,6 +846,10 @@ function AccountSettings() {
                   </button>
                 )}
               </div>
+
+              {payment.failed && (
+                <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t.billing.openError}</p>
+              )}
 
               {subscriptionMessage && (
                 <p

@@ -736,6 +736,19 @@ logout and offline periods. Requests are aborted and local state resets when the
 changes. Receiving a message refreshes auth to update the displayed Pro status.
 Runtime verification is left to the user; no tests, builds, app start or tsc are run.
 
+## Failed Pro payments
+
+`subscription.past_due` ends Pro access while Paddle keeps retrying the charge. For an
+account without Pro that still has a linked subscription, Settings asks Paddle for its
+state through `/api/paddle/payment-method`. Past due shows Payment failed and Update
+payment method, which opens Paddle's page with a freshly requested link. A paid
+subscription whose webhook is late shows Paid and Check again.
+
+Checkout repeats the check on the server and returns 402 for a past-due or renewing
+subscription, so a second one cannot be bought. If Paddle cannot be reached, checkout
+fails instead of risking a double charge. Late `past_due` and `canceled` events of a
+replaced subscription do not change the account.
+
 ## Focus project color
 
 Source: user request 2026-10-14; task API and project-color migration enforce that

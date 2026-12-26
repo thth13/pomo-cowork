@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { activateLifetime, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
+import { activateLifetime, currentSubscriptionUser, isLifetimePrice, subscriptionUser } from '@/lib/paddleAccess'
 import { recordProPurchase } from '@/lib/proPurchase'
 import { prisma } from '@/lib/db'
 import crypto from 'crypto'
@@ -178,14 +178,15 @@ export async function POST(request: NextRequest) {
     // User paid through period — let proExpiresAt expire naturally, just clear Pro flag if already expired
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { proExpiresAt: true } })
     const paddleCancelAt = getScheduledCancelDate(data)
+    const where = currentSubscriptionUser(userId, getSubscriptionId(data))
     if (user && user.proExpiresAt && user.proExpiresAt < new Date()) {
       await prisma.user.updateMany({
-        where: subscriptionUser(userId),
+        where,
         data: { isPro: false, paddleSubscriptionId: null, paddleCancelAt },
       })
     } else {
       await prisma.user.updateMany({
-        where: subscriptionUser(userId),
+        where,
         data: { paddleSubscriptionId: null, paddleCancelAt },
       })
     }
@@ -195,7 +196,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
-    await prisma.user.updateMany({ where: subscriptionUser(userId), data: { isPro: false } })
+    await prisma.user.updateMany({
+      where: currentSubscriptionUser(userId, getSubscriptionId(data)),
+      data: { isPro: false },
+    })
   }
 
   return NextResponse.json({ ok: true })

@@ -5,7 +5,7 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { hasActiveProAccess } from '@/lib/proAccess'
 
 type CheckoutState =
-  | { status: 'loading' | 'error' | 'unavailable' | 'expired' | 'active' | 'activating' }
+  | { status: 'loading' | 'error' | 'unavailable' | 'expired' | 'past_due' | 'settled' | 'active' | 'activating' }
   | { status: 'ready'; data: CheckoutEventsData; sale: boolean }
   | { status: 'pending'; transactionId: string }
 
@@ -106,6 +106,11 @@ export function usePaddleCheckout({ plan, holiday, language, token, email, userI
       if (response.status === 503) {
         window.clearTimeout(timeout)
         setState({ status: 'unavailable' })
+        return
+      }
+      if (response.status === 402) {
+        window.clearTimeout(timeout)
+        setState({ status: result.subscription === 'active' ? 'settled' : 'past_due' })
         return
       }
       if (response.status === 409) {
