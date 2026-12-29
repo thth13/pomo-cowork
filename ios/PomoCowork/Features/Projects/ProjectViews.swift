@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chooses what the next focus session counts toward.
+/// Chooses what the next focus session counts toward. A tap on a project chooses it and opens its tasks.
 struct ProjectPicker: View {
     /// Overrides the personal timer's selection, for shared sessions.
     var selection: String?? = nil
@@ -8,17 +8,26 @@ struct ProjectPicker: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var showsNew = false
+    @State private var expanded: String?
+    @State private var picked: String??
+    @State private var newTask = ""
+    @State private var isAdding = false
+    @State private var error: String?
+    @FocusState private var isTyping: Bool
 
-    private var current: String? { selection ?? app.timer.selectedItemId }
+    private var current: String? { picked ?? selection ?? app.timer.selectedItemId }
 
     var body: some View {
         NavigationStack {
             List {
-                row(nil)
+                Section { row(nil) }
                 ForEach(app.projects.projects.filter { !$0.completed }) { project in
                     Section {
-                        row(project)
-                        ForEach(app.projects.tasks(in: project).filter { !$0.completed }) { row($0) }
+                        projectRow(project)
+                        if expanded == project.id {
+                            ForEach(app.projects.tasks(in: project).filter { !$0.completed }) { row($0) }
+                            addRow(project)
+                        }
                     }
                 }
                 if app.projects.isLoaded, app.projects.projects.isEmpty {
@@ -34,27 +43,86 @@ struct ProjectPicker: View {
                 ToolbarItem(placement: .primaryAction) { Button("New project", systemImage: "plus") { showsNew = true } }
             }
             .sheet(isPresented: $showsNew) { ProjectEditor(project: nil) }
+            .errorAlert($error)
         }
         .presentationDetents([.medium, .large])
+        .sensoryFeedback(.selection, trigger: expanded)
+        .onAppear {
+            // Shows where the chosen task is.
+            if let item = app.projects.item(current), item.parentId != nil { expanded = item.parentId }
+        }
         .task { await app.projects.load() }
     }
 
+    private func pick(_ id: String?) {
+        guard current != id else { return }
+        picked = .some(id)
+        if let onPick { onPick(id) } else { app.timer.select(itemId: id) }
+    }
+
+    private func projectRow(_ project: WorkItem) -> some View {
+        let isExpanded = expanded == project.id, openTasks = app.projects.tasks(in: project).count { !$0.completed }
+        return Button {
+            isTyping = false
+            newTask = ""
+            // From one of its tasks back to the project itself.
+            if isExpanded, current != project.id { return pick(project.id) }
+            withAnimation(.snappy) { expanded = isExpanded ? nil : project.id }
+            if !isExpanded, app.projects.item(current)?.parentId != project.id { pick(project.id) }
+        } label: {
+            HStack(spacing: 12) {
+                Circle().fill(ProjectColor.color(project.color)).frame(width: 12, height: 12)
+                Text(project.title).foregroundStyle(Theme.ink).fontWeight(.medium)
+                Spacer()
+                if current == project.id { checkmark }
+                if openTasks > 0 { Text(openTasks, format: .number).font(.subheadline).monospacedDigit().foregroundStyle(Theme.muted) }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).rotationEffect(.degrees(isExpanded ? 90 : 0))
+            }
+            .contentShape(.rect)
+        }
+        .accessibilityAddTraits(current == project.id ? .isSelected : [])
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+    }
+
+    /// No project, or a task.
     private func row(_ item: WorkItem?) -> some View {
         Button {
-            if let onPick { onPick(item?.id) } else { app.timer.select(itemId: item?.id) }
+            pick(item?.id)
             dismiss()
         } label: {
             HStack(spacing: 12) {
-                if let item, item.parentId == nil {
-                    Circle().fill(ProjectColor.color(item.color)).frame(width: 12, height: 12)
-                } else if item != nil { Color.clear.frame(width: 12, height: 12) }
-                Text(item?.title ?? String(localized: "No project")).foregroundStyle(Theme.ink).fontWeight(item?.parentId == nil ? .medium : .regular)
+                if item != nil { Color.clear.frame(width: 12, height: 12) }
+                Text(item?.title ?? String(localized: "No project")).foregroundStyle(Theme.ink).fontWeight(item == nil ? .medium : .regular)
                 Spacer()
-                if current == item?.id { Image(systemName: "checkmark").foregroundStyle(Theme.tomato).fontWeight(.semibold) }
+                if current == item?.id { checkmark }
             }
             .contentShape(.rect)
         }
         .accessibilityAddTraits(current == item?.id ? .isSelected : [])
+    }
+
+    private var checkmark: some View { Image(systemName: "checkmark").foregroundStyle(Theme.tomato).fontWeight(.semibold) }
+
+    private func addRow(_ project: WorkItem) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Theme.tomato).frame(width: 12)
+            TextField("Add a task", text: $newTask).focused($isTyping).submitLabel(.done).onSubmit { add(to: project) }.disabled(isAdding)
+            if isAdding { ProgressView() }
+        }
+    }
+
+    /// A new task is most likely the next thing to work on, so it becomes the choice.
+    private func add(to project: WorkItem) {
+        let title = newTask.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty, !isAdding else { return }
+        isAdding = true
+        Task {
+            defer { isAdding = false }
+            do {
+                pick(try await app.projects.createTask(title: title, in: project).id)
+                newTask = ""
+            } catch { self.error = error.localizedDescription }
+        }
     }
 }
 

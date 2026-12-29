@@ -79,8 +79,8 @@ final class API {
         try await send("GET", path, query: query)
     }
 
-    func post<T: Decodable>(_ path: String, query: [String: String] = [:], _ body: [String: Any]) async throws -> T {
-        try await send("POST", path, query: query, body: body)
+    func post<T: Decodable>(_ path: String, query: [String: String] = [:], timeout: TimeInterval? = nil, _ body: [String: Any]) async throws -> T {
+        try await send("POST", path, query: query, body: body, timeout: timeout)
     }
 
     func put<T: Decodable>(_ path: String, _ body: [String: Any]) async throws -> T {
@@ -126,8 +126,9 @@ final class API {
         return request
     }
 
-    private func send<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: [String: Any]? = nil) async throws -> T {
+    private func send<T: Decodable>(_ method: String, _ path: String, query: [String: String] = [:], body: [String: Any]? = nil, timeout: TimeInterval? = nil) async throws -> T {
         var request = try makeRequest(method, path, query: query)
+        if let timeout { request.timeoutInterval = timeout }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)

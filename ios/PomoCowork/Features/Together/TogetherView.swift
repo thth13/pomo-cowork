@@ -44,11 +44,11 @@ struct TogetherView: View {
             let others = live.others(at: context.date + app.timer.clockOffset)
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(live.focusingCount(at: context.date + app.timer.clockOffset), format: .number)
+                    Text(live.workingCount(at: context.date + app.timer.clockOffset), format: .number)
                         .font(.system(size: 64, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.ink)
                         .contentTransition(.numericText())
                     HStack(spacing: 6) {
-                        Text("focusing now")
+                        Text("currently working")
                         if live.onlineCount > 0 { Text("· \(live.onlineCount) online").monospacedDigit() }
                         if !live.isConnected { Text("· Connecting…") }
                     }
@@ -56,10 +56,10 @@ struct TogetherView: View {
                 }
                 .accessibilityElement(children: .combine)
 
-                if let session = app.timer.session, let user = app.user {
-                    SessionRow(name: String(localized: "You"), avatar: user.avatarUrl, avatarName: user.username, task: session.task, type: session.type,
+                if live.showsMine, let session = app.timer.session {
+                    SessionRow(name: String(localized: "You"), avatar: app.user?.avatarUrl, avatarName: app.user?.username ?? String(localized: "You"), task: session.task, type: session.type,
                                isPaused: session.isPaused, remaining: session.remaining(at: context.date + app.timer.clockOffset),
-                               elapsed: session.elapsed(at: context.date + app.timer.clockOffset), total: Double(session.totalSeconds))
+                               elapsed: session.elapsed(at: context.date + app.timer.clockOffset), total: Double(session.totalSeconds), isMobile: live.isMineMobile)
                         .card(padding: 14)
                         .onTapGesture { app.tab = .timer }
                         .accessibilityAddTraits(.isButton)
@@ -68,7 +68,7 @@ struct TogetherView: View {
                 ForEach(others) { session in
                     let remaining = session.remaining(at: context.date + app.timer.clockOffset)
                     let row = SessionRow(name: session.username, avatar: session.avatarUrl, avatarName: session.username, task: session.task, type: session.type,
-                                         isPaused: session.isPaused, remaining: remaining, elapsed: session.duration * 60 - remaining, total: session.duration * 60)
+                                         isPaused: session.isPaused, remaining: remaining, elapsed: session.duration * 60 - remaining, total: session.duration * 60, isMobile: session.isMobile)
                     if let id = session.userId {
                         NavigationLink(value: Person(id: id, username: session.username, avatarUrl: session.avatarUrl)) { row }.buttonStyle(.plain)
                     } else { row }
@@ -124,6 +124,7 @@ private struct SessionRow: View {
     let remaining: TimeInterval
     let elapsed: TimeInterval
     let total: TimeInterval
+    let isMobile: Bool
 
     var body: some View {
         HStack(spacing: 14) {
@@ -132,7 +133,10 @@ private struct SessionRow: View {
                 Ring(progress: type == .tracking ? 1 : remaining / max(1, total), color: isPaused ? Theme.muted : type.tint, width: 3).frame(width: 54, height: 54)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                HStack(spacing: 5) {
+                    Text(name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                    if isMobile { MobileMark().font(.footnote).foregroundStyle(Theme.muted) }
+                }
                 Text(task.isEmpty ? type.title : task).font(.footnote).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)

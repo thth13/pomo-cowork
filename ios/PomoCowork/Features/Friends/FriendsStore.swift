@@ -120,7 +120,10 @@ final class FriendsStore {
         if let round, previous?.id != round.id || previous?.waiting != round.waiting { app.tab = .timer }
         let phaseEnded = previous?.isRunning == true && (round.map { $0.complete || $0.start != previous?.start } ?? true)
         let phaseStarted = round?.isRunning == true && (previous?.isRunning != true || previous?.start != round?.start)
-        if app.isActive, phaseEnded || phaseStarted { app.sounds.playIfEnabled(app.settings, phaseEnded ? .end : .start) }
+        // What happened while the app was away was announced by the notification, not now.
+        let changedAt = phaseEnded ? previous.map { $0.tracker ? .infinity : $0.end } : round?.start
+        let isNews = (changedAt ?? .infinity) / 1000 > app.activeSince.timeIntervalSince1970 + clockOffset
+        if app.isActive, isNews, phaseEnded || phaseStarted { app.sounds.playIfEnabled(app.settings, phaseEnded ? .end : .start) }
         if phaseEnded { app.sessionRecorded() }
         // Joining a running timer moves the owner's personal session into the round.
         if phaseStarted || phaseEnded { Task { await app.timer.refresh() } }

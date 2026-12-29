@@ -6,7 +6,10 @@ final class AppModel {
     enum Phase { case loading, ready, unavailable }
 
     private(set) var phase = Phase.loading
-    private(set) var user: User?
+    /// Nil until someone signs in or starts a timer; the first start creates a guest, as on the website.
+    private(set) var user: User? { didSet { AccountCache.user = user } }
+    /// Grows when another account takes over, so screens start over. A new guest keeps them.
+    private(set) var visit = 0
     var tab = AppTab.timer
     /// Offers to sign in or register, over any tab.
     var showsAuth = false
@@ -15,6 +18,8 @@ final class AppModel {
     let sounds = SoundPlayer()
     let notifications = TimerNotifications()
     let activities = LiveActivities()
+    @ObservationIgnored private let connectivity = Connectivity()
+    @ObservationIgnored private var guestCreation: Task<Void, any Error>?
     @ObservationIgnored private(set) lazy var timer = TimerStore(app: self)
     @ObservationIgnored private(set) lazy var projects = ProjectsStore(app: self)
     @ObservationIgnored private(set) lazy var live = LiveStore(app: self)
@@ -25,51 +30,83 @@ final class AppModel {
 
     /// Whether the app is on screen. Drives polling, the socket and sounds.
     private(set) var isActive = false
+    @ObservationIgnored private(set) var activeSince = Date.distantPast
 
     /// Without registration everything personal works; talking to other people needs an account.
-    var isGuest: Bool { user?.isAnonymous == true }
+    var isGuest: Bool { user?.isAnonymous ?? true }
 
-    var settings: UserSettings { user?.settings ?? UserSettings() }
+    var settings: UserSettings { unsavedSettings ?? user?.settings ?? UserSettings() }
+
+    /// Changes made without an account or a connection. They reach the server with the next chance.
+    private var unsavedSettings = AccountCache.settings { didSet { AccountCache.settings = unsavedSettings } }
 
     init() {
         api.token = Keychain.token
         api.onUnauthorized = { [weak self] in self?.refused($0) }
+        connectivity.start { [weak self] in self?.reconnected() }
     }
 
     // MARK: Account
 
     func restore() async {
+        guard api.token != nil else { begin(); return }
+        if let known = AccountCache.user {
+            // Opens at once, also without a connection.
+            enter(known)
+            await reloadUser()
+            return
+        }
         phase = .loading
         do {
-            if api.token == nil {
-                accept(try await api.post("/api/auth/guest", [:]))
-            } else {
-                enter(try await api.get("/api/auth/me"))
-            }
+            enter(try await api.get("/api/auth/me"))
         } catch APIError.unauthorized {
         } catch {
             if !error.isCancellation { phase = .unavailable }
         }
     }
 
+    /// Creates the guest that will own the first session or project.
+    func ensureUser() async throws {
+        if user == nil {
+            let creation = guestCreation ?? Task {
+                let response: AuthResponse = try await api.post("/api/auth/guest", timeout: 10, [:])
+                // Someone may have signed in meanwhile.
+                guard user == nil else { return }
+                api.token = response.token
+                Keychain.token = response.token
+                user = response.user
+                timer.adoptMemory()
+                live.announce()
+            }
+            guestCreation = creation
+            defer { guestCreation = nil }
+            try await creation.value
+        }
+        try await saveSettings()
+    }
+
     func logIn(email: String, password: String) async throws {
+        await timer.flush()
         let response: AuthResponse = try await api.post("/api/auth/login", ["email": email, "password": password])
         accept(response)
     }
 
     func register(email: String, username: String, password: String) async throws {
+        await timer.flush()
         let response: AuthResponse = try await api.post("/api/auth/register", withGuest([
             "email": email, "username": username, "password": password, "confirmPassword": password,
         ]))
-        accept(response)
+        accept(response, keepsSettings: true)
     }
 
     func logIn(google grant: GoogleSignIn.Grant) async throws {
+        await timer.flush()
         let response: AuthResponse = try await api.post("/api/auth/google/app", withGuest(["code": grant.code, "codeVerifier": grant.verifier]))
         accept(response)
     }
 
     func logIn(apple grant: AppleSignIn.Grant) async throws {
+        await timer.flush()
         var body: [String: Any] = ["code": grant.code]
         body["name"] = grant.name
         let response: AuthResponse = try await api.post("/api/auth/apple", withGuest(body))
@@ -88,8 +125,10 @@ final class AppModel {
         return !isGuest
     }
 
-    private func accept(_ response: AuthResponse) {
-        if user != nil { leave() }
+    private func accept(_ response: AuthResponse, keepsSettings: Bool = false) {
+        let settings = keepsSettings ? unsavedSettings : nil
+        leave()
+        unsavedSettings = settings
         api.token = response.token
         Keychain.token = response.token
         enter(response.user)
@@ -99,6 +138,15 @@ final class AppModel {
         self.user = user
         phase = .ready
         showsAuth = false
+        timer.adoptMemory()
+        timer.load()
+        projects.load(cachedFor: user.id)
+        if isActive { resume() }
+    }
+
+    /// Without an account the timer is ready to start, and the room and the chat can be seen.
+    private func begin() {
+        phase = .ready
         timer.load()
         if isActive { resume() }
     }
@@ -106,8 +154,7 @@ final class AppModel {
     func logOut() {
         leave()
         // The app goes on without an account, as the website does.
-        phase = .loading
-        Task { await restore() }
+        begin()
     }
 
     private func refused(_ path: String) {
@@ -128,8 +175,11 @@ final class AppModel {
         safety.reset()
         stats.reset()
         activities.reset()
+        if let id = user?.id { AccountCache.store(projects: nil, of: id) }
         user = nil
+        unsavedSettings = nil
         tab = .timer
+        visit += 1
     }
 
     func deleteAccount(password: String) async throws {
@@ -148,8 +198,9 @@ final class AppModel {
     }
 
     func reloadUser() async {
+        guard api.token != nil else { return }
         let token = api.token
-        guard let fresh: User = try? await api.get("/api/auth/me"), token == api.token else { return }
+        guard let fresh: User = try? await api.get("/api/auth/me"), token == api.token, user != nil else { return }
         let changed = fresh.username != user?.username || fresh.avatarUrl != user?.avatarUrl
         user = fresh
         if changed { live.announce() }
@@ -162,12 +213,35 @@ final class AppModel {
         user?.currentStreak = progression.currentStreak
     }
 
-    /// Saves any subset of the timer settings or profile fields.
+    /// Timer settings also work without an account or a connection.
+    func save(settings: UserSettings) async throws {
+        unsavedSettings = settings
+        timer.settingsChanged()
+        guard user != nil else { return }
+        do { try await saveSettings() } catch APIError.offline {}
+    }
+
+    private func saveSettings() async throws {
+        guard user != nil, let settings = unsavedSettings else { return }
+        let updated: User = try await api.put("/api/settings", [
+            "workDuration": settings.workDuration, "shortBreak": settings.shortBreak, "longBreak": settings.longBreak,
+            "longBreakAfter": settings.longBreakAfter, "soundEnabled": settings.soundEnabled, "soundVolume": settings.soundVolume,
+            "startSound": settings.startSound ?? "classic", "stopSound": settings.stopSound ?? "classic",
+            "notificationsEnabled": settings.notificationsEnabled,
+        ])
+        if let hidden = settings.offline, hidden != (updated.settings?.offline ?? false) { try await saveHidden(hidden) }
+        // Keep a change made while this one was on its way.
+        guard unsavedSettings == settings else { return }
+        user?.settings = updated.settings
+        user?.settings?.offline = settings.offline
+        unsavedSettings = nil
+    }
+
+    /// Saves any subset of the profile fields.
     func save(_ changes: [String: Any]) async throws {
         let updated: User = try await api.put("/api/settings", changes)
         let renamed = updated.username != user?.username || updated.avatarUrl != user?.avatarUrl
         user = updated
-        timer.settingsChanged()
         if renamed { live.announce() }
     }
 
@@ -179,10 +253,20 @@ final class AppModel {
     }
 
     func setHidden(_ hidden: Bool) async throws {
-        struct Preferences: Decodable { let offline: Bool }
-        let saved: Preferences = try await api.put("/api/settings/workspace", ["offline": hidden])
-        user?.settings?.offline = saved.offline
+        if user == nil {
+            var changed = settings
+            changed.offline = hidden
+            unsavedSettings = changed
+        } else {
+            try await saveHidden(hidden)
+            unsavedSettings?.offline = hidden
+            user?.settings?.offline = hidden
+        }
         live.visibilityChanged()
+    }
+
+    private func saveHidden(_ hidden: Bool) async throws {
+        let _: API.Ignored = try await api.put("/api/settings/workspace", ["offline": hidden])
     }
 
     // MARK: Lifecycle
@@ -190,13 +274,23 @@ final class AppModel {
     func setActive(_ active: Bool) {
         guard active != isActive else { return }
         isActive = active
+        if active { activeSince = .now }
         guard phase == .ready else { return }
-        if active { resume() } else { live.stop() }
+        if active { resume() } else { live.leaveScreen() }
+    }
+
+    private func reconnected() {
+        guard isActive else { return }
+        if phase == .ready { resume() } else if phase == .unavailable { Task { await restore() } }
     }
 
     private func resume() {
+        sounds.prepare(settings)
         live.start()
-        Task { await timer.refresh() }
+        Task {
+            await timer.refresh()
+            try? await saveSettings()
+        }
         Task { await projects.load() }
         guard !isGuest else { return }
         Task { await friends.refresh(full: true) }

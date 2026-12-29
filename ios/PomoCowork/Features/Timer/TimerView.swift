@@ -14,8 +14,8 @@ struct TimerView: View {
 
     private var timer: TimerStore { app.timer }
     private var isActive: Bool { timer.session != nil }
-    private var wallpaper: Wallpaper { .resolve(wallpaperId, scheme: systemScheme, hasPro: app.user?.hasPro == true) }
-    private var clockStyle: ClockStyle { savedClock.isPro && app.user?.hasPro != true ? .pixel : savedClock }
+    private var wallpaper: Wallpaper { .resolve(wallpaperId, scheme: systemScheme, hasPro: app.user?.usesPro == true) }
+    private var clockStyle: ClockStyle { savedClock.isPro && app.user?.usesPro != true ? .pixel : savedClock }
     private var palette: TimerPalette {
         switch wallpaper.kind {
         case .adaptive: isActive ? TimerPalette(isDark: true, fill: timer.mode.fill) : TimerPalette(isDark: systemScheme == .dark)
@@ -91,12 +91,12 @@ struct TimerView: View {
     }
 
     @ViewBuilder private var modes: some View {
-        if isActive {
+        if isActive || timer.mode == .tracking {
             Text(timer.session?.isPaused == true ? String(localized: "Paused") : timer.mode.title)
                 .font(.subheadline.weight(.semibold)).foregroundStyle(palette.muted).frame(height: 44)
         } else {
             HStack(spacing: 4) {
-                ForEach(SessionType.allCases.filter { $0 != .tracking || timer.canTrack }) { type in
+                ForEach(SessionType.allCases.filter { $0 != .tracking }) { type in
                     let isSelected = timer.mode == type
                     Button { timer.select(mode: type) } label: {
                         Group { if isSelected { Text(type.title) } else { Image(systemName: type.symbol) } }
@@ -222,7 +222,7 @@ struct TimerView: View {
             .buttonStyle(PressStyle())
             .disabled(timer.isPending)
         } else {
-            pixelButton(timer.mode.isBreak ? String(localized: "Start break") : String(localized: "Start focus")) { await timer.start() }
+            pixelButton(timer.mode.isBreak ? String(localized: "Start break") : timer.mode == .tracking ? String(localized: "Start") : String(localized: "Start focus")) { await timer.start() }
                 .buttonStyle(PressStyle())
                 .disabled(timer.isWorking)
         }

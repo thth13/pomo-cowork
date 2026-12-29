@@ -14,7 +14,7 @@ struct ProfileView: View {
             List {
                 if let user = app.user {
                     Section {
-                        ProfileHeader(name: user.username, avatar: user.avatarUrl, bio: user.description, isPro: user.hasPro) {
+                        ProfileHeader(name: user.username, avatar: user.avatarUrl, bio: user.description, isPro: user.usesPro) {
                             if !app.isGuest { Button("Edit profile") { showsEditor = true }.buttonStyle(ChipButtonStyle()) }
                         }
                         if app.isGuest {
@@ -22,6 +22,11 @@ struct ProfileView: View {
                         }
                         ProfileTotals(hours: profile?.stats.totalWorkHours, sessions: profile?.stats.completedSessions, streak: user.currentStreak)
                         RankProgress(experience: user.experience ?? 0)
+                    }
+                    .plainRow()
+                } else {
+                    Section {
+                        AccountPrompt(title: "Your profile", message: "Start a timer or create an account, and your progress will show up here.")
                     }
                     .plainRow()
                 }
@@ -265,7 +270,7 @@ struct UserProfileView: View {
         ScrollView {
             VStack(spacing: 32) {
                 ProfileHeader(name: profile?.user.username ?? person.name, avatar: profile?.user.avatarUrl ?? person.avatarUrl, bio: profile?.user.description,
-                              isPro: profile?.user.isPro ?? false, isOnline: app.live.onlineIds.contains(person.id)) {
+                              isPro: ProFeatures.isIncluded && profile?.user.isPro == true, isOnline: app.live.onlineIds.contains(person.id)) {
                     if !isMe { friendship.padding(.top, 4) }
                 }
                 if let profile {

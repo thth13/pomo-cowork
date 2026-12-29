@@ -83,6 +83,16 @@ struct StatsPeriod: Equatable {
         change = hasPrevious && previous > 0 ? Int((100 * Double(total - previous) / Double(previous)).rounded()) : nil
     }
 
+    /// The periods that can be shown, oldest first. A period needs its history from the first day on.
+    static func offsets(scope: StatsScope, today: String, minutes: [String: Int]) -> ClosedRange<Int> {
+        guard let earliest = minutes.keys.min(), earliest < today else { return 0...0 }
+        let calendar = DayKey.calendar
+        let first = calendar.dateInterval(of: scope.component, for: DayKey.date(earliest))!.start
+        let current = calendar.dateInterval(of: scope.component, for: DayKey.date(today))!.start
+        let count = calendar.dateComponents([scope.component], from: first, to: current).value(for: scope.component) ?? 0
+        return min(0, DayKey.key(first) == earliest ? -count : 1 - count)...0
+    }
+
     static func days(from start: String, to end: String) -> [String] {
         var result: [String] = [], day = start
         while day <= end { result.append(day); day = DayKey.shift(day, 1) }

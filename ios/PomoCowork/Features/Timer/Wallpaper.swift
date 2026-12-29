@@ -28,7 +28,7 @@ struct Wallpaper: Identifiable, Equatable {
     }
 
     /// Plain while idle, then the color of the running session.
-    static let adaptive = Wallpaper(id: "adaptive", name: "Adaptive", group: .color, kind: .adaptive)
+    static let adaptive = Wallpaper(id: "adaptive", name: "Chameleon", group: .color, kind: .adaptive)
     static let garden = Wallpaper(id: "grid", name: "Pocket Garden", group: .garden, kind: .garden)
     static let gardenNight = Wallpaper(id: "grid-night", name: "Pocket Garden Night", group: .garden, kind: .gardenNight)
 

@@ -65,13 +65,13 @@ Start right away, no account needed. A free account adds friends, shared session
 
 You can report messages and people, block anyone, and delete your account in the app.
 
-An internet connection is required.
+The timer also works offline. Chat, friends and sync need an internet connection.
 
 Terms: https://www.pomo-co.work/terms
 Privacy: https://www.pomo-co.work/privacy
 ```
 
-Pro в описании не упоминается намеренно: купить его в приложении нельзя.
+Pro в описании не упоминается намеренно: в версии 1.0 его функций нет ни у кого, даже у тех, кто купил Pro на сайте. Статистика за неделю, месяц и год в приложении бесплатна для всех.
 
 | Поле | Значение |
 | --- | --- |
@@ -124,7 +124,7 @@ User-generated content (guideline 1.2):
 
 Account deletion (guideline 5.1.1): Profile > Delete account. It takes effect immediately after the password is entered, or after a new Apple or Google sign-in for accounts created that way. Access granted with Sign in with Apple is revoked.
 
-There are no purchases in the app.
+There are no purchases in the app, and it does not unlock any paid features.
 ```
 
 Перед отправкой: в чате должно быть хотя бы одно сообщение от другого человека, иначе ревьюеру нечего проверять. Тестовый аккаунт должен быть без Pro.
@@ -150,3 +150,12 @@ There are no purchases in the app.
 Готовы, загружаются вручную. Обязателен набор для iPhone 6,9″, например 1320 × 2868; остальные размеры Apple масштабирует сама.
 
 Имена и аватары на скриншотах должны быть вымышленными, а стилей Pro в кадре быть не должно.
+
+## Header и Search Results
+
+Необязательные картинки для iOS и iPadOS 27 и новее, лежат в `docs/app-store/`:
+
+- `header.png`, 3840 × 1646: вкладка Header;
+- `search-results.png`, 3840 × 2560: вкладка Search Results. В поиске она показывается вместо скриншотов.
+
+Рисуются в `art.html`, пересобираются командой `docs/app-store/render.sh` (нужен Google Chrome).

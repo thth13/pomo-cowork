@@ -5,6 +5,8 @@ struct ChatView: View {
     @State private var draft = ""
     @State private var replyTo: ChatMessage?
     @State private var isAtBottom = true
+    /// Older messages load only once the user scrolls, or opening the chat would page upwards by itself.
+    @State private var hasScrolled = false
     @State private var reporting: ReportTarget?
     @State private var blocking: Person?
     @FocusState private var isTyping: Bool
@@ -32,7 +34,7 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if chat.hasMore { ProgressView().padding().onAppear { loadOlder(proxy) } }
+                    if chat.hasMore { ChatSkeleton(rows: 2).onAppear { if hasScrolled { Task { await chat.loadOlder() } } } }
                     ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
                         let previous = index > 0 ? chat.messages[index - 1] : nil
                         let next = index + 1 < chat.messages.count ? chat.messages[index + 1] : nil
@@ -54,26 +56,30 @@ struct ChatView: View {
                 .padding(.horizontal, 12)
             }
             .defaultScrollAnchor(.bottom)
+            // A list that arrives later starts over, already at its end.
+            .id(chat.messages.isEmpty)
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: chat.messages.last?.id) {
+            .simultaneousGesture(DragGesture().onChanged { _ in hasScrolled = true })
+            .onChange(of: chat.messages.last?.id) { previous, _ in
+                guard previous != nil else { return }
                 if isAtBottom || chat.messages.last?.userId == app.user?.id { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
+            }
+            .onChange(of: chat.messages.first?.id) { previous, _ in
+                // Older messages went in above: stay with the one that was on top. Any earlier and the list has not grown yet.
+                if let previous, chat.messages.contains(where: { $0.id == previous }) { proxy.scrollTo(previous, anchor: .top) }
             }
             .onChange(of: isTyping) { if isTyping { Task { try? await Task.sleep(for: .milliseconds(250)); withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } } } }
             .overlay {
                 if chat.messages.isEmpty {
                     if chat.isLoaded { EmptyState(title: "Say hello", message: "Be the first to write today.") }
                     else if let error = chat.errorMessage { LoadFailure(message: error) { await chat.load() } }
-                    else { ProgressView() }
+                    else {
+                        // Sits where the messages will be: at the end, cut off at the top.
+                        Color.clear.overlay(alignment: .bottom) { ChatSkeleton(rows: 12).padding(.horizontal, 12).padding(.bottom, 8) }.clipped()
+                            .allowsHitTesting(false)
+                    }
                 }
             }
-        }
-    }
-
-    private func loadOlder(_ proxy: ScrollViewProxy) {
-        let anchor = chat.messages.first?.id
-        Task {
-            await chat.loadOlder()
-            if let anchor { proxy.scrollTo(anchor, anchor: .top) }
         }
     }
 
@@ -141,6 +147,49 @@ struct ChatView: View {
     }
 }
 
+/// Bubbles without words, in the shape of the messages that are on their way.
+private struct ChatSkeleton: View {
+    private struct Row { let isMine: Bool, isFirst: Bool, isLast: Bool, lines: [CGFloat] }
+    private static let pattern = [
+        Row(isMine: false, isFirst: true, isLast: false, lines: [190]), Row(isMine: false, isFirst: false, isLast: true, lines: [220, 130]),
+        Row(isMine: true, isFirst: true, isLast: true, lines: [150]),
+        Row(isMine: false, isFirst: true, isLast: true, lines: [210, 230, 90]),
+        Row(isMine: true, isFirst: true, isLast: false, lines: [200, 110]), Row(isMine: true, isFirst: false, isLast: true, lines: [90]),
+        Row(isMine: false, isFirst: true, isLast: true, lines: [120]),
+    ]
+
+    let rows: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDimmed = false
+
+    var body: some View {
+        VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { bubble(Self.pattern[$0 % Self.pattern.count]) } }
+            .opacity(isDimmed ? 0.5 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(), value: isDimmed)
+            .onAppear { if !reduceMotion { isDimmed = true } }
+            .accessibilityElement()
+            .accessibilityLabel("Loading messages")
+    }
+
+    private func bubble(_ row: Row) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            if row.isMine { Spacer(minLength: 56) } else { Circle().fill(row.isLast ? Theme.fill : .clear).frame(width: 32, height: 32) }
+            VStack(alignment: .leading, spacing: 9) {
+                if row.isFirst, !row.isMine { bar(70) }
+                ForEach(row.lines, id: \.self) { bar($0) }
+            }
+            .padding(.horizontal, 13).padding(.vertical, 13)
+            .background(row.isMine ? Theme.fill : Theme.surface, in: ChatBubble.shape(isMine: row.isMine, isLast: row.isLast))
+            if !row.isMine { Spacer(minLength: 40) }
+        }
+        .padding(.top, row.isFirst ? 10 : 2)
+    }
+
+    private func bar(_ width: CGFloat) -> some View {
+        Capsule().fill(Theme.muted.opacity(0.22)).frame(maxWidth: width).frame(height: 10)
+    }
+}
+
 private struct ChatBubble: View {
     let message: ChatMessage
     let isMine: Bool
@@ -172,8 +221,8 @@ private struct ChatBubble: View {
                 }
             }
             .padding(.horizontal, 13).padding(.vertical, 8)
-            .background(isMine ? Theme.tomatoFill : Theme.surface, in: shape)
-            .contentShape(.contextMenuPreview, shape)
+            .background(isMine ? Theme.tomatoFill : Theme.surface, in: Self.shape(isMine: isMine, isLast: isLast))
+            .contentShape(.contextMenuPreview, Self.shape(isMine: isMine, isLast: isLast))
             .contextMenu {
                 Button("Reply", systemImage: "arrowshape.turn.up.left", action: reply)
                 Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
@@ -197,7 +246,7 @@ private struct ChatBubble: View {
         }
     }
 
-    private var shape: UnevenRoundedRectangle {
+    static func shape(isMine: Bool, isLast: Bool) -> UnevenRoundedRectangle {
         UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: !isMine && isLast ? 5 : 18,
                                bottomTrailingRadius: isMine && isLast ? 5 : 18, topTrailingRadius: 18)
     }

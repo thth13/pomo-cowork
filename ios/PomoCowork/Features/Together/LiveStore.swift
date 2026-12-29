@@ -11,6 +11,8 @@ final class LiveStore {
 
     @ObservationIgnored private unowned let app: AppModel
     @ObservationIgnored private let socket = SocketClient()
+    /// Keeps the app alive for the moment it takes to say goodbye.
+    @ObservationIgnored private var leaving: UIBackgroundTaskIdentifier?
 
     init(app: AppModel) {
         self.app = app
@@ -38,15 +40,57 @@ final class LiveStore {
         .sorted { ($0.isPaused ? 1 : 0, $0.type.isBreak ? 1 : 0, $0.startedAt) < ($1.isPaused ? 1 : 0, $1.type.isBreak ? 1 : 0, $1.startedAt) }
     }
 
-    func focusingCount(at date: Date) -> Int {
-        others(at: date).count { !$0.isPaused && $0.type.isFocus } + pairs.count * 2
+    /// Everyone with a timer, paused or on a break too, as the website counts. Includes this account.
+    func workingCount(at date: Date) -> Int {
+        others(at: date).count + pairs.count * 2 + (showsMine ? 1 : 0)
     }
+
+    /// Whether this account's own timer belongs in the list; a pair already contains it.
+    var showsMine: Bool {
+        app.timer.session != nil && !isHidden && !pairs.contains { $0.members.contains { $0.id == app.user?.id } }
+    }
+
+    /// The website may have started the timer that is running here.
+    var isMineMobile: Bool { allSessions.first { $0.id == app.timer.session?.id }?.isMobile ?? true }
 
     // MARK: Connection
 
-    func start() { socket.connect() }
+    func start() {
+        if leaving != nil {
+            // Back before the connection was closed.
+            endLeaving()
+            if let session = app.timer.session { publish(session) }
+        }
+        socket.connect()
+    }
 
-    func stop() { socket.disconnect() }
+    func stop() {
+        endLeaving()
+        socket.disconnect()
+    }
+
+    /// The timer goes on in the background, so the session stays in everyone's list although the connection closes.
+    func leaveScreen() {
+        guard socket.isConnected, !isHidden, app.timer.session != nil else { stop(); return }
+        let task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.stop() }
+        leaving = task
+        let finish = { [weak self] in if self?.leaving == task { self?.stop() } }
+        Task {
+            // A start may still be on its way; others only learn about the session after it.
+            while app.timer.isPending, leaving == task { try? await Task.sleep(for: .milliseconds(100)) }
+            guard leaving == task, let session = app.timer.session else { finish(); return }
+            publish(session)
+            socket.emit("session-background", session.id) { _ in finish() }
+            try? await Task.sleep(for: .seconds(4))
+            finish()
+        }
+    }
+
+    private func endLeaving() {
+        guard let task = leaving else { return }
+        leaving = nil
+        UIApplication.shared.endBackgroundTask(task)
+    }
 
     /// The server only drops a public session when its owner disconnects.
     func visibilityChanged() {
@@ -127,6 +171,8 @@ final class LiveStore {
     func publish(_ session: TimerSession) {
         guard !isHidden, !app.timer.isPending, var payload = snapshot(session), session.remaining(at: app.timer.serverNow) > 0 else { return }
         payload["token"] = app.api.token
+        // The app is on screen again, or still.
+        payload["background"] = false
         socket.emit("session-sync", payload)
     }
 
@@ -143,7 +189,7 @@ final class LiveStore {
             "task": session.task, "type": session.type.rawValue, "duration": session.duration,
             "timeRemaining": Int(session.remaining(at: app.timer.serverNow)),
             "startedAt": session.startedAt.formatted(.iso8601.year().month().day().timeZone(separator: .omitted).time(includingFractionalSeconds: true)),
-            "status": session.status,
+            "status": session.status, "platform": "mobile",
         ]
     }
 

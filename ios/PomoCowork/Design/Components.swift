@@ -65,6 +65,11 @@ struct PresenceDot: View {
     }
 }
 
+/// Tells that someone runs the timer on a phone.
+struct MobileMark: View {
+    var body: some View { Image(systemName: "iphone").accessibilityLabel("On a phone") }
+}
+
 struct Ring: View {
     let progress: Double
     let color: Color

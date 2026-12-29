@@ -15,7 +15,7 @@ nonisolated enum SessionType: String, Codable, CaseIterable, Identifiable {
         case .work: String(localized: "Focus")
         case .shortBreak: String(localized: "Short break")
         case .longBreak: String(localized: "Long break")
-        case .tracking: String(localized: "Stopwatch")
+        case .tracking: String(localized: "Time tracking")
         }
     }
 }
@@ -43,6 +43,10 @@ struct UserSettings: Codable, Equatable {
     }
 }
 
+/// Pro is sold only on the website, so this version leaves its features out, also for members.
+/// Turn it on together with In-App Purchase (App Review guideline 3.1.3(b)).
+enum ProFeatures { nonisolated static let isIncluded = false }
+
 struct User: Codable, Equatable, Identifiable {
     var id: String
     var email: String?
@@ -58,7 +62,9 @@ struct User: Codable, Equatable, Identifiable {
     var currentStreak: Int?
     var settings: UserSettings?
 
+    /// Membership on the server. What the app unlocks is `usesPro`.
     var hasPro: Bool { isPro == true && (proExpiresAt.map { $0 > .now } ?? true) }
+    var usesPro: Bool { ProFeatures.isIncluded && hasPro }
 }
 
 struct AuthResponse: Decodable {
@@ -84,6 +90,8 @@ struct TimerSession: Codable, Equatable, Identifiable {
     var taskRecordId: String?
     var projectName: String?
     var roomId: String?
+    /// The first start; `startedAt` moves forward with every pause.
+    var originalStartedAt: Date?
 
     var isPaused: Bool { status == "PAUSED" }
     var totalSeconds: Int { duration * 60 }
@@ -106,6 +114,19 @@ struct TimerSnapshot: Decodable {
     let session: TimerSession?
     let lastSession: TimerSession?
     let user: Account
+}
+
+/// The reply to a report about sessions that ran without a connection.
+struct TimerSyncResult: Decodable {
+    let snapshot: TimerSnapshot
+    let progression: TimerWriteResult.Progression?
+
+    private enum CodingKeys: CodingKey { case progression }
+
+    init(from decoder: Decoder) throws {
+        snapshot = try TimerSnapshot(from: decoder)
+        progression = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(TimerWriteResult.Progression.self, forKey: .progression)
+    }
 }
 
 struct TimerWriteResult: Decodable {
@@ -146,7 +167,10 @@ struct LiveSession: Decodable, Equatable, Identifiable {
     var timeRemaining: Double?
     var startedAt: Date
     var status: String?
+    /// "mobile" when the timer was started on a phone.
+    var platform: String?
 
+    var isMobile: Bool { platform == "mobile" }
     var isPaused: Bool { status == "PAUSED" }
 
     func remaining(at date: Date) -> TimeInterval {
@@ -352,7 +376,7 @@ struct Statistics: Decodable {
     let overview: Overview
     let details: Details?
 
-    var isPro: Bool { access == "pro" }
+    var isPro: Bool { ProFeatures.isIncluded && access == "pro" }
 }
 
 // MARK: - Helpers

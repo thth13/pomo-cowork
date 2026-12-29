@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- App Store creative assets, drawn from the app's own shapes and colors. Rendered by render.sh. -->
+<meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>
+<script src="tomato.js"></script>
+<script>
+const kind = location.hash.includes('search') ? 'search' : 'header', guides = location.hash.includes('guides')
+const [W, H] = kind === 'search' ? [3840, 2560] : [3840, 1646]
+const c = document.getElementById('c'); c.width = W; c.height = H
+const g = c.getContext('2d', { alpha: false })
+const rect = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)) }
+
+// Pixel.swift
+const glyphs = {
+  0: ['..###..', '.#..##.', '##...##', '##...##', '##...##', '.##..#.', '..###..'],
+  1: ['..##...', '.###...', '..##...', '..##...', '..##...', '..##...', '######.'],
+  2: ['.#####.', '##...##', '....###', '..####.', '.####..', '###....', '#######'],
+  4: ['...###.', '..####.', '.##.##.', '##..##.', '#######', '....##.', '....##.'],
+  8: ['.#####.', '##...##', '##...##', '.#####.', '##...##', '##...##', '.#####.'],
+  ':': ['....', '.##.', '.##.', '....', '.##.', '.##.', '....'],
+}
+function clock(text, cx, y, cell, color) {
+  const columns = [...text].reduce((n, k) => n + glyphs[k][0].length + 1, -1)
+  let x = Math.round(cx - columns * cell / 2)
+  for (const k of text) {
+    glyphs[k].forEach((row, j) => [...row].forEach((m, i) => m === '#' && rect(color, x + i * cell, y + j * cell, cell, cell)))
+    x += (glyphs[k][0].length + 1) * cell
+  }
+}
+function progress(cx, y, side, gap, done, color, track) {
+  const x = cx - (25 * side + 24 * gap) / 2
+  for (let i = 0; i < 25; i++) rect(i < done ? color : track, x + i * (side + gap), y, side, side)
+}
+
+// Invented people: the left half of a 12 x 12 face, mirrored.
+const faces = {
+  cat: ['#f6dfc2', { a: '#df8a3c', e: '#33302b', w: '#fbf3e4', n: '#b94e3e' },
+    ['......', '.aa...', '.aaa..', '.aaaaa', '.aaaaa', '.aaeaa', '.aaeaa', '.aaaww', '.aawwn', '.aaaww', '..aaaa', '......']],
+  bunny: ['#d3dfe9', { w: '#fffdf8', p: '#eeb0a8', e: '#33302b', n: '#d9786b' },
+    ['..ww..', '..wp..', '..wp..', '..wp..', '.wwwww', '.wwwww', '.wweww', '.wweww', '.wpwwn', '.wwwww', '..wwww', '......']],
+  frog: ['#f3dcd3', { g: '#6d9a55', w: '#fffdf8', e: '#33302b', p: '#e79a86', d: '#3f6035' },
+    ['......', '......', '.ggg..', '.gwe..', '.gwegg', '.ggggg', '.ggggg', '.pgggg', '.ggddd', '.ggggg', '..gggg', '......']],
+  bear: ['#dfe6cf', { b: '#80583f', l: '#d9b48f', e: '#2b2320', n: '#2b2320' },
+    ['......', '.bb...', '.bbb..', '.bbbbb', '.bbbbb', '.bbebb', '.bbebb', '.bbbll', '.bblln', '.bblll', '..bbbb', '......']],
+  fox: ['#e4daee', { o: '#cf5a35', w: '#fff6ea', e: '#33302b', n: '#33302b' },
+    ['......', '.o....', '.oo...', '.ooo..', '.ooooo', '.ooeoo', '.ooeoo', '.wwooo', '.wwwoo', '..wwwn', '...www', '......']],
+}
+function face(name, cx, y, size) {
+  const [back, colors, rows] = faces[name], cell = size / 12, x = cx - size / 2
+  g.save(); g.beginPath(); g.roundRect(x, y, size, size, size * 0.08); g.clip()
+  rect(back, x, y, size, size)
+  rows.forEach((row, j) => [...row, ...[...row].reverse()].forEach((m, i) => colors[m] && rect(colors[m], x + i * cell, y + j * cell, cell, cell)))
+  g.restore()
+}
+// PlantStem, with more leaves on tall plants.
+function plant(cx, top, bottom, u, stem, leaf) {
+  rect(stem, cx - 2 * u, top, 4 * u, bottom - top)
+  for (let b = bottom, i = 0; b - 20 * u > top; b -= 26 * u, i++) {
+    const s = i % 2 ? -1 : 1, box = (x, y, w) => rect(leaf, s > 0 ? cx + (x - 15) * u : cx - (x - 15 + w) * u, b + y * u, w * u, 4 * u)
+    box(3, -20, 10); box(7, -16, 6); box(17, -12, 6); box(17, -16, 10)
+  }
+}
+function tomato(cx, y, cell) {
+  tomatoRows.forEach((row, j) => row.forEach((color, i) => color && rect(color, cx + (i - 10) * cell, y + j * cell, cell, cell)))
+}
+function person(name, cx, top, bottom, size, u, stem, leaf, ring) {
+  plant(cx, top + size, bottom, u, stem, leaf)
+  if (ring) { g.strokeStyle = ring; g.lineWidth = 2.4 * u; g.beginPath(); g.roundRect(cx - size / 2 - 4 * u, top - 4 * u, size + 8 * u, size + 8 * u, 5 * u); g.stroke() }
+  face(name, cx, top, size)
+}
+function glow(x, y, rx, ry, rgb, a) {
+  g.save(); g.translate(x, y); g.scale(rx, ry)
+  const f = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+  f.addColorStop(0, `rgba(${rgb},${a})`); f.addColorStop(1, `rgba(${rgb},0)`)
+  g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore()
+}
+
+let safe
+if (kind === 'header') {
+  safe = [1097, 493, 1646, 661]
+  const stem = '#7d9160', leaf = '#93a66e', ground = 1300, foot = 1420
+  rect('#f1efe7', 0, 0, W, H)
+  for (let x = 0; x < W; x += 128) rect('rgba(176,181,166,.3)', x, 0, 4, H)
+  for (let y = 0; y < H; y += 128) rect('rgba(176,181,166,.3)', 0, y, W, 4)
+  glow(3600, 1000, 1500, 900, '185,78,62', .14); glow(300, 300, 1600, 900, '100,123,91', .22); glow(1920, 700, 1500, 800, '241,239,231', .9)
+  rect('#d6ddc8', 0, ground, W, H - ground)
+  // The harvest frames the clock; only scenery reaches the edges.
+  for (const [x, top, cell] of [[190, 300, 15], [560, 640, 12], [900, 930, 9], [2940, 900, 9], [3290, 560, 13], [3660, 220, 15]]) {
+    plant(x, top + 15 * cell, foot, 7, stem, leaf); tomato(x, top, cell)
+  }
+  clock('18:42', 1920, 500, 35, '#303a32')
+  progress(1920, 796, 32, 19, 6, '#b94e3e', '#c9cdbf')
+  person('bunny', 1310, 918, foot, 204, 6, stem, leaf)
+  person('cat', 1920, 900, foot, 216, 6, stem, leaf, '#b94e3e')
+  person('frog', 2530, 906, foot, 204, 6, stem, leaf)
+  person('fox', 1615, 936, foot, 204, 6, stem, leaf)
+  person('bear', 2225, 930, foot, 204, 6, stem, leaf)
+} else {
+  safe = [836, 765, 2168, 1030]
+  const stem = 'rgb(239,199,192)', leaf = 'rgb(250,237,234)', foot = 2110
+  rect('#c8462f', 0, 0, W, H)
+  for (let x = 0; x < W; x += 128) rect('rgba(255,255,255,.07)', x, 0, 4, H)
+  for (let y = 0; y < H; y += 128) rect('rgba(255,255,255,.07)', 0, y, W, 4)
+  rect('#a83b27', 0, 1990, W, H - 1990)
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'
+  g.font = '700 260px system-ui'; g.letterSpacing = '-5px'
+  g.fillText('Focus together', 1920, 965)
+  clock('18:42', 1920, 1060, 44, '#fff')
+  progress(1920, 1420, 40, 24, 6, '#fff', 'rgba(255,255,255,.3)')
+  g.letterSpacing = '0px'
+  for (const [name, who, left, x, top] of [['fox', 'Leo', '9m', 270, 1010], ['bunny', 'Mia', '14m', 1095, 1540], ['cat', 'You', '19m', 1920, 1520], ['frog', 'Noah', '12m', 2745, 1510], ['bear', 'Emma', '6m', 3570, 830]]) {
+    const own = who === 'You', size = 228
+    person(name, x, top, foot, size, 8, stem, leaf, own && '#fff')
+    g.fillStyle = '#fff'; g.font = '600 112px system-ui'; g.fillText(who, x, foot + 135)
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '500 100px system-ui'; g.fillText(left, x, foot + 255)
+  }
+}
+if (guides) { g.strokeStyle = '#00f'; g.lineWidth = 8; g.strokeRect(...safe) }
+</script>

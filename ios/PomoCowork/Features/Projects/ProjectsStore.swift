@@ -23,7 +23,16 @@ final class ProjectsStore {
         }
     }
 
+    /// Shows the last known list until the server answers.
+    func load(cachedFor userId: String) {
+        guard !isLoaded, let cached = AccountCache.projects(of: userId) else { return }
+        items = cached
+        isLoaded = true
+    }
+
     func load() async {
+        // Without an account there is nothing to ask for yet.
+        guard app.user != nil else { isLoaded = true; return }
         let started = revision
         do {
             let loaded: [WorkItem] = try await app.api.get("/api/tasks")
@@ -32,19 +41,29 @@ final class ProjectsStore {
             isLoaded = true
             errorMessage = nil
             app.timer.validateSelection(in: items)
+            remember()
         } catch {
             if !error.isCancellation, !isLoaded { errorMessage = error.localizedDescription }
         }
     }
 
-    func create(title: String, color: String?) async throws {
-        let created: WorkItem = try await app.api.post("/api/tasks", ["title": title, "color": color ?? NSNull()])
-        insert(created)
+    private func remember() {
+        if let id = app.user?.id { AccountCache.store(projects: items, of: id) }
     }
 
-    func createTask(title: String, in project: WorkItem) async throws {
+    @discardableResult
+    func create(title: String, color: String?) async throws -> WorkItem {
+        try await app.ensureUser()
+        let created: WorkItem = try await app.api.post("/api/tasks", ["title": title, "color": color ?? NSNull()])
+        insert(created)
+        return created
+    }
+
+    @discardableResult
+    func createTask(title: String, in project: WorkItem) async throws -> WorkItem {
         let created: WorkItem = try await app.api.post("/api/tasks", ["title": title, "parentId": project.id])
         insert(created)
+        return created
     }
 
     func update(_ item: WorkItem, _ changes: [String: Any]) async throws {
@@ -55,6 +74,7 @@ final class ProjectsStore {
         saved.lastWorkedAt = item.lastWorkedAt
         if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = saved }
         app.timer.validateSelection(in: items)
+        remember()
     }
 
     func delete(_ item: WorkItem) async throws {
@@ -62,11 +82,13 @@ final class ProjectsStore {
         revision += 1
         items.removeAll { $0.id == item.id || $0.parentId == item.id }
         app.timer.validateSelection(in: items)
+        remember()
     }
 
     private func insert(_ item: WorkItem) {
         revision += 1
         items.append(item)
+        remember()
     }
 
     func reset() {

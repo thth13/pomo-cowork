@@ -2,49 +2,42 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-struct TimerLiveActivity: Widget {
-    private typealias Context = ActivityViewContext<TimerActivityAttributes>
+private typealias TimerState = TimerActivityAttributes.ContentState
 
+struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivityAttributes.self) { context in
             LockScreenTimer(state: context.state, isOver: context.isStale)
-                .activityBackgroundTint(Theme.background)
-                .activitySystemActionForegroundColor(Theme.ink)
+                .activityBackgroundTint(context.state.type.fill)
+                .activitySystemActionForegroundColor(.white)
                 .widgetURL(AppLink.timer)
         } dynamicIsland: { context in
             let state = context.state, isOver = context.isStale
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(state.type.title, systemImage: state.type.symbol)
-                        .font(.headline).foregroundStyle(state.type.tint).lineLimit(1)
-                        .padding(.leading, 6)
+                    HStack(spacing: 10) {
+                        Mark(state: state, size: 30)
+                        Title(state: state, isOver: isOver, detail: .white.opacity(0.65))
+                    }
+                    .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if state.pausedRemaining != nil { PausedLabel().padding(.trailing, 6) }
+                    TimerDigits(state: state, isOver: isOver, height: 24).frame(maxHeight: .infinity).padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Detail(state: state, isOver: isOver)
-                            Spacer(minLength: 12)
-                            TimerDigits(state: state, isOver: isOver, size: 40)
-                        }
-                        TimerBar(state: state, isOver: isOver)
-                    }
-                    .padding(.horizontal, 6).padding(.bottom, 6)
+                    PixelProgress(state: state, isOver: isOver, color: state.type.tint, track: .white.opacity(0.2))
+                        .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 6)
                 }
             } compactLeading: {
-                Image(systemName: state.pausedRemaining != nil ? "pause.fill" : state.type.symbol)
-                    .foregroundStyle(state.type.tint).accessibilityLabel(state.type.title)
+                Mark(state: state, size: 20)
             } compactTrailing: {
                 if isOver {
-                    Image(systemName: "checkmark").foregroundStyle(state.type.tint).accessibilityLabel("Done")
+                    Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(state.type.tint).accessibilityLabel("Done")
                 } else {
-                    TimerDigits(state: state, isOver: false, size: 15).foregroundStyle(state.type.tint)
+                    TimerDigits(state: state, isOver: false, height: 11).foregroundStyle(state.type.tint)
                 }
             } minimal: {
-                Image(systemName: isOver ? "checkmark" : state.pausedRemaining != nil ? "pause.fill" : state.type.symbol)
-                    .foregroundStyle(state.type.tint).accessibilityLabel(state.type.title)
+                if isOver { Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(state.type.tint).accessibilityLabel("Done") } else { Mark(state: state, size: 18) }
             }
             .widgetURL(AppLink.timer)
             .keylineTint(state.type.tint)
@@ -52,59 +45,80 @@ struct TimerLiveActivity: Widget {
     }
 }
 
+/// Fills the banner with the color of the session, like the app's own screen does.
 private struct LockScreenTimer: View {
-    let state: TimerActivityAttributes.ContentState
+    let state: TimerState
     let isOver: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Label(state.type.title, systemImage: state.type.symbol).font(.headline).foregroundStyle(state.type.tint)
-                        if state.pausedRemaining != nil { PausedLabel() }
-                    }
-                    Detail(state: state, isOver: isOver)
-                }
-                Spacer(minLength: 0)
-                TimerDigits(state: state, isOver: isOver, size: 44).foregroundStyle(Theme.ink)
+        VStack(spacing: 16) {
+            HStack(spacing: 12) {
+                Mark(state: state, size: 44, isOnFill: true)
+                Title(state: state, isOver: isOver, detail: .white.opacity(0.85))
+                Spacer(minLength: 8)
+                TimerDigits(state: state, isOver: isOver, height: 30)
             }
-            TimerBar(state: state, isOver: isOver)
+            // Time tracking has no goal to move towards.
+            if state.type != .tracking { PixelProgress(state: state, isOver: isOver, color: .white, track: .white.opacity(0.28)) }
         }
+        .foregroundStyle(.white)
         .padding(16)
     }
 }
 
-private struct PausedLabel: View {
-    var body: some View { Text("Paused").font(.subheadline).foregroundStyle(Theme.muted) }
-}
-
-/// The task, or what to do once the time is up.
-private struct Detail: View {
-    let state: TimerActivityAttributes.ContentState
-    let isOver: Bool
+/// The tomato while focusing, and what the break is for otherwise.
+private struct Mark: View {
+    let state: TimerState
+    let size: CGFloat
+    /// On the banner's own red the tomato needs its light outline.
+    var isOnFill = false
 
     var body: some View {
         Group {
-            if isOver {
-                Text(state.type.isBreak ? "Break is over" : "Focus session complete")
-            } else if let detail = state.detail {
-                Text(verbatim: detail)
+            if state.type.isFocus {
+                Image(isOnFill ? .tomatoOutlined : .tomato).resizable().scaledToFit()
+            } else {
+                Image(systemName: state.type.symbol).resizable().scaledToFit().fontWeight(.semibold)
+                    .foregroundStyle(isOnFill ? .white : state.type == .longBreak ? Color(hex: 0x4A6B8A) : Color(hex: 0x4F7A56))
+                    .brightness(isOnFill ? 0 : 0.25).padding(size * (isOnFill ? 0.14 : 0.08))
             }
         }
-        .font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+        .frame(width: size, height: size)
+        .opacity(state.pausedRemaining == nil ? 1 : 0.55)
+        .accessibilityLabel(state.type.title)
     }
 }
 
-private struct TimerDigits: View {
-    let state: TimerActivityAttributes.ContentState
+private struct Title: View {
+    let state: TimerState
     let isOver: Bool
-    let size: CGFloat
+    let detail: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(state.type.title).font(.headline)
+            if let line { Text(verbatim: line).font(.subheadline).foregroundStyle(detail) }
+        }
+        .lineLimit(1)
+    }
+
+    private var line: String? {
+        if isOver { return state.type.isBreak ? String(localized: "Break is over") : String(localized: "Session complete") }
+        return state.pausedRemaining == nil ? state.detail : String(localized: "Paused")
+    }
+}
+
+/// The digits of the app's clock. The system counts, so they come from a font with the same pixels.
+private struct TimerDigits: View {
+    let state: TimerState
+    let isOver: Bool
+    let height: CGFloat
 
     var body: some View {
         // A running timer text takes all the width it is offered, so an invisible sample sets it.
         Text(verbatim: sample).hidden().overlay(alignment: .trailing) { digits.multilineTextAlignment(.trailing) }
-            .font(.system(size: size, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1)
+            .font(.custom("PomoPixel-Regular", fixedSize: height / 0.7)).lineLimit(1).fixedSize()
+            .opacity(state.pausedRemaining == nil ? 1 : 0.7)
     }
 
     @ViewBuilder private var digits: some View {
@@ -124,24 +138,40 @@ private struct TimerDigits: View {
     }
 }
 
-private struct TimerBar: View {
-    let state: TimerActivityAttributes.ContentState
+/// The row of squares from the app's clock. The system moves the bar behind it, without updates from the app.
+private struct PixelProgress: View {
+    let state: TimerState
     let isOver: Bool
+    let color: Color
+    let track: Color
+
+    /// One square per minute, as long as they stay recognizable.
+    private var count: Int {
+        let minutes = Int((state.end.timeIntervalSince(state.start) / 60).rounded())
+        return (10...30).contains(minutes) ? minutes : 25
+    }
 
     var body: some View {
-        // The stopwatch has no goal to move towards.
         if state.type != .tracking {
-            Group {
-                if isOver {
-                    ProgressView(value: 1)
-                } else if let remaining = state.pausedRemaining {
-                    let total = max(1, state.end.timeIntervalSince(state.start))
-                    ProgressView(value: min(1, max(0, 1 - remaining / total)))
-                } else {
-                    ProgressView(timerInterval: state.start...state.end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                }
-            }
-            .progressViewStyle(.linear).tint(state.type.tint).accessibilityHidden(true)
+            squares.foregroundStyle(track)
+                .overlay { bar.progressViewStyle(.linear).tint(color).scaleEffect(y: 6).mask { squares } }
+                .frame(height: 9)
+                .clipped()
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var squares: some View {
+        HStack(spacing: 3) { ForEach(0..<count, id: \.self) { _ in Rectangle() } }
+    }
+
+    @ViewBuilder private var bar: some View {
+        if isOver {
+            ProgressView(value: 1)
+        } else if let remaining = state.pausedRemaining {
+            ProgressView(value: min(1, max(0, 1 - remaining / max(1, state.end.timeIntervalSince(state.start)))))
+        } else {
+            ProgressView(timerInterval: state.start...state.end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
         }
     }
 }

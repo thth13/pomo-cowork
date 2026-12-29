@@ -12,7 +12,7 @@ final class StatsStore {
     init(app: AppModel) { self.app = app }
 
     func load() async {
-        guard let userId = app.user?.id else { return }
+        guard let userId = app.user?.id else { errorMessage = nil; return }
         revision += 1
         let started = revision
         do {

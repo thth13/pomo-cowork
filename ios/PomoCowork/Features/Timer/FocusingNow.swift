@@ -36,6 +36,8 @@ struct FocusingNow: View {
         let progress: Double
         let isResting: Bool
         let isPaused: Bool
+        var isMobile = false
+        var isMine = false
     }
 
     @Environment(AppModel.self) private var app
@@ -53,15 +55,16 @@ struct FocusingNow: View {
         } else {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let date = context.date + app.timer.clockOffset
-                let entries = entries(at: date), count = app.live.focusingCount(at: date)
+                let entries = entries(at: date), count = app.live.workingCount(at: date)
                 if isCollapsed {
                     collapsed(count)
                 } else if entries.isEmpty {
-                    note(app.live.isConnected ? "It's quiet here. Start and others will see you." : "Connecting…", symbol: "leaf")
+                    note(app.live.isConnected ? "Nobody is working right now. Start and others will see you."
+                        : app.timer.hasUnreported ? "No connection. Your time is saved here and will reach your stats later." : "Connecting…", symbol: "leaf")
                 } else {
                     switch style {
                     case .list: list(entries, count)
-                    case .garden: garden(entries, count, at: date)
+                    case .garden: garden(entries, count)
                     }
                 }
             }
@@ -77,7 +80,7 @@ struct FocusingNow: View {
             return Entry(id: session.id, people: [Person(id: session.userId ?? session.id, username: session.username, avatarUrl: session.avatarUrl)],
                          name: session.username, detail: session.isPaused ? String(localized: "Paused") : session.task.isEmpty ? session.type.title : session.task,
                          time: isOpen ? elapsed.asClock(hours: true) : remaining.asClock(), minutes: Int(((isOpen ? elapsed : remaining) / 60).rounded(.up)),
-                         progress: isOpen ? 1 : elapsed / total, isResting: session.type.isBreak, isPaused: session.isPaused)
+                         progress: isOpen ? 1 : elapsed / total, isResting: session.type.isBreak, isPaused: session.isPaused, isMobile: session.isMobile)
         }
         let pairs = app.live.pairs.compactMap { pair -> Entry? in
             let remaining = (pair.end - date.milliseconds) / 1000
@@ -85,11 +88,12 @@ struct FocusingNow: View {
             return Entry(id: pair.id, people: pair.members, name: pair.members.map(\.name).formatted(),
                          detail: pair.resting ? String(localized: "On a break") : String(localized: "Together"), time: remaining.asClock(),
                          minutes: Int((remaining / 60).rounded(.up)), progress: 1 - remaining * 1000 / max(1, pair.end - pair.start),
-                         isResting: pair.resting, isPaused: false)
+                         isResting: pair.resting, isPaused: false, isMine: pair.members.contains { $0.id == app.user?.id })
         }
         let isFocusing = { (entry: Entry) in !entry.isResting && !entry.isPaused }
         let all = others + pairs
-        return all.filter(isFocusing) + all.filter { !isFocusing($0) }
+        // This account comes first, and only while its timer is running.
+        return (mine(at: date).map { [$0] } ?? []) + all.filter(isFocusing) + all.filter { !isFocusing($0) }
     }
 
     // MARK: Header
@@ -97,7 +101,7 @@ struct FocusingNow: View {
     private func header(_ count: Int) -> some View {
         HStack(spacing: 6) {
             Button { app.tab = .together } label: {
-                Text("\(count) focusing now").font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(palette.ink)
+                Text("\(count) currently working").font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(palette.ink)
                     .contentTransition(.numericText()).frame(minHeight: 44).contentShape(.rect)
             }
             .accessibilityHint("Shows everyone in Together")
@@ -136,7 +140,7 @@ struct FocusingNow: View {
         Button { isCollapsed = false } label: {
             HStack(spacing: 8) {
                 Image(systemName: "eye.slash").imageScale(.small)
-                Text("\(count) focusing now").monospacedDigit()
+                Text("\(count) currently working").monospacedDigit()
             }
             .font(.subheadline.weight(.medium)).foregroundStyle(palette.muted)
             .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
@@ -193,6 +197,7 @@ struct FocusingNow: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Text(entry.name).font(.subheadline.weight(.semibold)).foregroundStyle(palette.ink).layoutPriority(1)
+                    if entry.isMobile { MobileMark().font(.caption).foregroundStyle(palette.muted) }
                     Text(entry.detail).font(.footnote).foregroundStyle(palette.muted)
                 }
                 .lineLimit(1)
@@ -233,15 +238,16 @@ struct FocusingNow: View {
     // MARK: Garden
 
     /// A plant grows as its session goes on. This account's plant stands in the middle of the front row.
-    private func garden(_ entries: [Entry], _ count: Int, at date: Date) -> some View {
-        let capacity = rows * 8 - 1
+    private func garden(_ all: [Entry], _ count: Int) -> some View {
+        let mine = all.first(where: \.isMine), entries = all.filter { !$0.isMine }, own = mine == nil ? 0 : 1
+        let capacity = rows * 8 - own
         let shown = Array(entries.prefix(entries.count > capacity ? capacity - 1 : capacity))
         let hidden = entries.dropFirst(shown.count).reduce(0) { $0 + $1.people.count }
-        let total = shown.count + 1 + (hidden > 0 ? 1 : 0)
+        let total = shown.count + own + (hidden > 0 ? 1 : 0)
         let isLarge = total <= 5 && rows > 1
         // An odd front row keeps this account's plant centered.
         let half = total / 2, front = total <= 8 ? total : half.isMultiple(of: 2) && total - half < 8 ? half - 1 : half
-        let neighbors = Array(shown.prefix(front - 1 - (hidden > 0 ? 1 : 0))), left = front / 2
+        let neighbors = Array(shown.prefix(front - own - (hidden > 0 ? 1 : 0))), left = front / 2
         return VStack(spacing: 10) {
             header(count).padding(.leading, 24).padding(.trailing, 12)
             VStack(spacing: 8) {
@@ -250,7 +256,7 @@ struct FocusingNow: View {
                 }
                 HStack(alignment: .bottom, spacing: 0) {
                     ForEach(neighbors.prefix(left)) { plant($0, isLarge: isLarge) }
-                    if let mine = mine(at: date) { plant(mine, isLarge: isLarge, isMine: true) }
+                    if let mine { plant(mine, isLarge: isLarge) }
                     ForEach(neighbors.dropFirst(left)) { plant($0, isLarge: isLarge) }
                     if hidden > 0 { more(hidden) }
                 }
@@ -277,26 +283,33 @@ struct FocusingNow: View {
     }
 
     private func mine(at date: Date) -> Entry? {
-        guard let user = app.user else { return nil }
-        let session = app.timer.session, total = Double(max(1, session?.totalSeconds ?? 1))
-        let isOpen = session?.type == .tracking
-        let elapsed = session?.elapsed(at: date) ?? 0, remaining = session?.remaining(at: date) ?? 0
-        return Entry(id: "me", people: [Person(id: user.id, username: user.username, avatarUrl: user.avatarUrl)], name: String(localized: "You"), detail: "",
-                     time: "", minutes: Int(((isOpen ? elapsed : remaining) / 60).rounded(.up)), progress: session == nil ? 0 : isOpen ? 1 : elapsed / total,
-                     isResting: session?.type.isBreak == true, isPaused: session?.isPaused == true)
+        guard app.live.showsMine, let session = app.timer.session else { return nil }
+        let isOpen = session.type == .tracking, elapsed = session.elapsed(at: date), remaining = session.remaining(at: date)
+        let name = String(localized: "You")
+        return Entry(id: "me", people: [Person(id: app.user?.id ?? "me", username: app.user?.username ?? name, avatarUrl: app.user?.avatarUrl)], name: name,
+                     detail: session.isPaused ? String(localized: "Paused") : session.task.isEmpty ? session.type.title : session.task,
+                     time: isOpen ? elapsed.asClock(hours: true) : remaining.asClock(), minutes: Int(((isOpen ? elapsed : remaining) / 60).rounded(.up)),
+                     progress: isOpen ? 1 : elapsed / Double(max(1, session.totalSeconds)), isResting: session.type.isBreak, isPaused: session.isPaused,
+                     isMobile: app.live.isMineMobile, isMine: true)
     }
 
-    private func plant(_ entry: Entry, isLarge: Bool, isMine: Bool = false) -> some View {
-        let growth = min(1, max(0, entry.progress))
+    private func plant(_ entry: Entry, isLarge: Bool) -> some View {
+        let growth = min(1, max(0, entry.progress)), isMine = entry.isMine
         return Button { app.tab = .together } label: {
             VStack(spacing: 0) {
                 avatars(entry, size: (isLarge ? 32 : 28) + (isMine ? isLarge ? 8 : 2 : 0))
                     .padding(isMine ? 3 : 0)
                     .overlay { if isMine { RoundedRectangle(cornerRadius: 5).stroke(palette.accent, lineWidth: 2) } }
+                    .overlay(alignment: .bottomTrailing) {
+                        if entry.isMobile {
+                            MobileMark().font(.system(size: 9, weight: .bold)).foregroundStyle(palette.isDark ? Color(hex: 0x303A32) : .white)
+                                .frame(width: 14, height: 14).background(palette.ink, in: .rect(cornerRadius: 3)).offset(x: 4, y: 3)
+                        }
+                    }
                 PlantStem(stem: palette.stem, leaf: palette.leaf).frame(height: isLarge ? 24 + 44 * growth : 18 + 16 * growth)
                 Text(entry.people.count == 2 ? entry.people[0].name : entry.name)
                     .font(isLarge ? .footnote.weight(.semibold) : .system(size: 11, weight: .semibold)).foregroundStyle(palette.ink).padding(.top, isLarge ? 8 : 4)
-                Text(entry.minutes > 0 ? entry.minutes.asDuration : isMine ? String(localized: "Ready") : " ")
+                Text(entry.minutes > 0 ? entry.minutes.asDuration : " ")
                     .font(isLarge ? .caption : .system(size: 11)).monospacedDigit().foregroundStyle(palette.muted)
             }
             .lineLimit(1)
@@ -306,7 +319,7 @@ struct FocusingNow: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entry.minutes > 0 ? "\(entry.name), \(entry.minutes.asDuration)" : entry.name)
+        .accessibilityLabel([entry.name, entry.minutes > 0 ? entry.minutes.asDuration : nil, entry.isMobile ? String(localized: "On a phone") : nil].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
     }
 }

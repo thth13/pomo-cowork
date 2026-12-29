@@ -13,8 +13,7 @@ struct AppearancePicker: View {
     @State private var section = Section.background
     @State private var group: Wallpaper.Group?
 
-    private var hasPro: Bool { app.user?.hasPro == true }
-    /// Pro can't be bought in the app, so its styles only appear for members.
+    private var hasPro: Bool { app.user?.usesPro == true }
     private var wallpapers: [Wallpaper] { Wallpaper.all.filter { hasPro || !$0.isPro } }
 
     var body: some View {

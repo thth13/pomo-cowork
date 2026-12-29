@@ -35,16 +35,54 @@ struct TimerSound: Identifiable, Hashable {
     }
 }
 
+/// Loading audio can take seconds the first time, so the cues are kept ready and never load on the main thread.
 final class SoundPlayer {
+    private var ready: [String: AVAudioPlayer] = [:]
     private var player: AVAudioPlayer?
+    private var request = 0
+
+    func prepare(_ settings: UserSettings) {
+        let files = settings.soundEnabled ? Set([TimerSound.file(settings.startSound, .start), TimerSound.file(settings.stopSound, .end)]) : []
+        ready = ready.filter { files.contains($0.key) }
+        for file in files where ready[file] == nil {
+            Task {
+                guard let loaded = await Self.load(file), ready[file] == nil else { return }
+                ready[file] = loaded
+            }
+        }
+    }
 
     func play(_ id: String?, _ cue: TimerSound.Cue, volume: Double) {
-        guard let url = Bundle.main.url(forResource: TimerSound.file(id, cue), withExtension: "caf") else { return }
+        let file = TimerSound.file(id, cue)
+        request += 1
+        player?.stop()
+        if let prepared = ready[file], start(prepared, volume: volume) { return }
+        ready[file] = nil
+        let current = request
+        Task {
+            // Something else may have been asked for meanwhile.
+            guard let loaded = await Self.load(file), current == request else { return }
+            _ = start(loaded, volume: volume)
+        }
+    }
+
+    /// Seconds until the current cue is over.
+    var remaining: TimeInterval { player.map { $0.isPlaying ? $0.duration - $0.currentTime : 0 } ?? 0 }
+
+    private func start(_ next: AVAudioPlayer, volume: Double) -> Bool {
+        next.currentTime = 0
+        next.volume = Float(min(max(volume, 0), 1))
+        player = next
+        return next.play()
+    }
+
+    @concurrent private nonisolated static func load(_ file: String) async -> sending AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: file, withExtension: "caf") else { return nil }
         // Mix with music and respect the silent switch.
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.volume = Float(min(max(volume, 0), 1))
-        player?.play()
+        let player = try? AVAudioPlayer(contentsOf: url)
+        player?.prepareToPlay()
+        return player
     }
 }
 
@@ -65,8 +103,7 @@ final class TimerNotifications: NSObject, UNUserNotificationCenterDelegate {
     func isDenied() async -> Bool { await center.notificationSettings().authorizationStatus == .denied }
 
     func schedule(_ kind: Kind, after seconds: TimeInterval, title: String, body: String, settings: UserSettings) {
-        cancel(kind)
-        guard settings.notificationsEnabled, seconds >= 1 else { return }
+        guard settings.notificationsEnabled, seconds >= 1 else { cancel(kind); return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -74,6 +111,7 @@ final class TimerNotifications: NSObject, UNUserNotificationCenterDelegate {
         if settings.soundEnabled {
             content.sound = UNNotificationSound(named: .init("\(TimerSound.file(settings.stopSound, .end)).caf"))
         }
+        // Replaces the earlier request. Removing it first could also remove the new one, since removal is asynchronous.
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
         center.add(UNNotificationRequest(identifier: kind.rawValue, content: content, trigger: trigger))
     }

@@ -16,6 +16,12 @@ nonisolated final class CoreTests: XCTestCase {
         XCTAssertTrue(Wallpaper.all.allSatisfy { !$0.isPicture || ($0.source != nil && $0.preview != nil) })
     }
 
+    @MainActor func testMembersGetNoProFeatures() {
+        let member = User(id: "1", username: "Ann", isPro: true)
+        XCTAssertTrue(member.hasPro)
+        XCTAssertFalse(member.usesPro)
+    }
+
     @MainActor func testPixelTextCoversTheMainScreen() {
         for text in ["pomo", "Start focus", "Start break", "Pause", "Resume", "0123456789:"] { XCTAssertTrue(PixelText.isSupported(text), text) }
         XCTAssertEqual(PixelText.columns("25:00"), 36)
@@ -33,6 +39,33 @@ nonisolated final class CoreTests: XCTestCase {
     @MainActor func testPausedSessionKeepsItsRemainingTime() {
         let start = Date(timeIntervalSince1970: 1_000_000)
         XCTAssertEqual(session(status: "PAUSED", remaining: 700, started: start).remaining(at: start + 9999), 700)
+    }
+
+    @MainActor func testStoppedOfflineSessionReportsTheTimeWorked() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        var paused = session(status: "PAUSED", remaining: 900, started: start)
+        paused.originalStartedAt = start - 60
+        let entry = OfflineEntry(ending: paused, at: start + 5000, completed: false)
+        XCTAssertEqual(entry.report["status"] as? String, "CANCELLED")
+        XCTAssertEqual(entry.report["remainingSeconds"] as? Int, 900)
+        XCTAssertEqual(entry.report["originalStartedAt"] as? String, "1970-01-12T13:45:40.000Z")
+        XCTAssertEqual(entry.report["endedAt"] as? String, "1970-01-12T15:10:00.000Z")
+    }
+
+    @MainActor func testCompletedOfflineSessionEndsWhenItsTimeIsUp() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let entry = OfflineEntry(ending: session(started: start), at: start + 9999, completed: true)
+        XCTAssertEqual(entry.endedAt, start + 1500)
+        XCTAssertEqual(entry.report["remainingSeconds"] as? Int, 0)
+        XCTAssertEqual(session(started: start).report(at: start + 100)["remainingSeconds"] as? Int, 1400)
+    }
+
+    @MainActor func testChartPagesReachBackAsFarAsTheHistory() {
+        // 2026-12-14 is a Monday, so that week is complete; the one of the 16th is not.
+        XCTAssertEqual(StatsPeriod.offsets(scope: .week, today: "2026-12-24", minutes: ["2026-12-14": 0]), -1...0)
+        XCTAssertEqual(StatsPeriod.offsets(scope: .week, today: "2026-12-24", minutes: ["2026-12-16": 5]), 0...0)
+        XCTAssertEqual(StatsPeriod.offsets(scope: .month, today: "2026-12-24", minutes: ["2026-09-20": 5]), -2...0)
+        XCTAssertEqual(StatsPeriod.offsets(scope: .week, today: "2026-12-24", minutes: [:]), 0...0)
     }
 
     @MainActor func testLongBreakFollowsFullCycle() {

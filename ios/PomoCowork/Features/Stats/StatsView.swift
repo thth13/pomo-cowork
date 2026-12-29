@@ -15,10 +15,12 @@ struct StatsView: View {
                 VStack(alignment: .leading, spacing: 36) {
                     if let data = store.data {
                         scopePicker
-                        if data.isPro || scope == .week { content(data) } else { locked }
+                        content(data)
                         StreakRow(streak: data.summary.currentStreak, best: data.overview.bestStreak, days: data.overview.streakDays)
                         Heatmap(today: data.today, minutes: store.minutesByDay)
                         if data.isPro { insights(data) }
+                    } else if app.user == nil {
+                        EmptyState(title: "No focus time yet", message: "Finish your first session and it will show up here.").frame(minHeight: 420)
                     } else if let error = store.errorMessage {
                         LoadFailure(message: error) { await store.load() }
                     } else {
@@ -53,24 +55,27 @@ struct StatsView: View {
 
     private func content(_ data: Statistics) -> some View {
         let period = StatsPeriod(scope: scope, offset: offset, today: data.today, minutes: store.minutesByDay)
+        let offsets = scope != .year ? StatsPeriod.offsets(scope: scope, today: data.today, minutes: store.minutesByDay) : 0...0
         let bar = period.bars.first { $0.id == selected }
         return VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bar.map { Self.name(of: $0, scope) } ?? name(of: period)).font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
                     BigDuration(minutes: bar?.minutes ?? period.total)
-                    Text(bar == nil ? changeText(period, isPro: data.isPro) : " ").font(.subheadline).foregroundStyle(Theme.muted)
+                    Text(bar == nil ? changeText(period) : " ").font(.subheadline).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                if data.isPro, scope != .year {
+                if scope != .year {
                     HStack(spacing: 0) {
-                        Button("Earlier", systemImage: "chevron.left") { offset -= 1 }.disabled(!period.hasPrevious).frame(width: 44, height: 44)
-                        Button("Later", systemImage: "chevron.right") { offset += 1 }.disabled(offset == 0).frame(width: 44, height: 44)
+                        Button("Earlier", systemImage: "chevron.left") { withAnimation(.snappy) { offset -= 1 } }.disabled(offset <= offsets.lowerBound).frame(width: 44, height: 44)
+                        Button("Later", systemImage: "chevron.right") { withAnimation(.snappy) { offset += 1 } }.disabled(offset == 0).frame(width: 44, height: 44)
                     }
                     .labelStyle(.iconOnly).fontWeight(.semibold).tint(Theme.ink)
                 }
             }
-            FocusChart(period: period, selected: $selected)
+            // The chart stays out of this animation: its bars would be drawn twice while fading, which looks like a blink.
+            .animation(.snappy, value: selected)
+            charts(data, offsets)
             HStack(alignment: .top, spacing: 12) {
                 metric("Daily average", period.dailyAverage.asDuration)
                 metric("Best day", period.bestDay?.minutes.asDuration ?? "–")
@@ -81,7 +86,29 @@ struct StatsView: View {
                 }
             }
         }
-        .animation(.snappy, value: selected)
+    }
+
+    /// One page per period, so a swipe does the same as the arrows.
+    private func charts(_ data: Statistics, _ offsets: ClosedRange<Int>) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 24) {
+                ForEach(Array(offsets), id: \.self) { page in
+                    FocusChart(period: StatsPeriod(scope: scope, offset: page, today: data.today, minutes: store.minutesByDay), selected: $selected)
+                        .padding(.top, 8)
+                        .containerRelativeFrame(.horizontal)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
+        .scrollPosition(id: Binding { offset } set: { if let page = $0, page != offset { offset = page } })
+        .scrollIndicators(.hidden)
+        .scrollDisabled(offsets.count == 1)
+        .defaultScrollAnchor(.trailing)
+        // The top axis label reaches above the chart and would be clipped.
+        .frame(height: FocusChart.height + 8)
+        .padding(.top, -8)
+        .id(scope)
     }
 
     private func metric(_ title: LocalizedStringKey, _ value: String) -> some View {
@@ -108,8 +135,8 @@ struct StatsView: View {
         DayKey.text(bar.id, scope == .year ? .dateTime.month(.wide) : .dateTime.weekday(.wide).day().month())
     }
 
-    private func changeText(_ period: StatsPeriod, isPro: Bool) -> String {
-        guard isPro, let change = period.change, change != 0 else { return " " }
+    private func changeText(_ period: StatsPeriod) -> String {
+        guard let change = period.change, change != 0 else { return " " }
         return change > 0 ? String(localized: "\(change)% more than the previous \(scopeName)") : String(localized: "\(-change)% less than the previous \(scopeName)")
     }
 
@@ -119,16 +146,6 @@ struct StatsView: View {
         case .month: String(localized: "month")
         case .year: String(localized: "year")
         }
-    }
-
-    private var locked: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "lock.fill").font(.title2).foregroundStyle(Theme.muted)
-            Text("Longer periods are part of Pro").font(.headline).foregroundStyle(Theme.ink)
-            Text("Your week, streak and activity are always here.").font(.subheadline).foregroundStyle(Theme.muted)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 300)
     }
 
     // MARK: Pro
@@ -171,6 +188,7 @@ struct BigDuration: View {
 private struct FocusChart: View {
     let period: StatsPeriod
     @Binding var selected: String?
+    static let height: CGFloat = 210
 
     /// Whole hours or simple minute steps keep the axis readable.
     private var ticks: [Int] {
@@ -213,7 +231,7 @@ private struct FocusChart: View {
                 selected = selected == key ? nil : key
             }
         }
-        .frame(height: 210)
+        .frame(height: Self.height)
         .overlay {
             if period.total == 0 {
                 Text(period.isCurrent ? "Your first session will show up here." : "No focus time here.").font(.subheadline).foregroundStyle(Theme.muted)

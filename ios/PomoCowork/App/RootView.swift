@@ -16,7 +16,7 @@ struct RootView: View {
                     LoadFailure(message: APIError.offline.localizedDescription) { await app.restore() }
                 }
             // Screens start over for another account.
-            case .ready: MainTabs().id(app.user?.id).transition(.opacity)
+            case .ready: MainTabs().id(app.visit).transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: app.phase)
