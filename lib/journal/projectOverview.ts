@@ -13,7 +13,7 @@ export async function projectOverview(project: { id: string; userId: string; wor
         type: { in: ['WORK', 'TIME_TRACKING'] },
         status: { in: ['COMPLETED', 'CANCELLED'] },
       },
-      select: { id: true, type: true, status: true, duration: true, startedAt: true, completedAt: true, endedAt: true, pausedAt: true, remainingSeconds: true },
+      select: { id: true, type: true, status: true, duration: true, originalStartedAt: true, startedAt: true, completedAt: true, endedAt: true, pausedAt: true, remainingSeconds: true },
       orderBy: { startedAt: 'desc' },
     }),
     prisma.task.count({ where: taskWhere }),

@@ -3,6 +3,16 @@ import { Prisma } from '@prisma/client'
 const sessionColumn = (tableAlias: string, column: string) =>
   Prisma.raw(`"${tableAlias}"."${column}"`)
 
+// Resuming a paused timer can shift startedAt. Keep range filters in sync with getSessionAttributionDate.
+export const sessionStartRange = (range: { gte: Date; lt: Date }) => ({
+  OR: [
+    { originalStartedAt: range },
+    { originalStartedAt: null, startedAt: range },
+  ],
+})
+
+export const sessionStartSql = Prisma.sql`COALESCE("s"."originalStartedAt", "s"."startedAt")`
+
 export const getEffectiveSessionMinutesSql = (tableAlias: string) => {
   const duration = sessionColumn(tableAlias, 'duration')
   const remainingSeconds = sessionColumn(tableAlias, 'remainingSeconds')

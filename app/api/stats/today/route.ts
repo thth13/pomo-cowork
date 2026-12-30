@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,8 +68,8 @@ export async function GET(request: NextRequest) {
         FROM "pomodoro_sessions" AS "s"
         WHERE "s"."status" = 'COMPLETED'
           AND "s"."roomId" IS NULL
-          AND "s"."startedAt" >= ${range.start}
-          AND "s"."startedAt" < ${range.end}
+          AND ${sessionStartSql} >= ${range.start}
+          AND ${sessionStartSql} < ${range.end}
       `)
       const stats = rows[0]
 
@@ -93,8 +93,8 @@ export async function GET(request: NextRequest) {
           ${effectiveMinutes} AS "minutes"
         FROM "pomodoro_sessions" AS "s"
         WHERE "s"."status" IN ('COMPLETED', 'CANCELLED')
-          AND "s"."startedAt" >= ${range.start}
-          AND "s"."startedAt" < ${range.end}
+          AND ${sessionStartSql} >= ${range.start}
+          AND ${sessionStartSql} < ${range.end}
       ),
       "userStats" AS (
         SELECT

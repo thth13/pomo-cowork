@@ -1,4 +1,4 @@
-import { getEffectiveMinutes, getSessionEnd, type SessionForStats } from '@/lib/sessionStats'
+import { getEffectiveMinutes, getSessionAttributionDate, type SessionForStats } from '@/lib/sessionStats'
 import { shiftDate, shiftMonth, zonedDate } from '@/lib/calendar'
 
 export { shiftMonth, zonedDate } from '@/lib/calendar'
@@ -45,11 +45,11 @@ export function buildMonthlyWrapped(sessions: WrappedSession[], monthStart: stri
   for (const session of sessions) {
     if (!['WORK', 'TIME_TRACKING'].includes(session.type ?? '') ||
       !(session.status === 'COMPLETED' || (session.type === 'TIME_TRACKING' && session.status === 'CANCELLED'))) continue
-    const end = getSessionEnd(session)
-    if (!end || !Number.isFinite(end.getTime())) continue
+    const start = getSessionAttributionDate(session)
+    if (!Number.isFinite(start.getTime())) continue
     const minutes = getEffectiveMinutes(session)
     if (!Number.isFinite(minutes) || minutes <= 0) continue
-    const date = zonedDate(end, timezone)
+    const date = zonedDate(start, timezone)
     if (date >= shiftMonth(monthStart, -1) && date < monthStart) previousMinutes += minutes
     const day = days.find(item => item.date === date)
     if (!day) continue
@@ -57,8 +57,7 @@ export function buildMonthlyWrapped(sessions: WrappedSession[], monthStart: stri
     day.sessions++
     completed++
     longest = Math.max(longest, minutes)
-    const start = session.startedAt instanceof Date ? session.startedAt : new Date(session.startedAt)
-    if (Number.isFinite(start.getTime())) hours[Number(hourFormat.format(start))]++
+    hours[Number(hourFormat.format(start))]++
     if (session.project) {
       const project = projects.get(session.project.id) ?? { ...session.project, focusMinutes: 0 }
       project.focusMinutes += minutes

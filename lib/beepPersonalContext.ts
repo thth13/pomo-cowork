@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { memoryFacts } from '@/lib/beepMemory'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export function beepTimezone(value: unknown): string {
   if (typeof value !== 'string' || value.length > 80) return 'UTC'
@@ -19,7 +19,7 @@ export async function getBeepPersonalContext(userId: string, timezone: string) {
   if (!user || user.isAnonymous) return null
   const now = new Date()
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-  const attribution = Prisma.sql`COALESCE(s."completedAt", s."endedAt", s."startedAt", s."createdAt")`
+  const attribution = sessionStartSql
   const effective = getEffectiveSessionMinutesSql('s')
   const [days, recent, lastCompleted] = await Promise.all([
     prisma.$queryRaw<{ day: string; focusMinutes: number; completedSessions: number; stoppedSessions: number }[]>(Prisma.sql`

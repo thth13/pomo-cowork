@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
+import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { prisma } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
@@ -35,10 +36,7 @@ export async function GET(request: Request) {
       status: {
         in: ['COMPLETED', 'CANCELLED']
       },
-      startedAt: {
-        gte: dayStart,
-        lt: dayEnd
-      },
+      ...sessionStartRange({ gte: dayStart, lt: dayEnd }),
       roomId: roomId || null
     }
 

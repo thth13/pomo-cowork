@@ -1,7 +1,7 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql, sessionStartRange } from '@/lib/sessionStatsSql'
 import { shiftDate } from '@/lib/statistics'
 import { buildMonthlyWrapped, shiftMonth, type MonthlyWrapped } from './analytics'
 
@@ -13,12 +13,12 @@ export async function getMonthlyWrapped(userId: string, monthStart: string, time
   const to = new Date(`${shiftDate(shiftMonth(monthStart, 1), 1)}T00:00:00Z`)
   const sessions = await prisma.pomodoroSession.findMany({
     where: { userId, type: { in: ['WORK', 'TIME_TRACKING'] }, status: { in: ['COMPLETED', 'CANCELLED'] },
-      OR: [{ completedAt: { gte: from, lt: to } }, { completedAt: null, endedAt: { gte: from, lt: to } }] },
-    select: { type: true, status: true, duration: true, remainingSeconds: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, project: { select: { id: true, name: true } } },
+      ...sessionStartRange({ gte: from, lt: to }) },
+    select: { type: true, status: true, duration: true, remainingSeconds: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, project: { select: { id: true, name: true } } },
   })
   const report = buildMonthlyWrapped(sessions, monthStart, timezone)
   if (report.totalFocusMinutes > 0) {
-    // Same absolute month window (viewer's timezone) and completion attribution.
+    // Same absolute month window (viewer's timezone) and start attribution.
     // Stopped trackers use stored elapsed duration, as in getEffectiveMinutes.
     const [cohort] = await prisma.$queryRaw<{ size: number; below: number }[]>(Prisma.sql`
       WITH totals AS (
@@ -28,8 +28,8 @@ export async function getMonthlyWrapped(userId: string, monthStart: string, time
         FROM "pomodoro_sessions" "s" JOIN "users" "u" ON "u"."id" = "s"."userId"
         WHERE NOT "u"."isAnonymous" AND "s"."type" IN ('WORK', 'TIME_TRACKING')
           AND ("s"."status" = 'COMPLETED' OR ("s"."type" = 'TIME_TRACKING' AND "s"."status" = 'CANCELLED'))
-          AND COALESCE("s"."completedAt", "s"."endedAt") >= ((${monthStart}::date::timestamp AT TIME ZONE ${timezone}) AT TIME ZONE 'UTC')
-          AND COALESCE("s"."completedAt", "s"."endedAt") < ((${shiftMonth(monthStart, 1)}::date::timestamp AT TIME ZONE ${timezone}) AT TIME ZONE 'UTC')
+          AND ${sessionStartSql} >= ((${monthStart}::date::timestamp AT TIME ZONE ${timezone}) AT TIME ZONE 'UTC')
+          AND ${sessionStartSql} < ((${shiftMonth(monthStart, 1)}::date::timestamp AT TIME ZONE ${timezone}) AT TIME ZONE 'UTC')
         GROUP BY "s"."userId"
       ) SELECT COUNT(*)::int AS size, COUNT(*) FILTER (WHERE minutes < ${report.totalFocusMinutes})::int AS below
       FROM totals WHERE minutes >= 25 AND "userId" <> ${userId}

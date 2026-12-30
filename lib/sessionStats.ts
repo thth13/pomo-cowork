@@ -1,6 +1,7 @@
 export interface SessionForStats {
   type?: string
   status?: string
+  originalStartedAt?: Date | string | null
   startedAt: Date | string
   createdAt?: Date | string
   endedAt?: Date | string | null
@@ -21,7 +22,7 @@ export const getSessionEnd = (session: SessionForStats): Date | null => {
 
 export const getSessionAttributionDate = (session: SessionForStats): Date => {
   return (
-    getSessionEnd(session) ??
+    toDate(session.originalStartedAt) ??
     toDate(session.startedAt) ??
     toDate(session.createdAt) ??
     new Date(0)

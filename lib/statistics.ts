@@ -7,7 +7,6 @@ export { shiftDate } from '@/lib/calendar'
 
 export interface StatisticsSession extends SessionForStats {
   id: string
-  originalStartedAt?: Date | string | null
   type: string
   status: string
   task: string
@@ -118,9 +117,8 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
 
   for (const session of sessions) {
     if (session.status !== 'COMPLETED' && session.status !== 'CANCELLED') continue
-    const start = session.startedAt instanceof Date ? session.startedAt : new Date(session.startedAt)
-    const date = getSessionAttributionDate(session)
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(date.getTime()) || date > now) continue
+    const start = getSessionAttributionDate(session)
+    if (!Number.isFinite(start.getTime()) || start > now) continue
     const minutes = getEffectiveMinutes(session)
     if (!Number.isFinite(minutes) || minutes <= 0) continue
     if (session.type === 'SHORT_BREAK' || session.type === 'LONG_BREAK') {
@@ -130,7 +128,7 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     }
     if (session.type !== 'WORK' && session.type !== 'TIME_TRACKING') continue
     const completed = session.status === 'COMPLETED' || session.type === 'TIME_TRACKING'
-    const key = dateKey(date)
+    const key = dateKey(start)
     if (key > today) continue
     const day = daily.get(key) ?? emptyDay(key)
     day.minutes += minutes
@@ -141,28 +139,25 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
     totalSessions++
     completedSessions += Number(completed)
     const hour = Math.floor(minuteOfDay(start) / 60)
-    const originalStart = session.originalStartedAt ? new Date(session.originalStartedAt) : start
-    const startHour = originalStart.getTime() === start.getTime() ? hour : Math.floor(minuteOfDay(originalStart) / 60)
     if (access === 'pro' || (access && key === today)) {
       const dayHours = hoursByDay.get(key) ?? Array<number>(24).fill(0)
-      dayHours[startHour] += minutes
+      dayHours[hour] += minutes
       hoursByDay.set(key, dayHours)
     }
     if (access && key === today) {
-      const bucket = todayHours[startHour]
+      const bucket = todayHours[hour]
       bucket.minutes += minutes
       bucket.sessions++
       bucket.completed += Number(completed)
-      // Count completions in the same local hour and day as the session's attribution date.
-      if (completed) completionsByHour[Math.floor(minuteOfDay(date) / 60)]++
+      if (completed) completionsByHour[hour]++
       bucket.bestMinutes = Math.max(bucket.bestMinutes, minutes)
-      if (!longestToday || minutes > longestToday.minutes) longestToday = { minutes, start: originalStart.toISOString() }
+      if (!longestToday || minutes > longestToday.minutes) longestToday = { minutes, start: start.toISOString() }
     }
-    if (key >= recentStart && originalStart <= now && dateKey(originalStart) >= recentStart) {
-      recentWindowMinutes[Math.floor(startHour / FOCUS_WINDOW_HOURS)] += minutes
+    if (key >= recentStart) {
+      recentWindowMinutes[Math.floor(hour / FOCUS_WINDOW_HOURS)] += minutes
     }
-    if (!latestSession || date.getTime() > latestSession.at) {
-      latestSession = { at: date.getTime(), task: session.task.trim() || session.projectName?.trim() || '', minutes }
+    if (!latestSession || start.getTime() > latestSession.at) {
+      latestSession = { at: start.getTime(), task: session.task.trim() || session.projectName?.trim() || '', minutes }
     }
     if (access === 'basic' || range) continue
     hours[hour] += minutes
@@ -179,10 +174,10 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
 
     const end = getSessionEnd(session) ?? new Date(start.getTime() + minutes * 60_000)
     // Span shows the actual recorded window, including pauses. Midnight sessions are clipped.
-    if (dateKey(start) <= today && dateKey(end) >= today && end > start) {
+    if (key === today && end > start) {
       timeline.push({
         id: session.id, task: session.task, start: start.toISOString(), end: end.toISOString(), minutes,
-        startMinute: dateKey(start) < today ? 0 : minuteOfDay(start),
+        startMinute: minuteOfDay(start),
         endMinute: dateKey(end) > today ? 1440 : minuteOfDay(end),
       })
     }

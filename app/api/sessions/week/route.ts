@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
+import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { prisma } from '@/lib/db'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
 
@@ -24,11 +25,7 @@ export async function GET(request: NextRequest) {
       where: {
         userId: user.userId,
         status: { in: ['COMPLETED', 'CANCELLED'] },
-        OR: [
-          { completedAt: range },
-          { completedAt: null, endedAt: range },
-          { completedAt: null, endedAt: null, startedAt: range },
-        ],
+        ...sessionStartRange(range),
       },
       select: {
         id: true, type: true, status: true, task: true, projectName: true,

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { recordLeaderboardRanks } from '@/lib/achievements/leaderboard'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 import { getPeriodWindow, isLeaderboardPeriod, type LeaderboardPeriod } from '@/lib/leaderboardPeriod'
 
 export const dynamic = 'force-dynamic'
@@ -61,8 +61,8 @@ export async function GET(request: NextRequest) {
         FROM "pomodoro_sessions" AS "s"
         WHERE "s"."status" IN ('COMPLETED', 'CANCELLED')
           AND "s"."type" IN ('WORK', 'TIME_TRACKING')
-          AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") >= ${periodStart}
-          AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") < ${periodEnd}
+          AND ${sessionStartSql} >= ${periodStart}
+          AND ${sessionStartSql} < ${periodEnd}
         GROUP BY "s"."userId"
       ) AS "stats" ON "stats"."userId" = "u"."id"
       WHERE "u"."isAnonymous" = false

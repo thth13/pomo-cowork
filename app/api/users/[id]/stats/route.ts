@@ -38,6 +38,7 @@ export async function GET(
         type: true,
         status: true,
         duration: true,
+        originalStartedAt: true,
         startedAt: true,
         endedAt: true,
         completedAt: true,

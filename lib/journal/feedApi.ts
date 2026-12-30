@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { blockedIds } from '@/lib/blocks'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 import { buildStatistics } from '@/lib/statistics'
 import { choice, JournalError, publicAuthor, publicPost, viewer } from './server'
 import { postInclude } from './queries'
@@ -148,10 +148,10 @@ async function viewerWeek(userId: string, requestedZone: string | null) {
       userId,
       status: { in: ['COMPLETED', 'CANCELLED'] },
       type: { in: ['WORK', 'TIME_TRACKING'] },
-      // A session counts on the day it ends; the margin covers long ones and time zones.
+      // Allow a margin for local week boundaries.
       startedAt: { gte: new Date(Date.now() - 10 * DAY) },
     },
-    select: { id: true, type: true, status: true, duration: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
+    select: { id: true, type: true, status: true, duration: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
   })
   const { details, summary, today } = buildStatistics(sessions.map(session => ({ ...session, task: '' })), 0, timezone)
   return {
@@ -172,7 +172,7 @@ async function activeProjects(excluded: string[]) {
     JOIN "projects" p ON p."userId" = "s"."userId" AND ("s"."projectId" = p."id" OR "s"."workProjectId" = p."workProjectId")
     WHERE p."visibility" = 'PUBLIC' AND "s"."status" IN ('COMPLETED', 'CANCELLED') AND "s"."type" IN ('WORK', 'TIME_TRACKING')
       AND "s"."startedAt" >= ${new Date(since.getTime() - DAY)}
-      AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") BETWEEN ${since} AND ${new Date()}
+      AND ${sessionStartSql} BETWEEN ${since} AND ${new Date()}
     GROUP BY p."id" ORDER BY seconds DESC LIMIT 30`
   const seconds = new Map(totals.filter(row => row.seconds > 0).map(row => [row.id, row.seconds]))
   const select = { id: true, name: true, slug: true, imageUrl: true, user: { select: publicAuthor } } satisfies Prisma.ProjectSelect

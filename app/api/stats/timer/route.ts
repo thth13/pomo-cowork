@@ -5,7 +5,7 @@ import { getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { zonedDate } from '@/lib/calendar'
 import { currentFocusStreak } from '@/lib/statistics'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -28,12 +28,12 @@ export async function GET(request: NextRequest) {
     if (!userId) return NextResponse.json({ today, minutes: 0, streak: 0, best: 0, added: 0 }, { headers })
     await settleDue(userId)
 
-    // Mirror the dashboard's end-date attribution, including stopped focus sessions.
+    // Mirror the dashboard's start-date attribution, including stopped focus sessions.
     const sessionId = params.get('sessionId')
     const days = await prisma.$queryRaw<{ day: string; minutes: number; added: number }[]>`
       WITH focus AS (
         SELECT s.id, s.status, s.type,
-          COALESCE(s."completedAt", s."endedAt", s."startedAt") AS stamp,
+          ${sessionStartSql} AS stamp,
           ${getEffectiveSessionMinutesSql('s')} AS minutes
         FROM pomodoro_sessions s
         WHERE s."userId" = ${userId}

@@ -2,6 +2,7 @@ import { settleDue } from '@/lib/friends/sessions'
 import { NextRequest, NextResponse } from 'next/server'
 import { premiumRequestUserId } from '@/lib/premiumRequest'
 import { shiftDate, weekStart, zonedDate } from '@/lib/calendar'
+import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { prisma } from '@/lib/db'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
@@ -42,15 +43,12 @@ export async function GET(request: NextRequest) {
     const sessions = await prisma.pomodoroSession.findMany({
       where: {
         userId, type: { in: ['WORK', 'TIME_TRACKING'] }, status: { in: ['COMPLETED', 'CANCELLED'] },
-        OR: [
-          { completedAt: range }, { completedAt: null, endedAt: range },
-          { completedAt: null, endedAt: null, startedAt: range },
-        ],
+        ...sessionStartRange(range),
       },
       select: {
         workProjectId: true, projectName: true, taskRecordId: true, task: true,
         project: { select: { id: true, workProjectId: true, name: true } },
-        type: true, status: true, startedAt: true, endedAt: true, completedAt: true,
+        type: true, status: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true,
         duration: true, remainingSeconds: true, pausedAt: true,
       },
       orderBy: { startedAt: 'desc' },

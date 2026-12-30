@@ -66,6 +66,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         type: true,
         status: true,
         duration: true,
+        originalStartedAt: true,
         startedAt: true,
         endedAt: true,
         completedAt: true,

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 import { awardAchievements } from './server'
 
 export interface RankedFocusUser { id: string; totalMinutes: number }
@@ -38,8 +38,8 @@ async function weeklyRanks(db: Prisma.TransactionClient, start: Date, end: Date)
     FROM "users" u JOIN "pomodoro_sessions" s ON s."userId" = u."id"
     WHERE NOT u."isAnonymous" AND s."status" IN ('COMPLETED', 'CANCELLED')
       AND s."type" IN ('WORK', 'TIME_TRACKING')
-      AND COALESCE(s."completedAt", s."endedAt", s."startedAt") >= ${start}
-      AND COALESCE(s."completedAt", s."endedAt", s."startedAt") < ${end}
+      AND ${sessionStartSql} >= ${start}
+      AND ${sessionStartSql} < ${end}
     GROUP BY u."id" HAVING SUM(${minutes}) > 0
     ORDER BY "totalMinutes" DESC, u."id" ASC LIMIT 100
   `)

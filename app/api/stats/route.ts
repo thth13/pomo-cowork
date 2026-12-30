@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYear, startOfWeek, differenceInDays, format, addMinutes } from 'date-fns'
+import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
 
 export const dynamic = 'force-dynamic'
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest) {
         type: true,
         status: true,
         duration: true,
+        originalStartedAt: true,
         startedAt: true,
         endedAt: true,
         completedAt: true,
@@ -90,7 +92,7 @@ export async function GET(request: NextRequest) {
     const recentSessions = await prisma.pomodoroSession.findMany({
       where: {
         userId: payload.userId,
-        startedAt: { gte: sevenDaysStart, lte: timelineEnd },
+        ...sessionStartRange({ gte: sevenDaysStart, lt: new Date(timelineEnd.getTime() + 1) }),
         status: { in: ['COMPLETED', 'CANCELLED'] },
       },
       select: {
@@ -100,6 +102,7 @@ export async function GET(request: NextRequest) {
         type: true,
         status: true,
         duration: true,
+        originalStartedAt: true,
         startedAt: true,
         endedAt: true,
         completedAt: true,
@@ -384,12 +387,12 @@ export async function GET(request: NextRequest) {
       const dayEnd = endOfDay(dayDate)
 
       const daySessions = recentSessions.filter(session => {
-        const sessionStart = session.startedAt || session.createdAt
+        const sessionStart = getSessionAttributionDate(session)
         return sessionStart >= dayStart && sessionStart <= dayEnd
       })
 
       const sessionsWithTiming = daySessions.map(session => {
-        const start = session.startedAt || session.createdAt
+        const start = getSessionAttributionDate(session)
         const end = session.completedAt || session.endedAt || addMinutes(start, session.duration)
 
         return {

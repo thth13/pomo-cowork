@@ -1,7 +1,7 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
 import { buildStatistics } from '@/lib/statistics'
 export type FocusStats = {
   seconds: number;
@@ -19,6 +19,7 @@ export async function profileFocusStatistics(userId: string) {
       type: true,
       status: true,
       duration: true,
+      originalStartedAt: true,
       startedAt: true,
       endedAt: true,
       completedAt: true,
@@ -51,12 +52,12 @@ export function weekStart(now = new Date()) {
 function scope(userId: string, projectId?: string, from?: Date, to?: Date, includeStoppedWork = false) {
   return Prisma.sql`"s"."userId" = ${userId}
     AND ${projectId || includeStoppedWork ? Prisma.sql`"s"."status" IN ('COMPLETED', 'CANCELLED')` : Prisma.sql`("s"."status" = 'COMPLETED' OR ("s"."type" = 'TIME_TRACKING' AND "s"."status" = 'CANCELLED' AND "s"."endedAt" IS NOT NULL))`}
-    AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") <= CURRENT_TIMESTAMP
+    AND ${sessionStartSql} <= CURRENT_TIMESTAMP
     AND "s"."type" IN ('WORK', 'TIME_TRACKING')
     AND ${getEffectiveSessionMinutesSql('s')} > 0
     ${projectId ? Prisma.sql`AND ("s"."projectId" = ${projectId} OR "s"."workProjectId" = (SELECT "workProjectId" FROM "projects" WHERE id = ${projectId} AND "userId" = ${userId}))` : Prisma.empty}
-    ${from ? Prisma.sql`AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") >= ${from}` : Prisma.empty}
-    ${to ? Prisma.sql`AND COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt") <= ${to}` : Prisma.empty}`
+    ${from ? Prisma.sql`AND ${sessionStartSql} >= ${from}` : Prisma.empty}
+    ${to ? Prisma.sql`AND ${sessionStartSql} <= ${to}` : Prisma.empty}`
 }
 export async function focusStats(userId: string, projectId?: string, from?: Date, to?: Date, db: Prisma.TransactionClient = prisma): Promise<FocusStats> {
   const [result] = await db.$queryRaw<FocusStats[]>(Prisma.sql`SELECT
@@ -88,7 +89,7 @@ export async function focusDays(userId: string) {
     seconds: number;
     sessions: number;
   }[]>(Prisma.sql`
-    SELECT TO_CHAR(COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt"), 'YYYY-MM-DD') AS date,
+    SELECT TO_CHAR(${sessionStartSql}, 'YYYY-MM-DD') AS date,
     SUM(${getEffectiveSessionMinutesSql('s')} * 60)::float8 AS seconds, COUNT(*)::int AS sessions
     FROM "pomodoro_sessions" "s" WHERE ${scope(userId, undefined, start)} GROUP BY date ORDER BY date`)
 }
@@ -119,7 +120,7 @@ export async function focusStreak(userId: string, db: Prisma.TransactionClient =
     streak: number;
   }[]>(Prisma.sql`
     WITH days AS (
-      SELECT DISTINCT COALESCE("s"."completedAt", "s"."endedAt", "s"."startedAt")::date AS day
+      SELECT DISTINCT ${sessionStartSql}::date AS day
       FROM "pomodoro_sessions" "s" WHERE ${scope(userId)} AND ${getEffectiveSessionMinutesSql('s')} > 0
     ), runs AS (
       SELECT day, day + ROW_NUMBER() OVER (ORDER BY day DESC)::int AS run FROM days
