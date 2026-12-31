@@ -38,7 +38,7 @@ export default function AdminSettingsChanges() {
           <table><caption className="sr-only">Saved workspace preference changes</caption>
             <thead><tr>{['User', 'Setting', 'Before', 'After', 'Time · Kyiv'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
             <tbody>{data.rows.length ? data.rows.map(row => <tr key={row.id}>
-              <td><Link className="admin-person-link" href={userProfileHref(row.user)}>{row.user.displayName || row.user.username}<small>@{row.user.username}</small></Link></td>
+              <td><Link prefetch={false} className="admin-person-link" href={userProfileHref(row.user)}>{row.user.displayName || row.user.username}<small>@{row.user.username}</small></Link></td>
               <td>{labels[row.field] ?? row.field}</td>
               <td>{row.previousValue ? 'Enabled' : 'Disabled'}</td>
               <td>{row.nextValue ? 'Enabled' : 'Disabled'}</td>

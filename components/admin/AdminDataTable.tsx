@@ -47,7 +47,7 @@ const countryFlag = (code: string | null) => {
   return <CountryFlag flag={flag} name={name} variant="admin" />
 }
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'Never'
-const person = (user: Person) => <Link className="admin-person-link" href={userProfileHref(user)}>{user.username}<small>{user.isAnonymous ? 'Guest' : 'Registered'} · {user.id}</small></Link>
+const person = (user: Person) => <Link prefetch={false} className="admin-person-link" href={userProfileHref(user)}>{user.username}<small>{user.isAnonymous ? 'Guest' : 'Registered'} · {user.id}</small></Link>
 
 export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const router = useRouter()
@@ -161,7 +161,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
                   aria-label={`Delete chat message by ${row.username}`}
                   onClick={() => { setMessageDeleted(false); setSelectedMessage(row) }}>Delete</button></td>
               </tr>
-              if ('message' in row) return <tr key={row.id}><td><div className="admin-wall-participants"><Link href={userProfileHref(row.author)}>{row.author.username}</Link><span aria-hidden="true">→</span><span className="sr-only">to</span><Link href={userProfileHref(row.profileUser)}>{row.profileUser.username}</Link></div></td><td className="admin-message-cell">{row.message}</td><td>{date(row.createdAt)}</td></tr>
+              if ('message' in row) return <tr key={row.id}><td><div className="admin-wall-participants"><Link prefetch={false} href={userProfileHref(row.author)}>{row.author.username}</Link><span aria-hidden="true">→</span><span className="sr-only">to</span><Link prefetch={false} href={userProfileHref(row.profileUser)}>{row.profileUser.username}</Link></div></td><td className="admin-message-cell">{row.message}</td><td>{date(row.createdAt)}</td></tr>
               if ('title' in row) return <tr key={row.id}><td className="admin-message-cell">{row.title}</td><td>{person(row.user)}</td><td><span className={`admin-status ${row.archived ? 'admin-status-archived' : 'admin-status-active'}`}>{row.archived ? 'Archived' : 'Active'}</span></td><td>{row.startDate}</td><td>{row._count.completions}</td><td>{date(row.createdAt)}</td></tr>
               if ('notesCount' in row) return <tr key={row.id}><td>{person(row)}</td><td>{row.notesCount.toLocaleString('en-US')}</td></tr>
               return <tr key={row.id}><td>{person(row)}{connected && onlineIds[row.id] && <span className="admin-online-status">Online</span>}</td><td>{countryFlag(row.countryCode)}</td><td>{date(row.createdAt)}</td><td>{date(row.lastSeenAt)}</td><td>{Math.floor(row.totalMinutes / 60)}h {row.totalMinutes % 60}m</td><td>{row.totalPomodoros}</td><td>{row.sessionsCount}</td>{userType === 'anonymous' && <td>{row.isAnonymous && <button type="button" className="community-button admin-visit-delete" aria-label={`Delete anonymous user ${row.username}`} onClick={() => { setUserDeleted(false); setSelectedUser(row) }}>Delete</button>}</td>}</tr>

@@ -296,7 +296,7 @@ export default function AdminPaywallEvents() {
                   <tr key={entry.id}>
                     <td className="max-w-xs break-words px-4 py-3">
                       {entry.user ? <>
-                        <Link href={userProfileHref(entry.user)} className="font-semibold underline decoration-[var(--admin-line)] underline-offset-4 hover:text-[var(--admin-accent-hover)] focus-visible:outline focus-visible:outline-2">{entry.user.username}</Link>
+                        <Link prefetch={false} href={userProfileHref(entry.user)} className="font-semibold underline decoration-[var(--admin-line)] underline-offset-4 hover:text-[var(--admin-accent-hover)] focus-visible:outline focus-visible:outline-2">{entry.user.username}</Link>
                         {!entry.user.isAnonymous && <div className="text-xs text-[var(--admin-muted)]">{entry.user.email}</div>}
                         <div className="text-xs text-[var(--admin-muted)]">ID: {entry.user.id}</div>
                         {!entry.isAuthenticated && <div className="text-xs text-[var(--admin-muted)]">{es ? 'Invitado' : 'Guest'}</div>}

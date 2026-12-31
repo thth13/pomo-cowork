@@ -59,7 +59,7 @@ export default function AdminBeepMessages() {
               const chat = row.conversation
               const expired = row.status === 'pending' && (chat.activeRequestId !== row.id || !chat.activeUntil || new Date(chat.activeUntil).getTime() <= Date.now())
               return <tr key={row.id}>
-                <td><Link className="admin-person-link" href={userProfileHref(chat.user)}>{chat.user.username}<small>{chat.user.isAnonymous ? 'Guest account' : chat.user.email}</small><small>ID: {chat.user.id}</small></Link></td>
+                <td><Link prefetch={false} className="admin-person-link" href={userProfileHref(chat.user)}>{chat.user.username}<small>{chat.user.isAnonymous ? 'Guest account' : chat.user.email}</small><small>ID: {chat.user.id}</small></Link></td>
                 <td className="admin-beep-conversation">
                   <button className="admin-beep-link" type="button" onClick={() => navigate({ beepConversation: chat.id, beepPage: null, beepStatus: null })}>{chat.title}</button>
                   <p className="admin-data-note">Turn {row.sequence} of {chat._count.turns}</p>

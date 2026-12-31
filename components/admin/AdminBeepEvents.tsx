@@ -42,7 +42,7 @@ export default function AdminBeepEvents() {
           <caption className="sr-only">Beep interaction events, including onboarding steps and visits</caption>
           <thead><tr>{['User', 'Action', 'Area / step', 'Page', 'Visit', 'Time · Kyiv'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
           <tbody>{data.rows.length === 0 ? <tr><td colSpan={6} className="admin-data-state">No Beep activity{surface !== 'all' || visitId ? ' matches these filters' : ' recorded yet'}.</td></tr> : data.rows.map(row => <tr key={row.id}>
-            <td>{row.user ? <Link className="admin-person-link" href={userProfileHref(row.user)}>{row.user.username}<small>{row.isAuthenticated ? 'Registered account' : 'Guest account'}</small></Link> : 'Unsigned guest'}</td>
+            <td>{row.user ? <Link prefetch={false} className="admin-person-link" href={userProfileHref(row.user)}>{row.user.username}<small>{row.isAuthenticated ? 'Registered account' : 'Guest account'}</small></Link> : 'Unsigned guest'}</td>
             <td>{label(row.action)}</td><td>{surfaces[row.surface as keyof typeof surfaces] ?? row.surface}{row.step !== null && <p className="admin-data-note">{row.step + 1}. {label(beepTourSteps[row.step] ?? 'unknown')}</p>}</td>
             <td className="admin-beep-id">{row.pagePath}</td><td><button type="button" className="admin-beep-link admin-beep-id" onClick={() => navigate({ beepVisit: row.visitId, beepEventsPage: null })}>{row.visitId}</button></td><td>{date(row.createdAt)}</td>
           </tr>)}</tbody>

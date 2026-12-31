@@ -39,7 +39,7 @@ export default function AdminProductUpdateEvents() {
           <table><caption className="sr-only">Product update scroll and close events</caption>
             <thead><tr>{['User', 'Update', 'Event', 'Time · Kyiv'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
             <tbody>{data.rows.length ? data.rows.map(row => <tr key={row.id}>
-              <td><Link className="admin-person-link admin-update-person" href={userProfileHref(row.user)}>
+              <td><Link prefetch={false} className="admin-person-link admin-update-person" href={userProfileHref(row.user)}>
                 {row.user.avatarUrl ? <Image className="admin-avatar" src={row.user.avatarUrl} alt="" width={36} height={36} loading="lazy" />
                   : <span className="admin-avatar" aria-hidden="true">{(row.user.displayName || row.user.username).slice(0, 1).toUpperCase()}</span>}
                 <span>{row.user.displayName || row.user.username}<small>@{row.user.username}</small></span>

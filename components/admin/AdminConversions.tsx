@@ -124,7 +124,7 @@ export default function AdminConversions() {
             <table><caption className="sr-only">New visitors, anonymous profiles and registered users in the selected group</caption>
               <thead><tr>{['User / visitor', 'Type', 'Created · Kyiv', 'Last seen · Kyiv', 'Active after 24h', 'Referrer', 'Landing page'].map(title => <th key={title} scope="col">{title}</th>)}</tr></thead>
               <tbody>{data.rows.length === 0 ? <tr><td colSpan={7} className="admin-data-state">No visitors or users match these filters.</td></tr> : data.rows.map(row => <tr key={`${row.kind}:${row.id}`}>
-                <td>{row.kind === 'visitor' ? <div className="admin-person-link">{row.ipAddress || 'Unknown IP'}<small>{row.id}</small></div> : <Link className="admin-person-link" href={userProfileHref({ id: row.id, username: row.username ?? '', isAnonymous: row.kind === 'anonymous' })}>{row.username || row.id}<small>{row.id}</small></Link>}</td>
+                <td>{row.kind === 'visitor' ? <div className="admin-person-link">{row.ipAddress || 'Unknown IP'}<small>{row.id}</small></div> : <Link prefetch={false} className="admin-person-link" href={userProfileHref({ id: row.id, username: row.username ?? '', isAnonymous: row.kind === 'anonymous' })}>{row.username || row.id}<small>{row.id}</small></Link>}</td>
                 <td>{kindLabel[row.kind]}</td><td>{timestamp(row.createdAt)}</td><td>{timestamp(row.lastSeenAt)}</td>
                 <td>{row.kind === 'visitor' ? 'Not recorded' : row.active ? 'Yes' : 'No'}</td>
                 <td className="admin-message-cell">{row.referrer || '—'}</td><td className="admin-message-cell">{row.pagePath || '—'}</td>

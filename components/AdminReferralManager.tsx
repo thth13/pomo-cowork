@@ -702,7 +702,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                                     show: { opacity: 1, y: 0 },
                                   }}
                                 >
-                                  <Link
+                                  <Link prefetch={false}
                                     href={userProfileHref(entry.user)}
                                     className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--admin-subtle)] bg-[var(--admin-surface)] px-3 py-2 text-left transition hover:border-emerald-200 hover:bg-emerald-50/40"
                                   >
@@ -777,7 +777,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                                     show: { opacity: 1, y: 0 },
                                   }}
                                 >
-                                  <Link
+                                  <Link prefetch={false}
                                     href={userProfileHref(entry.user)}
                                     className="flex w-full items-center justify-between gap-3 rounded-lg border border-[var(--admin-subtle)] bg-[var(--admin-surface)] px-3 py-2 text-left transition hover:border-violet-200 hover:bg-violet-50/40"
                                   >
@@ -923,7 +923,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                 key={entry.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-surface)] px-4 py-3 text-sm text-[var(--admin-secondary)] shadow-sm"
               >
-                <Link href={userProfileHref(entry)} className="flex min-w-0 items-center gap-3 hover:underline">
+                <Link prefetch={false} href={userProfileHref(entry)} className="flex min-w-0 items-center gap-3 hover:underline">
                   {entry.avatarUrl ? (
                     <Image
                       src={entry.avatarUrl}
@@ -1035,7 +1035,7 @@ export default function AdminReferralManager({ section = 'referrals' }: { sectio
                 </p>
                 {entry.user ? (
                   <div className="mt-3">
-                    <Link
+                    <Link prefetch={false}
                       href={userProfileHref(entry.user)}
                       className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--admin-accent-hover)] transition hover:text-[var(--admin-accent-hover)]"
                     >

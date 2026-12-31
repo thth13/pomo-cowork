@@ -45,7 +45,7 @@ export default function AdminRecentUsers() {
             <caption className="sr-only">Registered users active in the last {days} days</caption>
             <thead><tr><th scope="col">User</th><th scope="col">Last seen · Kyiv</th></tr></thead>
             <tbody>{data.rows.length ? data.rows.map(user => <tr key={user.id}>
-              <td><Link className="admin-person-link" href={userProfileHref(user)}>{user.username}</Link></td>
+              <td><Link prefetch={false} className="admin-person-link" href={userProfileHref(user)}>{user.username}</Link></td>
               <td>{user.lastSeenAt ? <time dateTime={user.lastSeenAt}>{date.format(new Date(user.lastSeenAt))}</time> : '—'}</td>
             </tr>) : <tr><td colSpan={2} className="admin-data-state">No registered users were seen in the last {days} days.</td></tr>}</tbody>
           </table>
