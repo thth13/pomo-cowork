@@ -1,0 +1,181 @@
+/* The window keeps the user's theme. Inside, the story is a pixel landscape. */
+body:has(.year-dialog[open]) { overflow: hidden; }
+dialog.community-dialog.year-dialog {
+  width: min(760px, 110dvh, calc(100vw - 36px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.year-dialog::backdrop { background: #080a1bcc; backdrop-filter: blur(8px); }
+.year-dialog .community-dialog-body { padding: 0; }
+.year-dialog .community-dialog-heading {
+  position: absolute; z-index: 2; top: calc(32px + env(safe-area-inset-top)); right: 16px;
+  padding: 0; background: transparent; border: none;
+}
+.year-dialog .community-dialog-heading > div { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.year-stage {
+  position: relative; isolation: isolate; container-type: size;
+  height: clamp(570px, calc(100dvh - 50px), 790px);
+  overflow: hidden; color: #fff7df; background: #131234;
+  padding: calc(8px + env(safe-area-inset-top)) 24px calc(12px + env(safe-area-inset-bottom));
+  touch-action: pan-y; text-align: center;
+}
+.year-lake { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -1; image-rendering: pixelated; }
+.year-dialog button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 44px; height: 44px;
+  padding: 0 14px; font-size: 14px; line-height: 1.2; font-weight: 600; border-radius: 4px;
+  background: #171739bb; border: 1px solid #fffbeb66; color: #fff7df;
+  transition: background .2s, transform .2s;
+}
+.year-dialog button svg { width: 17px; height: 17px; }
+.year-dialog button[aria-label]:has(svg:only-child) { padding: 0; }
+.year-dialog button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.year-dialog button:disabled { opacity: .55; cursor: wait; }
+.year-dialog button:not(:disabled) { cursor: pointer; }
+.year-dialog .year-top button, .year-dialog .community-icon-button { background: transparent; border: 0; color: #fff7df; }
+.year-dialog button:hover:not(:disabled) { background: #ffffff25; }
+.year-dialog button.year-primary { background: #ffdb95; color: #201a3b; border-color: #fff0bd; box-shadow: 0 3px 0 #b96052; }
+.year-dialog button.year-primary:hover:not(:disabled) { background: #fff0bd; transform: translateY(-2px); }
+.year-dialog button:active:not(:disabled) { transform: translateY(1px); }
+.year-stage nav { display: flex; gap: 5px; }
+.year-stage nav button { flex: 1; padding: 0; min-width: 0; height: 24px; border: 0; position: relative; background: transparent; }
+.year-stage nav button::before, .year-stage nav i { content: ''; position: absolute; width: 100%; height: 3px; background: #fff7df45; }
+.year-stage nav [data-past=true]::before { background: #fff7df; }
+.year-stage nav [aria-current]::before { background: #ffdb95; }
+.year-stage nav button:has(i)::before { background: #fff7df45; }
+.year-stage nav i { background: #ffdb95; transform-origin: left; animation: year-fill 6.2s linear both; }
+.year-top, .year-stage footer { display: flex; align-items: center; justify-content: space-between; }
+.year-top { padding-right: 38px; min-height: 44px; }
+.year-top span, .year-stage footer span { font: 10px/1.5 var(--font-pixel); letter-spacing: .03em; }
+.year-live {
+  position: absolute; top: max(76px, calc(11% + env(safe-area-inset-top))); bottom: 46%; inset-inline: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+}
+.year-scene {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%;
+  text-shadow: 0 2px 12px #18133699; gap: min(1.8cqh, 15px);
+  animation: year-arrive .64s cubic-bezier(.16,1,.3,1) both;
+}
+.year-scene p, .sky-ticket dt, .sky-ticket aside span {
+  font: 600 clamp(11px, 2cqh, 14px)/1.25 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .14em;
+}
+.year-scene p { color: #ffdf9f; }
+.year-scene h3 {
+  font: 400 min(10cqw, 8.8cqh)/1.02 Georgia, serif; letter-spacing: -.045em;
+  margin: 0; text-wrap: balance; color: #fff7df;
+  animation: sky-reveal .8s cubic-bezier(.18,.8,.1,1) both;
+}
+.year-scene em { color: #ffdb95; }
+.year-scene strong, .year-scene small { display: block; text-wrap: pretty; animation: year-rise .65s .25s ease-out both; }
+.year-scene strong { font-size: clamp(14px, min(4.5cqw, 2.6cqh), 19px); font-weight: 500; max-width: 42ch; line-height: 1.36; }
+.year-scene small { font-size: clamp(12px, 2cqh, 15px); line-height: 1.45; }
+.sky-split {
+  display: grid; grid-template-columns: 41% 55%; gap: 4%; align-items: center;
+  width: min(96%, 670px); text-align: left;
+}
+.sky-split > div { display: grid; gap: 1.45cqh; }
+.sky-split h3 { font-size: min(10cqw, 9cqh); }
+.sky-orbit { width: 100%; max-height: 33cqh; color: #ffdc9a; overflow: visible; }
+.sky-compass, .sky-planet { transform-origin: center; animation: sky-spin 35s linear infinite; }
+.sky-compass { filter: drop-shadow(0 0 9px #ffb44bad); animation-duration: 60s; animation-direction: reverse; }
+.sky-ring { animation: sky-fraction 1.4s .2s ease both; }
+.year-stage[data-slide=cover] h3 { font-size: min(10.5cqw, 10cqh); }
+.year-stage[data-slide=cover] h3 em { animation: year-rise .8s .32s ease both; display: inline-block; }
+.year-stage[data-slide=encore] h3 { font-size: min(9cqw, 9cqh); }
+.year-stage[data-slide=encore] small { color: #fff0c9; }
+.sky-ticket {
+  display: grid; width: min(92%, 460px); grid-template-columns: 76% 24%; align-items: stretch;
+  text-align: left; color: #251d42; background: #fff0cf; text-shadow: none;
+  border-radius: 8px; box-shadow: 0 6px 0 #f5b778, 0 18px 34px #120e3f66;
+  transform: rotate(-3deg); animation: sky-print .9s cubic-bezier(.2,.9,.2,1.12) both;
+}
+.sky-ticket > div { padding: min(4cqw, 26px); }
+.sky-ticket h3 { color: inherit; font-weight: bold; font-style: italic; font-size: min(8cqw, 5.8cqh); }
+.sky-ticket dl { display: flex; gap: 10%; border-top: 1px solid #46284c44; padding-top: 1.8cqh; margin-top: 2cqh; }
+.sky-ticket dt, .sky-ticket aside span { font-size: clamp(9px, 2.4cqw, 12px); letter-spacing: .05em; }
+.sky-ticket dd { font-size: min(5.5cqw, 3.6cqh); font-weight: bold; letter-spacing: -.04em; margin: 0; }
+.sky-ticket aside {
+  display: flex; flex-direction: column; justify-content: space-evenly; align-items: center;
+  background: #ffc883; color: #693840; border-radius: 0 8px 8px 0; border-left: 2px dashed #7a3d46a6;
+}
+.sky-ticket b { font-size: min(11cqw, 7cqh); line-height: 1; animation: sky-stamp .55s .52s both; }
+.year-stage[data-slide=quiz] h3 { font-size: min(8.5cqw, 6.9cqh); max-width: 19ch; }
+.sky-choices, .sky-week { display: flex; align-items: center; justify-content: center; gap: min(1.8cqw, 12px); }
+.sky-choices { margin-top: 1.5cqh; }
+.year-stage .sky-choices button { font-size: clamp(12px, 3.7cqw, 16px); padding: 0 min(2cqw, 15px); border-radius: 30px; }
+.year-stage .sky-choices button:hover { color: #201a3b; background: #ffdb95; }
+.sky-week { gap: min(1cqw, 6px); }
+.sky-week span { display: grid; place-items: center; width: min(11cqw, 56px); padding: 6px 0; animation: year-rise .5s both; }
+.sky-week small { font-size: 11px; text-transform: uppercase; }
+.sky-week b { font-size: min(6cqw, 3.6cqh); font-weight: 500; }
+.sky-week [data-peak=true] { border-radius: 24px; color: #201a3b; text-shadow: none; background: #ffdb95; }
+.sky-bridge { width: min(93%, 385px); }
+.sky-bridge > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: clamp(12px, 4cqw, 17px); }
+.sky-bridge em { font-family: Georgia, serif; font-size: min(5.2cqw, 3cqh); }
+.sky-flight { width: 92%; margin: 0 auto .8cqh; overflow: visible; }
+.sky-traveler { offset-path: path("M12 66 Q150 -43 288 66"); offset-anchor: 0 0; offset-distance: 100%; animation: sky-flight 1.65s ease both; }
+.sky-line { fill: none; stroke: #ffde9e; stroke-width: 1; stroke-dasharray: 1; animation: sky-draw 1.65s ease both; }
+.sky-medal { color: #ffdf9f; height: min(12cqh, 94px); animation: sky-stamp .85s .12s both; }
+.sky-chart { width: 100%; height: 24cqh; color: #fff7df; overflow: visible; }
+.sky-chart polygon { fill: #ffdb95; animation: sky-flare .68s ease-out both; }
+.sky-chart circle { animation: year-fade .7s both; }
+.year-stage[data-slide=map] h3 { font-size: min(8cqw, 6cqh); }
+.year-stage[data-slide=map] strong { font-size: clamp(12px, 2.2cqh, 17px); text-wrap: balance; }
+.year-stage[data-slide=final] .sky-split { grid-template-columns: 44% 52%; }
+.year-stage[data-slide=final] h3 { font-size: min(8cqw, 7cqh); }
+.year-stage[data-slide=final] .sky-chart { height: 23cqh; }
+.year-share > div { display: flex; gap: 8px; justify-content: center; }
+.year-share small { font-size: 11px; line-height: 1.4; display: block; margin-top: 9px; }
+@container (max-width: 540px) {
+  .sky-split, .year-stage[data-slide=final] .sky-split { display: flex; flex-direction: column; text-align: center; gap: 1.5cqh; width: 100%; }
+  .sky-split > div { gap: 1cqh; justify-items: center; }
+  .sky-orbit { height: 17cqh; }
+  .year-stage[data-slide=cover] h3 { font-size: min(13cqw, 8.3cqh); }
+  .year-stage[data-slide=encore] h3 { font-size: min(12cqw, 7cqh); }
+  .year-stage[data-slide=encore] .sky-orbit { height: 15cqh; }
+  .year-stage[data-slide=final] .sky-chart { height: 13cqh; }
+  .year-stage[data-slide=final] h3 { font-size: min(10cqw, 5.7cqh); }
+  .year-stage[data-slide=final] .sky-split, .year-stage[data-slide=final] .year-scene { gap: .9cqh; }
+  .year-stage[data-slide=final] strong { font-size: clamp(13px, 2cqh, 16px); text-wrap: balance; }
+  .year-stage[data-slide=final] p { display: none; }
+  .year-stage[data-slide=final] .year-share small { margin-top: 6px; }
+}
+@keyframes sky-print { from { opacity: 0; transform: translateY(-70px) rotate(10deg); } }
+@keyframes sky-reveal { from { opacity: 0; transform: translateY(12px); clip-path: inset(0 0 95%); } to { clip-path: inset(-20%); } }
+@keyframes sky-flight { from { offset-distance: 0; } }
+@keyframes sky-draw { from { stroke-dashoffset: 1; } }
+@keyframes sky-fraction { from { stroke-dashoffset: 1; } }
+@keyframes sky-spin { to { transform: rotate(360deg); } }
+@keyframes sky-stamp { 0% { opacity: 0; transform: scale(2.4) rotate(16deg); } 58% { opacity: 1; transform: scale(.88) rotate(-4deg); } 100% { transform: scale(1); } }
+@keyframes sky-flare { 0% { opacity: 0; transform: scale(.1); } 60% { opacity: 1; transform: scale(1.65); } 100% { transform: scale(1); } }
+@keyframes year-fade { from { opacity: 0; } }
+.year-stage footer { position: absolute; inset: auto 24px max(2.6%, env(safe-area-inset-bottom)) 24px; }
+.year-stage[data-slide=cover] footer { justify-content: center; }
+.year-stage[data-slide=cover] footer button { min-width: 185px; font-size: 16px; }
+@keyframes year-arrive { from { opacity: 0; transform: translateX(calc(34px * var(--direction))); } }
+@keyframes year-rise { from { opacity: 0; transform: translateY(15px); } }
+@keyframes year-fill { from { transform: scaleX(0); } }
+@media (max-width: 600px), (max-height: 610px) {
+  dialog.community-dialog.year-dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; border: 0; }
+  .year-stage { height: max(570px, 100dvh); padding-inline: 16px; }
+  .year-stage footer { inset-inline: 16px; }
+  .year-dialog .community-dialog-heading { right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-dialog *, .year-dialog *::before { animation: none !important; transition: none !important; }
+}
+button.year-invite {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 20px;
+  min-height: 64px; padding: 12px 20px; text-align: left; color: #fff7df; border-radius: var(--theme-panel-radius, 3px);
+  background: radial-gradient(ellipse at 67% 145%, #ffae83, transparent 42%), linear-gradient(105deg,#181737,#49377e);
+  cursor: pointer; font-size: 14px; line-height: 1.4;
+}
+button.year-invite svg { color: #ffdb95; flex: none; }
+button.year-invite span { margin-left: auto; font-size: 13px; }
+button.year-invite:hover span { text-decoration: underline; }
+button.year-invite:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: 3px; }
+button.year-invite:disabled { opacity: .7; cursor: wait; }
+@media (max-width: 480px) {
+  button.year-invite { padding: 10px 12px; gap: 8px; }
+  button.year-invite span { text-align: right; font-size: 12px; }
+}

@@ -21,6 +21,8 @@ import DailyTimeline from './DailyTimeline'
 import { useStatisticsCopy } from './shared'
 import PersonalNavigation from '@/components/PersonalNavigation'
 import StatisticsSkeleton from './StatisticsSkeleton'
+import { YearRecapButton } from '@/components/wrapped/YearRecap'
+import YearSliceButton from '@/components/wrapped/YearSlice'
 import type { StatisticsData, StatisticsDetails } from '@/lib/statistics'
 import { createStatisticsPreview } from './preview'
 
@@ -69,6 +71,8 @@ export default function StatisticsDashboard() {
       : error && !data ? <div className="insight-state" role="alert"><h2>{copy.error}</h2><p>{copy.errorBody}</p><button type="button" className="insight-button" onClick={retry}>{copy.retry}<RefreshCw size={16} aria-hidden="true" /></button></div>
       : data ? <>
         {error && <div className="insight-refresh-error" role="status">{copy.refreshingError}<button type="button" className="insight-text-link" onClick={retry}>{copy.retry}</button></div>}
+        <YearRecapButton />
+        <YearSliceButton />
         <FocusOverview data={data} onUpgrade={() => setShowPaywall(true)} />
         <div className="insight-sections">
           <TimeReport key={data.access === 'basic' ? data.weekStart : data.access} weekStart={data.weekStart} timezone={data.timezone}

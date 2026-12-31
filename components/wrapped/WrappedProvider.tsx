@@ -7,6 +7,7 @@ import NotificationToast from '@/components/NotificationToast'
 import { CalendarDays } from 'lucide-react'
 import { monthLabel } from '@/lib/wrapped/analytics'
 import WrappedViewer from './WrappedViewer'
+import { YearRecapProvider } from './YearRecap'
 import CommunityDialog from '@/components/CommunityDialog'
 import { useI18n } from '@/components/I18nProvider'
 import { wrappedCopy } from '@/lib/i18n/wrapped'
@@ -130,7 +131,7 @@ export default function WrappedProvider({ children }: { children: ReactNode }) {
   const pending = toast && toast.owner === token ? toast.report : null
   const report = visible && visible.owner === token ? visible.report : null
   return <WrappedContext.Provider value={{ history: archive && archive.owner === token ? archive.items : [], loading, error, openMonth, refresh: () => setRetry(value => value + 1) }}>
-    {children}
+    <YearRecapProvider>{children}</YearRecapProvider>
     <NotificationToast variant="monthly-wrapped" type="info" isVisible={!!pending} onClose={dismissToast} duration={12000}
       notificationKey={pending?.monthStart} title={copy.title} message={copy.notification}
       description={pending ? `${monthLabel(pending, language)} · ${copy.notificationBody}` : ''}

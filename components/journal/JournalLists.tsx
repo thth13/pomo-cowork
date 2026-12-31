@@ -6,6 +6,8 @@ import Image from 'next/image'
 import { Clock3, Sprout, Timer } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import MonthlyRecaps from '@/components/wrapped/MonthlyRecaps'
+import { YearRecapButton } from '@/components/wrapped/YearRecap'
+import YearSliceButton from '@/components/wrapped/YearSlice'
 import { useWrapped } from '@/components/wrapped/WrappedProvider'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -167,5 +169,7 @@ function Monthly() {
       {wrapped?.loading ? t('Loading your month…', 'Cargando tu mes…') : t('Open monthly recap', 'Abrir resumen mensual')}
     </button>
     <MonthlyRecaps />
+    <YearRecapButton />
+    <YearSliceButton />
   </section>
 }
