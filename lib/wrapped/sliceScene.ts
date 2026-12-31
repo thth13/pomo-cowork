@@ -1,4 +1,4 @@
-import { ALONE, MONTH_DAYS, MONTH_START, OTHERS, monthOf, type SceneId, type Seed, type SliceSummary } from './slice'
+import { ALONE, MONTH_DAYS, MONTH_START, OTHERS, PROJECT_LIMIT, monthOf, weekOf, type SceneId, type Seed, type SliceSummary } from './slice'
 
 // Pixel art for the annual story. Every seed is one session and flies from scene to scene.
 // Scenery is drawn small and snapped to a fixed palette; seeds and labels stay sharp above it.
@@ -18,6 +18,10 @@ export interface SliceLabels {
   start: string
   minutes: (n: number) => string
   finished: (n: number) => string
+  axis: (minutes: number) => string
+  duration: (minutes: number) => string
+  usual: string
+  project: string
   group: (who: number, name: string | undefined, minutes: number) => string
 }
 export const NIGHT_INK = '#eceee4'
@@ -134,11 +138,18 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
   let wind = 0, drag: { x: number; wind: number } | null = null
   let auto: { at: number; from: number; up: boolean } | null = null
   let flights: Flight[] = [], hot: Flight | null = null, written: Label[] = [], writingOld = false
+  let blocks: (Box & { color: string; old: boolean })[] = []
   let request = 0, disposed = false
 
   const label = (c: Pen, value: string, x: number, y: number, color: string, size = 12, align: CanvasTextAlign = 'center', pixel = false) => {
     written.push({ text: value, x, y, color, align, m: c.getTransform(), alpha: c.globalAlpha, old: writingOld,
       font: pixel ? `400 ${size}px ${pixelFont}` : `600 ${size}px ${bodyFont}` })
+  }
+
+  // Scenery blocks sit on whole art pixels. Narrow chart bars stay sharp on the front canvas.
+  const block = (x: number, y: number, w: number, h: number) => {
+    const X = round(x / px) * px, Y = round(y / px) * px
+    g.fillRect(X, Y, max(px, round((x + w) / px) * px - X), max(px, round((y + h) / px) * px - Y))
   }
 
   // Shared geometry for the drawings and the seeds that sit on them.
@@ -197,6 +208,22 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
     }
     return list
   }
+  // Charts of time share one scale: at most five round steps up to the tallest value.
+  const scale = (highest: number) => {
+    const step = [5, 10, 15, 30, 60, 120, 300, 600, 1200, 3000].find(size => highest / size <= 5) ?? 6000
+    return { step, top: Math.ceil(highest / step) * step }
+  }
+  const plot = (b: Box) => ({ x: b.x + 34, y: b.y + 34, w: b.w - 38, h: min(b.h - 62, 430), base: b.y + 34 + min(b.h - 62, 430) })
+  const weekScale = scale(max(...summary.weeks)), lengthScale = scale(summary.longest.minutes)
+  const topFrom = MONTH_START[summary.topMonth], topTo = topFrom + MONTH_DAYS[summary.topMonth]
+  const weekBar = (b: Box, w: number) => { const p = plot(b), slot = p.w / 365 * 7; return { x: p.x + w * slot + slot * .12, w: slot * .76 } }
+  const weekIsTop = (w: number) => w * 7 + 3 >= topFrom && w * 7 + 3 < topTo
+  const ranks = seeds.map((_, i) => i).sort((a, b) => seeds[a].minutes - seeds[b].minutes || (seeds[a] === summary.longest ? 1 : seeds[b] === summary.longest ? -1 : a - b))
+  const line = (b: Box) => { const p = plot(b); return { ...p, w: p.w - 26, y: p.y + 14, h: p.h - 14 } }
+  const beds = (b: Box) => {
+    const row = min(b.h / summary.projects.length, 86), y = b.y + (b.h - row * summary.projects.length) / 2, bar = clamp(row - 38, 8, 30)
+    return { bar, rows: summary.projects.map((project, i) => ({ ...project, y: y + i * row, w: max(6, project.minutes / max(...summary.projects.map(p => p.minutes)) * b.w) })) }
+  }
   let company = clusters(box)
   const packet = (b: Box): Box => {
     const h = min(b.h * .94, 430, b.w * .8 * 1.4), w = h / 1.4
@@ -212,7 +239,37 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
         const m = monthOf(seed.day), [from, to] = p.wedges[m], i = used[m]++, depth = (i + .5) / total[m]
         const r = p.r * sqrt(mix(.4 ** 2, .73 ** 2, depth)), pad = min((to - from) * .32, .075 * p.r / r + .03)
         const a = mix(from + pad, to - pad, (i * .618034 + .31) % 1)
-        return { x: p.x + cos(a) * r, y: p.y + sin(a) * r, s: p.r * (.0085 + .0125 * sqrt(min(seed.minutes, 90) / 60)) * crowd, c: m === summary.topMonth ? '#fbfaf5' : '#f0d999', a: 1, d: .25 + m * .07 + depth * .25 }
+        return { x: p.x + cos(a) * r, y: p.y + sin(a) * r, s: p.r * (.0085 + .0125 * sqrt(min(seed.minutes, 90) / 60)) * crowd, c: '#f0d999', a: 1, d: .25 + m * .07 + depth * .25 }
+      })
+    },
+    year: b => {
+      const p = plot(b), used = Array<number>(52).fill(0)
+      return seeds.map((seed, i) => {
+        const w = weekOf(seed.day), bar = weekBar(b, w), height = seed.minutes / weekScale.top * p.h, y = p.base - used[w] - height / 2
+        used[w] += height
+        const s = clamp(height * .42, .9, bar.w * .36)
+        return { x: bar.x + bar.w / 2 + (noise(i) - .5) * max(0, bar.w - s * 2.6), y, s, c: weekIsTop(w) ? '#fff3ed' : '#f0d999', a: 1, d: .2 + seed.day / 365 * 1.4 }
+      })
+    },
+    longest: b => {
+      const p = line(b), s = clamp(p.w / n * .42, 2, 6), targets: Target[] = []
+      ranks.forEach((i, rank) => {
+        const best = seeds[i] === summary.longest
+        targets[i] = { x: p.x + (n > 1 ? rank / (n - 1) : 1) * p.w, y: p.base - seeds[i].minutes / lengthScale.top * p.h, s: best ? 5 : s, c: best ? '#f0d999' : theme.seed, a: 1, d: .1 + rank / n * 1.2 }
+      })
+      return targets
+    },
+    project: b => {
+      const { rows, bar } = beds(b), used: Record<number, number> = {}
+      const length = rows.reduce((sum, row) => sum + row.w, 0), planted = seeds.filter(seed => seed.project >= 0).length
+      const s = clamp(sqrt(length * bar / max(1, planted)) * .33, .9, bar * .22)
+      return seeds.map((seed, i) => {
+        const row = rows.find(item => item.id === seed.project)
+        // Seeds without a project sit this one out.
+        if (!row) return { x: b.x + b.w / 2, y: b.y + b.h, s: 2, c: '#f0d999', a: 0, d: 0 }
+        const before = used[row.id] ?? 0
+        used[row.id] = before + seed.minutes
+        return { x: b.x + clamp((before + seed.minutes / 2) / row.minutes * row.w, min(s + 1, row.w / 2), max(row.w - s - 1, row.w / 2)), y: row.y + 26 + bar * (.2 + noise(i) * .6), s, c: '#f0d999', a: 1, d: .2 + rows.indexOf(row) * .12 + before / row.minutes * .8 }
       })
     },
     hours: b => {
@@ -259,6 +316,13 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
     packet: b => { const p = packet(b); return seeds.map((_, i) => ({ x: p.x + p.w * (.3 + .4 * noise(i)), y: p.y + 10, s: 4, c: theme.seed, a: 1, gone: true, d: .7 + noise(i + .5) * 1.3 })) },
   }
 
+  const grid = (p: Box & { base: number }, { step, top }: { step: number; top: number }) => {
+    for (let value = 0; value <= top; value += step) {
+      const y = p.base - value / top * p.h
+      if (value) { g.fillStyle = theme.shadow; block(p.x, y, p.w, px) }
+      label(g, labels.axis(value), p.x - 7, y, theme.ink, 11, 'right')
+    }
+  }
   const draw: Record<SceneId, (b: Box, t: number) => void> = {
     wind: (b, t) => {
       const c = g, p = dial(b), R = p.r, x = p.x + (auto && !reduced ? sin(t * 70) * 1.6 : 0), y = p.y
@@ -293,7 +357,7 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
         if (!p) return
         const line = R * .035, outer = R * .77 * p, inner = min(R * .33, outer), middle = (from + to) / 2, half = (to - from) / 2
         const wide = max(half - line * .75 / outer, .004), narrow = max(half - line * .75 / inner, .004)
-        c.fillStyle = c.strokeStyle = m === summary.topMonth ? '#983e32' : TOMATO; c.lineWidth = line; c.lineJoin = 'round'
+        c.fillStyle = c.strokeStyle = TOMATO; c.lineWidth = line; c.lineJoin = 'round'
         c.beginPath(); c.arc(0, 0, outer, middle - wide, middle + wide); c.arc(0, 0, inner, middle + narrow, middle - narrow, true); c.closePath(); c.fill(); c.stroke()
         // Slivers of empty months are too narrow for a name.
         if (half * 2 * R * .872 > 24) label(c, labels.months[m], cos(middle) * R * .872, sin(middle) * R * .872, '#fbfaf5')
@@ -306,6 +370,60 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
         c.strokeStyle = '#fff'; c.lineWidth = 7 * (1 - p); c.beginPath()
         c.moveTo(x + R * 1.3 * (1 - p * 2), y - R * 1.3 * (1 - p * 2)); c.lineTo(x + R * 1.3, y - R * 1.3); c.stroke()
       }
+    },
+    year: (b, t) => {
+      const c = g, p = plot(b), slot = p.w / 12
+      grid(p, weekScale)
+      summary.weeks.forEach((minutes, w) => {
+        const bar = weekBar(b, w), h = minutes / weekScale.top * p.h * ease((t - .1 - w / 52 * 1.4) / .6)
+        if (h > 0) blocks.push({ x: bar.x, y: p.base - max(h, 2), w: bar.w, h: max(h, 2), color: weekIsTop(w) ? TOMATO : '#647b5b', old: writingOld })
+      })
+      c.fillStyle = theme.ink; block(p.x, p.base, p.w, px)
+      labels.months.forEach((name, m) => {
+        const top = m === summary.topMonth
+        if (slot < 30 && m % 2 !== summary.topMonth % 2) return
+        label(c, name, p.x + (MONTH_START[m] + MONTH_DAYS[m] / 2) / 365 * p.w, p.base + 16, top ? theme.ripe : theme.ink)
+      })
+      const shown = ease((t - 1.5) / .5), from = p.x + topFrom / 365 * p.w, to = p.x + topTo / 365 * p.w
+      if (!shown) return
+      c.fillStyle = TOMATO; block(from, p.y - 10, (to - from) * shown, px)
+      c.globalAlpha = shown
+      label(c, labels.duration(summary.months[summary.topMonth]), clamp((from + to) / 2, p.x + 30, p.x + p.w - 30), p.y - 22, theme.ripe, 13)
+      c.globalAlpha = 1
+    },
+    longest: (b, t) => {
+      const c = g, p = line(b), x = p.x + p.w, height = summary.longest.minutes / lengthScale.top * p.h
+      grid(p, lengthScale)
+      c.fillStyle = theme.ink; block(p.x, p.base, p.w + 22, px)
+      const typical = p.base - summary.typical / lengthScale.top * p.h
+      if (n > 2 && summary.typical < summary.longest.minutes * .8) {
+        c.fillStyle = '#879867'
+        for (let X = p.x; X < x - 20; X += px * 4) block(X, typical - px / 2, px * 2, px)
+        label(c, labels.usual, p.x + 4, typical - 12, theme.ink, 12, 'left')
+      }
+      // The longest session grows its own stalk.
+      const grown = reduced ? 1 : ease((t - .9) / 1), top = p.base - height * grown
+      if (!grown) return
+      c.strokeStyle = '#647b5b'; c.lineWidth = px * 2; c.lineCap = 'round'
+      c.beginPath(); c.moveTo(x, p.base); c.lineTo(x, top); c.stroke()
+      c.fillStyle = '#879867'
+      for (let i = 1; i < 5; i++) {
+        const y = p.base - height * i / 5.5, k = clamp((y - top) / 40), side = i % 2 ? 1 : -1, size = min(20, height * .13) * k
+        if (!k) continue
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + side * size * .4, y - size * .7, x + side * size, y - size * .4); c.quadraticCurveTo(x + side * size * .7, y + size * .2, x, y); c.fill()
+      }
+      const ripe = reduced ? 1 : pop((t - 1.5) / .5)
+      if (t > 1.5 || reduced) tomato(c, x, top, 25 * ripe)
+    },
+    project: (b, t) => {
+      const c = g, { rows, bar } = beds(b)
+      rows.forEach((row, i) => {
+        const name = row.name ?? labels.project, fits = floor((b.w - 80) / 8.5)
+        label(c, name.length > fits ? name.slice(0, fits - 1) + '…' : name, b.x, row.y + 13, theme.ink, 13, 'left')
+        label(c, labels.duration(row.minutes), b.x + b.w, row.y + 13, theme.ink, 13, 'right')
+        c.fillStyle = i === 0 ? TOMATO : row.id === PROJECT_LIMIT ? theme.alone : '#647b5b'
+        block(b.x, row.y + 26, row.w * ease((t - .1 - i * .1) / .7), bar)
+      })
     },
     hours: (b, t) => {
       const c = g, { r: R, x, y } = clock(b)
@@ -421,7 +539,7 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
     if (!W || !H) return
     turn(now)
     const t = reduced ? 99 : max(0, (now - since) / 1000), wipe = previous && !reduced ? inOut(t / .85) : 1
-    written = []
+    written = []; blocks = []
     g.setTransform(1 / px, 0, 0, 1 / px, 0, 0)
     if (previous && wipe < 1) {
       g.fillStyle = theme.fields[previous]; g.fillRect(0, 0, W + 9, H + 9)
@@ -436,6 +554,11 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
     snap(g, scenery.width, scenery.height)
 
     q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, front.width, front.height); q.textBaseline = 'middle'
+    q.setTransform(dpr, 0, 0, dpr, 0, 0)
+    for (const item of blocks) {
+      q.globalAlpha = item.old ? clamp(1 - wipe * 3) : clamp((wipe - .6) / .4)
+      q.fillStyle = item.color; q.fillRect(item.x, item.y, item.w, item.h)
+    }
     for (const item of written) {
       const alpha = item.alpha * (item.old ? clamp(1 - wipe * 3) : clamp((wipe - .6) / .4)), k = dpr * px, m = item.m
       if (alpha < .02) continue
@@ -450,7 +573,7 @@ export function createSliceScene({ stage, scenery, front, text, seeds, summary, 
       o.a = to.gone ? (p >= 1 ? 0 : from.a) : mix(from.a, to.a, min(1, p * 3)); o.gone = to.gone
       if (o.a < .02) continue
       q.globalAlpha = o.a; q.fillStyle = o === hot ? '#fff' : to.c
-      q.beginPath(); q.arc(o.x, o.y, max(1.4, o.s * (o === hot ? 1.75 : 1.02)), 0, TAU); q.fill()
+      q.beginPath(); q.arc(o.x, o.y, max(.9, o.s * (o === hot ? 1.75 : 1.02)), 0, TAU); q.fill()
       if (o === hot) { q.lineWidth = 2; q.strokeStyle = '#303a32'; q.stroke() }
     }
     q.globalAlpha = 1

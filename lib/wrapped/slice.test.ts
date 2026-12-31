@@ -6,8 +6,8 @@ const now = new Date('2027-01-05T00:00:00Z')
 let next = 0
 const session = (at: string, minutes = 25, extra: Partial<TimedSession> = {}): TimedSession =>
   ({ id: String(next++), startedAt: new Date(at), duration: minutes, remainingSeconds: 0, type: 'WORK', status: 'COMPLETED', ...extra })
-const seed = (extra: Partial<Seed> = {}): Seed => ({ day: 0, start: 600, minutes: 25, plan: 25, stopped: false, who: ALONE, ...extra })
-const summary = (seeds: Seed[], company = true) => summarizeSlice({ seeds, friends: [], company })
+const seed = (extra: Partial<Seed> = {}): Seed => ({ day: 0, start: 600, minutes: 25, plan: 25, stopped: false, who: ALONE, project: -1, ...extra })
+const summary = (seeds: Seed[], company = true) => summarizeSlice({ seeds, friends: [], projects: ['Atlas'], company })
 
 test('uses local 2026 dates and leaves private fields on the server', () => {
   const private_ = { ...session('2025-12-31T22:30:00Z'), task: 'secret', projectName: 'secret' }
@@ -66,4 +66,24 @@ test('finds the longest streak across months and treats 1 am as late', () => {
   assert.equal(monthOf(31), 1)
   assert.equal(monthOf(364), 11)
   assert.equal(result.variety, 'tim')
+})
+
+test('ranks projects by time under one name and groups the rest', () => {
+  const on = (i: number, minutes: number, day = '01') => session(`2026-06-${day}T${10 + i}:00:00Z`, minutes, { project: { key: 'work:' + i, name: 'P' + i } })
+  const slice = buildYearSlice([...[1, 2, 3, 4, 5, 6].map(i => on(i, i * 5)), on(1, 60, '09'), session('2026-06-02T10:00:00Z', 90)], 'UTC', [], new Set(), now)!
+  assert.deepEqual(slice.projects, ['P1', 'P6', 'P5', 'P4', 'P3'])
+  assert.ok(!JSON.stringify(slice).includes('work:'))
+  const result = summarizeSlice(slice)
+  assert.deepEqual(result.projects.map(p => [p.id, p.name, p.minutes]), [[0, 'P1', 65], [1, 'P6', 30], [2, 'P5', 25], [3, 'P4', 20], [4, 'P3', 15], [5, undefined, 10]])
+  assert.equal(result.projectMinutes, 165)
+  assert.deepEqual(result.projectSpan, [151, 159])
+  assert.ok(!scenesFor(summary([seed()])).includes('project'))
+})
+
+test('adds up the year by week and month and finds the longest session', () => {
+  const result = summary([seed(), seed({ day: 6, minutes: 50 }), seed({ day: 7 }), seed({ day: 364, minutes: 190 }), seed({ day: 363, minutes: 10 })])
+  assert.deepEqual([result.weeks.length, result.weeks[0], result.weeks[1], result.weeks[51]], [52, 75, 25, 200])
+  assert.equal(result.weeks.reduce((a, b) => a + b, 0), result.total)
+  assert.deepEqual([result.topMonth, result.topMonthSessions, result.topWeek], [11, 2, 51])
+  assert.deepEqual([result.longest.day, result.longest.minutes, result.longestTimes, result.typical], [364, 190, 1, 25])
 })

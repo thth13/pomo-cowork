@@ -74,6 +74,8 @@ export default function YearSliceViewer({ slice, onClose }: { slice: YearSlice; 
       labels: {
         months: Array.from({ length: 12 }, (_, m) => month(m, 'short')), day: copy.hours.day, night: copy.hours.night,
         start: copy.minute.start, minutes: copy.plural.minute, finished: copy.minute.done,
+        axis: copy.axis, usual: copy.longest.usual(copy.duration(summary.typical)), duration: copy.duration,
+        project: copy.project.others,
         group: (who, name, minutes) => {
           const label = who === ALONE ? copy.company.alone : who === OTHERS || !name ? copy.company.others : name.length > 16 ? name.slice(0, 15) + '…' : name
           return `${label}, ${copy.duration(minutes)}`
@@ -141,16 +143,26 @@ export default function YearSliceViewer({ slice, onClose }: { slice: YearSlice; 
   const [from, to] = summary.streak, run = to - from + 1
   const { weak } = summary, percent = Math.round(summary.finished / Math.max(1, summary.timers) * 100)
   const friend = summary.groups.find(group => group.who < OTHERS)
+  const project = summary.projects[0], span = summary.projectSpan, share = (minutes: number) => Math.round(minutes / summary.total * 100)
   const sessions = copy.plural.session(summary.sessions), variety = varieties[summary.variety]
   const chapter: Record<SceneId, () => ReactNode> = {
     wind: () => <><h3><b>2026</b>{copy.wind.title}</h3><p>{copy.wind.body}</p>
       <div className="slice-actions"><button type="button" onClick={() => engine.current ? engine.current.windUp() : go(1)}>{copy.wind.action}</button></div></>,
     slice: () => <><h3><b>{summary.total < 60 ? copy.plural.minute(summary.total) : copy.plural.hour(Math.floor(summary.total / 60))}</b>{copy.slice.title}</h3>
-      <p>{copy.slice.seeds(sessions, summary.sessions > 1)}</p><p>{copy.slice.top(month(summary.topMonth, 'long'), copy.duration(summary.months[summary.topMonth]))}</p></>,
+      <p>{copy.slice.seeds(sessions, summary.sessions > 1)}</p>{summary.days > 1 && <p>{copy.slice.average(copy.duration(summary.total / summary.days), copy.plural.day(summary.days))}</p>}</>,
+    year: () => <><h3><b>{month(summary.topMonth, 'long')}</b>{copy.year.title}</h3>
+      <p>{copy.year.body(copy.duration(summary.months[summary.topMonth]), copy.plural.session(summary.topMonthSessions), share(summary.months[summary.topMonth]))}</p>
+      <p>{copy.year.week(day(summary.topWeek * 7), copy.duration(summary.weeks[summary.topWeek]))}</p></>,
     hours: () => <><h3><b>{copy.hour(summary.hour)}</b>{copy.hours.title}</h3><p>{summary.sessions > 1 ? copy.hours.count(summary.hourCount, sessions, summary.hour) : copy.hours.single(copy.clock(summary.earliest))}</p>
       {summary.sessions > 1 && <p>{copy.hours.range(copy.clock(summary.earliest), copy.clock(summary.latest))}</p>}</>,
     vine: () => run > 1 ? <><h3><b>{copy.plural.day(run)}</b>{copy.vine.run}</h3><p>{copy.vine.streak(day(from), day(to))}</p><p>{copy.vine.total(copy.plural.day(summary.days))}</p></>
       : <><h3><b>{copy.plural.day(summary.days)}</b>{copy.vine.single}</h3><p>{copy.vine.hint}</p></>,
+    longest: () => <><h3><b>{copy.duration(summary.longest.minutes)}</b>{copy.longest.title}</h3>
+      <p>{summary.longestTimes > 1 ? copy.longest.tied(summary.longestTimes, day(summary.longest.day)) : copy.longest.when(day(summary.longest.day), copy.clock(summary.longest.start))}</p>
+      {summary.sessions > 1 && <p>{copy.longest.typical(copy.duration(summary.typical))}</p>}</>,
+    project: () => <><h3><b className="slice-name" data-long={(project?.name?.length ?? 0) > 14}>{project?.name}</b>{copy.project.title}</h3>{project && <p>{copy.project.body(copy.duration(project.minutes), share(project.minutes))}</p>}
+      {span && <p>{span[0] === span[1] ? copy.project.day(day(span[0])) : copy.project.span(day(span[0]), day(span[1]))}</p>}
+      {summary.total > summary.projectMinutes && <p>{copy.project.none(copy.duration(summary.total - summary.projectMinutes))}</p>}</>,
     minute: () => weak ? <><h3><b>{copy.minute.weak(weak.minute)}</b>{copy.minute.weakTitle}</h3><p>{copy.minute.pattern(percent, summary.stopped, weak.count)}</p>
       {weak.finished !== null && <p>{copy.minute.beyond(weak.beyond, weak.finished)}</p>}</>
       : <><h3><b>{copy.minute.ratio(summary.finished, summary.timers)}</b>{copy.minute.ratioTitle(summary.timers)}</h3><p>{summary.stopped ? copy.minute.few(summary.stopped) : copy.minute.all}</p></>,
@@ -161,10 +173,11 @@ export default function YearSliceViewer({ slice, onClose }: { slice: YearSlice; 
       <div className="slice-actions"><button type="button" onClick={() => setFlipped(!flipped)}>{flipped ? copy.packet.front : copy.packet.turn}</button>
         <button type="button" className="slice-quiet" onClick={() => go(0)}>{copy.packet.again}</button></div></>,
   }
-  const notes: [string, string | number][] = [
-    [copy.packet.seeds, summary.sessions], [copy.packet.harvest, copy.duration(summary.total)],
+  const notes: [string, string][] = [
+    [copy.packet.harvest, copy.duration(summary.total)], [copy.packet.peak, month(summary.topMonth, 'long')], [copy.packet.longest, copy.duration(summary.longest.minutes)],
+    ...(project?.name ? [[copy.packet.project, project.name] as [string, string]] : []),
     ...(summary.timers ? [[copy.packet.germination, percent + '%'] as [string, string]] : []),
-    [copy.packet.best, copy.hour(summary.hour)], [copy.packet.peak, month(summary.topMonth, 'long')], [copy.packet.run, copy.plural.day(run)],
+    [copy.packet.best, copy.hour(summary.hour)], [copy.packet.run, copy.plural.day(run)],
     ...(summary.company !== null ? [[copy.packet.company, summary.company + '%'] as [string, string]] : []),
   ]
   const ink = id === 'hours' ? NIGHT_INK : id === 'minute' ? TOMATO_INK : undefined

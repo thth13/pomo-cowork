@@ -1532,38 +1532,28 @@ completion, respecting the existing sound toggle and volume. Pause/resume stay
 quiet. Missing legacy values fall back to Classic. The additive migration defaults
 existing accounts to Classic; new sound IDs are validated server-side.
 
-## 2026 Wrapped
-
-Signed-in accounts can open the annual recap from /statistics and /journal/monthly
-without a plan check. YearRecapProvider checks for activity from December 31, 2026
-through January 15, 2027 in the browser calendar. One invitation per account per
-browser is recorded in localStorage. It waits for a visible tab, free toast corner
-and closed modals. Missing storage only suppresses the invitation.
-
-GET /api/wrapped/2026 uses the authenticated account and validated browser timezone.
-The check query returns only availability. Opening the story recalculates effective
-2026 focus minutes by original start, including stopped work and trackers as in
-Statistics. No snapshot or database migration is needed. Loading can be cancelled,
-failed loads can be retried and no activity has its own message.
-
-CommunityDialog owns focus and Escape. YearViewer supports arrow keys, swipes,
-chapter buttons and optional playback. Manual navigation stops playback. The final
-chapter allows replay and explicit sharing, download or text copy. Exports omit
-user identity, project names and task details. The first local start, sky map and a
-descriptive constellation appear even with one recorded session. A weekday quiz
-needs three represented weekdays and a unique leader by distinct dates. Users
-can choose an answer or reveal it. Playback reveals the result after one interval.
-The encore counts minutes beyond each date’s first session. A return after at
-least seven full days away and a cumulative hour milestone crossed after the first
-session are optional. Story text and poster titles use six descriptive types with
-a supporting observation. Neither the API nor the card selects project names.
-
 ## 2026, sliced
 
-Signed-in accounts open it from /statistics and /journal/monthly, below 2026 Wrapped. It has
-no invitation of its own. GET /api/wrapped/2026/slice uses the authenticated account and the
-validated browser timezone, and shares the year and minute rules of 2026 Wrapped. Seeds carry
-only day, start, minutes, planned minutes, whether the timer was stopped, and a company group.
+The only annual recap; it replaced the starry 2026 Wrapped on 2026-12-31. Signed-in accounts open
+it from /statistics and /journal/monthly without a plan check. YearSliceProvider also checks for
+activity from December 31, 2026 through January 15, 2027 in the browser calendar and then shows
+YearSliceInvite in the middle of the window. It waits for a visible tab and closed modals, has no
+timer and ignores clicks outside. It ends only when the person closes it (button, X or Escape) or
+opens the year; until then it returns after a reload. The decision is kept per account and
+browser in localStorage.
+
+GET /api/wrapped/2026/slice uses the authenticated account and the validated browser timezone.
+With `check` it only returns availability. Sessions count by original local start, with the same
+minutes as Statistics. Seeds carry day, start, minutes, planned minutes, whether the timer was
+stopped, a company group and a project index. Project names are sent only to their owner; task
+names and identifiers are never sent.
+
+- Total time shows whole hours and the average per active day.
+- The year chart has one bar per seven days from January 1; the last bar also holds December 31.
+  The best month is the one with the most focus time.
+- The longest session is a single session. When several share the length, the first is named.
+- Projects rank by focus time, as in the time report: five by name, the rest together. Time without
+  a project is stated separately. Without any project the chapter is left out.
 
 Company means another timer ran for at least half of the session. Only accepted friends are
 named, at most four, only for time after the friendship began and never when either side

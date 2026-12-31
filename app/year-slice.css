@@ -15,6 +15,8 @@ dialog.community-dialog.slice-dialog[open] { display: flex; flex-direction: colu
 .slice-text button { pointer-events: auto; }
 .slice-text h3 { margin: 0 0 10px; font-size: 23px; font-weight: 650; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
 .slice-text h3 b { display: block; margin-bottom: 6px; font: 400 25px/1.3 var(--font-pixel); letter-spacing: -.04em; }
+.slice-text h3 .slice-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+.slice-text h3 .slice-name[data-long=true] { font-size: 18px; }
 .slice-text p { max-width: 44ch; margin: 0 0 6px; text-wrap: pretty; }
 .slice-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .slice-text > div > * { animation: slice-rise .6s cubic-bezier(.2, .9, .25, 1) both; }
@@ -46,25 +48,41 @@ dialog.community-dialog.slice-dialog[open] { display: flex; flex-direction: colu
 .slice-face small { font-size: 13px; line-height: 1.4; }
 .slice-face canvas { flex: 1; min-height: 0; width: 100%; image-rendering: pixelated; }
 .slice-notes { transform: rotateY(180deg); background: #fbfaf5; }
-.slice-notes dl { display: grid; gap: 7px; margin: auto 0; }
+.slice-notes dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: auto 0; }
 .slice-notes dl div { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 5px; font-size: 13px; line-height: 1.3; border-bottom: 1px solid #b0b5a6; }
-.slice-notes dd { margin: 0; font-weight: 650; text-align: right; }
+.slice-notes dt { flex: none; max-width: 62%; }
+.slice-notes dd { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; text-align: right; }
 @container (min-width: 680px) {
   .slice-text { inset: 50% auto auto 36px; width: 36%; transform: translateY(-52%); }
   .slice-text h3 { margin-bottom: 16px; font-size: 28px; }
   .slice-text h3 b { margin-bottom: 10px; font-size: 32px; }
+  .slice-text h3 .slice-name[data-long=true] { font-size: 22px; }
   .slice-text p { margin-bottom: 10px; }
 }
 @media (max-width: 600px) {
   dialog.community-dialog.slice-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+  .slice-notes h4 { font-size: 14px; }
+  .slice-notes dl { gap: 5px; }
+  .slice-call-text { padding: 4px 18px 20px; }
+  .slice-call-text h3 { font-size: 21px; }
   .slice-nav { padding-inline: 10px; }
   .slice-story .slice-nav > button:not(.slice-dot) { flex: none; padding-inline: 12px; }
   .slice-nav > div { flex: 1; min-width: 0; max-width: 168px; }
   .slice-dot { flex: 1; width: auto; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slice-dialog, .slice-dialog * { animation: none !important; transition: none !important; }
+  .slice-call, .slice-dialog, .slice-dialog * { animation: none !important; transition: none !important; }
 }
+dialog.community-dialog.slice-call { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.community-dialog.slice-call[open] { animation: slice-open .42s cubic-bezier(.2, 1.3, .4, 1) both; }
+.slice-call .community-dialog-body { padding: 0; }
+.slice-call-art { position: relative; height: min(350px, 46dvh); overflow: hidden; }
+.slice-call-art canvas { position: absolute; left: 0; top: 0; max-width: none; }
+.slice-call-art > span { position: absolute; top: 0; }
+.slice-call-text { padding: 4px 28px 28px; text-align: center; }
+.slice-call-text h3 { margin: 0 0 12px; font: 400 27px/1.3 var(--font-pixel); letter-spacing: -.04em; text-wrap: balance; }
+.slice-call-text p { max-width: 46ch; margin: 0 auto; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.slice-call-text .slice-actions { flex-direction: row; justify-content: center; height: auto; margin-top: 20px; }
 button.slice-invite { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 0 0 20px; padding: 8px 20px 8px 14px; text-align: left; font-size: 14px; line-height: 1.4; cursor: pointer; color: var(--pixel-ink); background: var(--pixel-paper); border: 2px solid var(--pixel-line); border-radius: var(--theme-panel-radius, 3px); }
 button.slice-invite > svg { flex: none; }
 button.slice-invite > svg:first-child { width: 40px; height: 40px; }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql, sessionStartRange } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, sessionStartRange, sessionStartSql } from '@/lib/sessionStatsSql'
 import { buildYearSlice } from '@/lib/wrapped/slice'
 
 export const dynamic = 'force-dynamic'
@@ -13,6 +13,19 @@ const focus = { status: { in: ['COMPLETED', 'CANCELLED'] }, type: { in: ['WORK',
 const timing = {
   type: true, status: true, duration: true, remainingSeconds: true, startedAt: true, originalStartedAt: true,
   endedAt: true, completedAt: true, pausedAt: true,
+}
+
+// Titles follow the current project name, as in the time report.
+async function withProjects<T extends { workProjectId: string | null; projectName: string | null; project: { id: string; workProjectId: string | null; name: string } | null }>(userId: string, sessions: T[]) {
+  const workId = (session: T) => session.workProjectId ?? session.project?.workProjectId ?? null
+  const ids = Array.from(new Set(sessions.map(workId).filter((id): id is string => !!id)))
+  const records = ids.length ? await prisma.task.findMany({ where: { userId, id: { in: ids } }, select: { id: true, title: true } }) : []
+  const titles = new Map(records.map(record => [record.id, record.title] as const))
+  return sessions.map(session => {
+    const id = workId(session), name = ((id && titles.get(id)) ?? session.projectName ?? session.project?.name ?? '').trim()
+    const key = id ? 'work:' + id : session.project ? 'journal:' + session.project.id : 'name:' + name
+    return { ...session, project: name ? { key, name } : null }
+  })
 }
 
 // Accepted friends only, without anyone hidden in either direction.
@@ -66,10 +79,26 @@ export async function GET(request: NextRequest) {
   catch { return json({ error: 'Invalid timezone' }, 400) }
 
   try {
+    // The background invitation should never pull a full year of sessions.
+    if (request.nextUrl.searchParams.has('check')) {
+      const [result] = await prisma.$queryRaw<{ available: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 FROM "pomodoro_sessions" "s"
+          WHERE "s"."userId" = ${userId}
+            AND "s"."type" IN ('WORK', 'TIME_TRACKING') AND "s"."status" IN ('COMPLETED', 'CANCELLED')
+            AND ${sessionStartSql} >= (TIMESTAMP '2026-01-01' AT TIME ZONE ${timezone} AT TIME ZONE 'UTC')
+            AND ${sessionStartSql} < (TIMESTAMP '2027-01-01' AT TIME ZONE ${timezone} AT TIME ZONE 'UTC')
+            AND ${sessionStartSql} <= (NOW() AT TIME ZONE 'UTC')
+            AND ${getEffectiveSessionMinutesSql('s')} > 0
+        ) AS available`
+      return json(result)
+    }
     const [sessions, company] = await Promise.all([
       prisma.pomodoroSession.findMany({
-        where: { userId, ...focus, ...sessionStartRange({ gte: from, lt: to }) }, select: { id: true, ...timing },
-      }),
+        where: { userId, ...focus, ...sessionStartRange({ gte: from, lt: to }) }, select: {
+          id: true, ...timing, workProjectId: true, projectName: true, project: { select: { id: true, workProjectId: true, name: true } },
+        },
+      }).then(rows => withProjects(userId, rows)),
       // The rest of the story stands without this chapter.
       Promise.all([friendHistories(userId), sharedSessions(userId)]).catch(error => {
         console.error('2026 slice company:', error)

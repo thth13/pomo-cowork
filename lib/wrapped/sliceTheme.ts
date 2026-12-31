@@ -23,6 +23,6 @@ export function readSliceTheme(element: HTMLElement): SliceTheme {
   return {
     ink, night: mix(night, '#ffffff', .15), shadow: mix(paper, dark ? '#000000' : ink, dark ? .3 : .16),
     alone: dark ? mix(paper, ink, .28) : ink, seed: dark ? '#e8c46f' : '#7d5f22', ripe: dark ? '#ee9a86' : '#983e32',
-    fields: { wind: paper, slice: mix(paper, TOMATO, dark ? .18 : .12), hours: night, vine: screen, minute: TOMATO, company: paper, packet: screen },
+    fields: { wind: paper, slice: mix(paper, TOMATO, dark ? .18 : .12), year: paper, hours: night, vine: screen, longest: paper, minute: TOMATO, project: screen, company: paper, packet: screen },
   }
 }

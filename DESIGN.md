@@ -2902,29 +2902,17 @@ uses an inset instrument face with small ruler marks and distinct mode colors.
 The shared material tokens in `app/window-design.css` feed both the preview and
 the site palette. The timer font remains a separate preference.
 
-## 2026 Wrapped
-
-The annual story lives inside CommunityDialog. The dialog frame inherits the active
-window design. Its illustrated stage uses the time-of-day palettes in
-`lib/wrapped/lake.ts` for both the animated lake and the 1080 × 1920 share card.
-The story uses cream #fff7df type, gold #ffdb95 actions and navy #0b1028 foreground
-in `app/year-wrapped.css`. The cover uses a gold orbital compass,
-Georgia display lettering, Inter copy and a monospace ticket. Chapter art
-includes a stamped admission ticket, a ring showing the share of time from
-return sessions, a flight path and a milestone medal. The lake stays in place.
-Every active day contributes one star on a sunflower layout. The seven heaviest
-days (or all days if fewer) form a chronological line. The SVG viewer and canvas
-poster use the same coordinates from lib/wrapped/constellation.ts. Reduced
-motion freezes the sky and skips all entrance animations. The invitation
-uses NotificationToast.
-
 ## 2026, sliced
 
-A second annual story beside 2026 Wrapped. The window and its controls use the active
-window design. `lib/wrapped/sliceTheme.ts` samples the dialog's `--pixel-*` tokens, so every
-design colors the scenes without its own palette. Only the timer chapter keeps a fixed
-tomato background. `lib/wrapped/sliceScene.ts` draws scenery at one third (one half on
-phones) resolution and snaps it to a palette. Seeds and labels are drawn at full resolution
-above it: seeds are always round dots, never pixels. One seed is one session and it travels
-between chapters. Reduced motion shows every chapter in its final state.
-Styles live in `app/year-slice.css`, copy in `lib/i18n/yearSlice.ts`.
+The annual story. The window and its controls use the active window design.
+`lib/wrapped/sliceTheme.ts` samples the dialog's `--pixel-*` tokens, so every design colors the
+scenes without its own palette. Only the timer chapter keeps a fixed tomato background.
+`lib/wrapped/sliceScene.ts` draws scenery at one third (one half on phones) resolution and snaps
+it to a palette. Seeds, labels and the narrow weekly bars are drawn at full resolution above it:
+seeds are always round dots, never pixels. One seed is one session and it travels between
+chapters. The year chart, the longest session and the projects are true to scale; tomato red
+marks the best one. Reduced motion shows every chapter in its final state.
+
+The invitation (`YearSliceInvite`) is a 620px dialog in the middle of the window with the same
+tomato timer above one primary action. Styles live in `app/year-slice.css`, copy in
+`lib/i18n/yearSlice.ts`.
