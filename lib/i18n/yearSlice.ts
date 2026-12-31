@@ -4,7 +4,7 @@ import type { Variety } from '@/lib/wrapped/slice'
 const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 const axis = (minutes: number) => minutes && minutes < 60 ? `${minutes}m` : `${minutes / 60}h`
 const en = {
-  title: '2026, sliced', teaser: 'Your year cut open, one seed per session', open: 'Slice it open', ready: 'Your 2026 is ready', later: 'Not now', invitation: 'See your total hours, best month, longest session and biggest project. Every session you ran is a seed inside.', loading: 'Loading your year…',
+  title: '2026, sliced', recap: '2026 recap', teaser: 'Your year cut open, one seed per session', open: 'Slice it open', ready: 'Your 2026 is ready', later: 'Not now', invitation: 'See your total hours, best month, longest session and biggest project. Every session you ran is a seed inside.', loading: 'Loading your year…',
   empty: 'No focus time recorded in 2026.', error: 'Your year didn’t load. Check your connection and try again.', retry: 'Try again', close: 'Close',
   back: 'Back', next: 'Next', story: 'Chapters', clock, axis, duration: focusDuration,
   scenes: { wind: 'Wind back', slice: 'Total time', year: 'The whole year', hours: 'Hours', vine: 'Days', longest: 'Longest session', minute: 'Timers', project: 'Projects', company: 'Company', packet: 'Your variety' },
@@ -38,7 +38,7 @@ const en = {
   tip: { stopped: (n: number, plan: number) => `stopped at ${n} of ${plan} min`, finished: (n: number) => `${n} min, finished`, stopwatch: (n: number) => `${n} min on the stopwatch` },
 }
 const es: typeof en = {
-  title: '2026, en rodajas', teaser: 'Tu año por dentro, una semilla por sesión', open: 'Abrirlo', ready: 'Tu 2026 está listo', later: 'Ahora no', invitation: 'Descubre tus horas totales, tu mejor mes, tu sesión más larga y tu mayor proyecto. Cada sesión es una semilla.', loading: 'Cargando tu año…',
+  title: '2026, en rodajas', recap: 'Recap 2026', teaser: 'Tu año por dentro, una semilla por sesión', open: 'Abrirlo', ready: 'Tu 2026 está listo', later: 'Ahora no', invitation: 'Descubre tus horas totales, tu mejor mes, tu sesión más larga y tu mayor proyecto. Cada sesión es una semilla.', loading: 'Cargando tu año…',
   empty: 'No registraste tiempo de concentración en 2026.', error: 'No se pudo cargar tu año. Revisa tu conexión e inténtalo de nuevo.', retry: 'Reintentar', close: 'Cerrar',
   back: 'Atrás', next: 'Siguiente', story: 'Capítulos', clock, axis, duration: focusDuration,
   scenes: { wind: 'Volver a enero', slice: 'Tiempo total', year: 'El año entero', hours: 'Horas', vine: 'Días', longest: 'Sesión más larga', minute: 'Temporizadores', project: 'Proyectos', company: 'Compañía', packet: 'Tu variedad' },

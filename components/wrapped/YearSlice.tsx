@@ -26,6 +26,18 @@ export default function YearSliceButton() {
   </button>
 }
 
+// Sits beside the account menu on every page. Guests have no slice context, so they never see it.
+export function YearRecapNavButton({ onOpen }: { onOpen: () => void }) {
+  const { language } = useI18n()
+  const label = sliceCopy[language].recap
+  const year = useContext(SliceContext)
+  if (!year) return null
+  return <button type="button" className="workspace-upgrade workspace-recap" aria-haspopup="dialog" aria-label={label} title={label}
+    aria-busy={year.busy} onClick={() => { onOpen(); year.open() }} data-no-translate>
+    <PixelSprout /><span>{label}</span>
+  </button>
+}
+
 type Result = { owner: string; state: 'loading' | 'error' | 'empty' | YearSlice }
 
 export function YearSliceProvider({ children }: { children: ReactNode }) {

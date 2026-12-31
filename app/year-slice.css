@@ -92,3 +92,20 @@ button.slice-invite em { font-size: 13px; font-style: normal; }
 button.slice-invite:hover em { text-decoration: underline; }
 button.slice-invite:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: 3px; }
 button.slice-invite:disabled { opacity: .7; cursor: wait; }
+
+/* The recap button in the top bar shares the offer's frame, and steps down to its icon when both are there. */
+.workspace-upgrade.workspace-recap { --upgrade-gold: var(--pixel-tomato-ink); }
+.workspace-upgrade.workspace-recap svg { width: 22px; height: 22px; margin-block: -3px; fill: none; }
+.workspace-recap[aria-busy=true] { opacity: .7; cursor: wait; }
+.workspace-recap ~ .workspace-upgrade ~ .workspace-hint[data-hint] { grid-column: 3 / 4; }
+.workspace-page[data-tool-position="top"] .workspace-recap:has(~ .workspace-upgrade) span { display: none; }
+@media (max-width: 719px) {
+  .workspace-recap:has(~ .workspace-upgrade) span { display: none; }
+  .workspace-page[data-tool-position="top"]:has(.workspace-recap ~ .workspace-upgrade) .workspace-dock-anchor { --dock-start: calc(232px + env(safe-area-inset-left)); }
+}
+@media (min-width: 720px) and (max-width: 959px) {
+  .workspace-page[data-tool-position="top"]:has(.workspace-recap ~ .workspace-upgrade) .workspace-dock-anchor { --dock-end: calc(284px + env(safe-area-inset-right)); }
+}
+@media (min-width: 960px) {
+  .workspace-page[data-tool-position="top"]:has(.workspace-recap ~ .workspace-upgrade) .workspace-dock-anchor { --dock-end: calc(388px + env(safe-area-inset-right)); }
+}
