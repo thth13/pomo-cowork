@@ -28,6 +28,7 @@ import { notificationsCopy } from '@/lib/i18n/notifications'
 import NotificationsMenu from './NotificationsMenu'
 import { openProductUpdate } from '@/lib/productUpdates'
 import PixelSprout from '@/components/PixelSprout'
+import { YearRecapNavButton } from '@/components/wrapped/YearSlice'
 import { habitsCopy } from '@/lib/i18n/habits'
 import { gardenCopy } from '@/lib/i18n/garden'
 import { statisticsCopy } from '@/lib/i18n/statistics'
@@ -456,6 +457,11 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
           }
         } : undefined}
       >
+        {compact && <YearRecapNavButton onOpen={() => {
+          setIsMobileMenuOpen(false)
+          setIsNotificationsOpen(false)
+          setIsAccountPreviewOpen(false)
+        }} />}
         {showOffer && (
           <button
             type="button"
