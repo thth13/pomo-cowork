@@ -104,8 +104,22 @@ export async function POST(request: NextRequest) {
       const operatingSystems = osCounts.map(row => ({ os: row.os, visits: Number(row.visits) }))
       const total = landingPages.reduce((sum, row) => sum + row.visits, 0)
       const { page, skip, take } = paging(total)
-      const rows = await prisma.$queryRaw`SELECT id, "ipAddress", "countryCode", "pagePath", "createdAt", details
+      const visits = await prisma.$queryRaw<{ id: string; createdAt: Date }[]>`SELECT id, "ipAddress", "countryCode", "pagePath", "createdAt", details
         FROM guest_visits WHERE ${filter} ORDER BY "createdAt" DESC, id DESC LIMIT ${take} OFFSET ${skip}`
+      const identities = await prisma.visitorIdentity.findMany({
+        where: { id: { in: visits.map(visit => visit.id) }, converted: true },
+        select: { id: true, user: { select: { ...identity, createdAt: true } } },
+      })
+      const accounts = new Map(identities.map(({ id, user }) => [id, user]))
+      const rows = visits.map(visit => {
+        const user = accounts.get(visit.id)
+        if (user === undefined) return { ...visit, account: null }
+        if (!user) return { ...visit, account: { status: 'unavailable', user: null } }
+        const { createdAt, ...profile } = user
+        // An account older than the visit was signed in to, not created by this visitor.
+        const status = createdAt < visit.createdAt ? 'existing' : user.isAnonymous ? 'guest' : 'registered'
+        return { ...visit, account: { status, user: profile } }
+      })
       return NextResponse.json({ rows, total, page, pageSize, dailyVisits, landingPages, operatingSystems, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
     if (body.kind === 'directory' || body.kind === 'online') {

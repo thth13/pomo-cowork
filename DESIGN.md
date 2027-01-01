@@ -1738,7 +1738,7 @@ Below pagination, a blue Highcharts spline shows daily first visits for the sele
 referrer. A vertical guide and tooltip identify the day and its exact count.
 
 New visitors (`/admin#visitors`) reuses AdminDataTable, CountryFlag and the existing
-admin tokens. Rows show IP, country, first landing pathname and
+admin tokens. Rows show IP, account status badge with a profile link, country, first landing pathname and
 Kyiv timestamp, newest first, with 50-row pagination and the shared loading, empty,
 retry and error states. First visits stay visible after guest profile creation, registration and sign-in. Unknown IP or country is shown as a dash.
 The November 3 expansion adds Browser / OS, Device and Referrer columns plus native

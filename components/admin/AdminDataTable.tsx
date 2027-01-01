@@ -26,7 +26,8 @@ type WallRow = { id: string; message: string; createdAt: string; author: Person;
 type ChatRow = { id: string; username: string; room: { name: string } | null; text: string; createdAt: string }
 type HabitRow = { id: string; title: string; startDate: string; archived: boolean; createdAt: string; user: Person; _count: { completions: number } }
 type NotesRow = Person & { notesCount: number }
-type VisitorRow = { id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
+type VisitorAccount = { status: 'registered' | 'guest' | 'existing' | 'unavailable'; user: Person | null }
+type VisitorRow = { account: VisitorAccount | null; id: string; ipAddress: string | null; countryCode: string | null; pagePath: string; createdAt: string; details: VisitorDetails | null }
 type ListData = {
   rows: (UserRow | ChatRow | WallRow | HabitRow | VisitorRow | NotesRow)[]
   total: number
@@ -50,6 +51,11 @@ const countryFlag = (code: string | null) => {
 }
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'Never'
 const person = (user: Person) => <Link prefetch={false} className="admin-person-link" href={userProfileHref(user)}>{user.username}<small>{user.isAnonymous ? 'Guest' : 'Registered'} · {user.id}</small></Link>
+const accountLabel = { registered: 'Registered', guest: 'Became guest', existing: 'Signed in to existing account', unavailable: 'Account unavailable' }
+const visitorAccount = (account: VisitorAccount | null) => account ? <>
+  <span className={`admin-status ${account.status === 'registered' ? 'admin-status-active' : 'admin-status-archived'}`}>{accountLabel[account.status]}</span>
+  {account.user && <Link prefetch={false} className="admin-person-link block mt-1.5" href={userProfileHref(account.user)}>{account.user.username}<small>{account.user.id}</small></Link>}
+</> : <span className="admin-data-note">No account</span>
 
 export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const router = useRouter()
@@ -101,7 +107,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const headers = {
     chat: ['Author', 'Chat', 'Message', 'Sent · Kyiv', 'Manage'],
     notes: ['User', 'Saved notes'],
-    visitors: ['IP address', 'Country', 'Browser / OS', 'Device', 'Landing page', 'Referrer', 'Visited · Kyiv', 'Details', 'Manage'],
+    visitors: ['IP address', 'Account', 'Country', 'Browser / OS', 'Device', 'Landing page', 'Referrer', 'Visited · Kyiv', 'Details', 'Manage'],
     wall: ['Profile wall', 'Message', 'Created · Kyiv'],
     habits: ['Habit', 'Owner', 'Status', 'Start date', 'Completions', 'Created · Kyiv'],
     directory: ['User', 'Country', 'Created · Kyiv', 'Last seen · Kyiv', 'Focus time', 'Pomodoros', 'Sessions', ...(userType === 'anonymous' ? ['Manage'] : [])],
@@ -160,7 +166,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
           <table><caption className="sr-only">{titles[kind]}</caption><thead><tr>{headers.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
             <tbody>{data.rows.length === 0 ? <tr><td colSpan={headers.length} className="admin-data-state">No {titles[kind].toLowerCase()} found.</td></tr> : data.rows.map(row => {
               if ('pagePath' in row) return <tr key={row.id}>
-                <td>{row.ipAddress || '—'}</td><td>{countryFlag(row.countryCode)}</td>
+                <td>{row.ipAddress || '—'}</td><td>{visitorAccount(row.account)}</td><td>{countryFlag(row.countryCode)}</td>
                 <td><div>{[row.details?.browser, row.details?.browserVersion].filter(Boolean).join(' ') || '—'}</div><div className="admin-data-note">{[row.details?.os, row.details?.osVersion].filter(Boolean).join(' ') || '—'}</div></td>
                 <td>{row.details?.deviceType || '—'}</td>
                 <td className="admin-message-cell">{row.pagePath}</td><td className="admin-message-cell">{row.details?.referrer || '—'}</td>

@@ -931,6 +931,12 @@ does not block product use; the client retries server/network failures twice. Ad
 reads remain protected by authorizeAdmin and use the existing table pagination and
 manual refresh, with no IP-based merging of separate browsers.
 
+The Account column (per user request dated 2027-01-02) names and links the profile from
+VisitorIdentity.userId. Registered and Became guest describe the account's current type, so a
+guest who registers later changes to Registered. An account created before the visit shows Signed
+in to existing account. A converted visit without a surviving link shows Account unavailable, and
+an unconverted visit shows No account.
+
 The user's November 3, 2026 request extends the same visit with available browser and
 device metadata. `lib/visitorDetails.ts` owns bounded server normalization and
 conservative browser/OS/device inference from UA and low-entropy Client Hints. The
