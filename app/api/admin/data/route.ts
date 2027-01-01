@@ -55,6 +55,9 @@ export async function POST(request: NextRequest) {
       if (body.referrer !== undefined && (typeof body.referrer !== 'string' || body.referrer.length > 500)) {
         return NextResponse.json({ error: 'Invalid referrer filter.' }, { status: 400 })
       }
+      if (body.account !== undefined && body.account !== '' && body.account !== 'any') {
+        return NextResponse.json({ error: 'Invalid account filter.' }, { status: 400 })
+      }
       const today = kyivDate()
       const { start, end } = body
       const hasPeriod = start !== undefined || end !== undefined
@@ -66,11 +69,15 @@ export async function POST(request: NextRequest) {
       const referrerFilter = body.referrer === '__none__' ? Prisma.sql`${source} IS NULL`
         : body.referrer === '__any__' ? Prisma.sql`${source} IS NOT NULL`
         : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
+      const accountFilter = body.account === 'any'
+        ? Prisma.sql`EXISTS (SELECT 1 FROM visitor_identities vi WHERE vi.id = guest_visits.id AND vi.converted)`
+        : Prisma.sql`TRUE`
+      const visitorFilter = Prisma.sql`${referrerFilter} AND ${accountFilter}`
       // Resolve Kyiv midnights independently to handle DST transitions.
       const between = (from: string, through: string) => Prisma.sql`
         "createdAt" >= (${from}::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
         AND "createdAt" < ((${through}::date + 1)::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')`
-      const filter = hasPeriod ? Prisma.sql`${referrerFilter} AND ${between(start, end)}` : referrerFilter
+      const filter = hasPeriod ? Prisma.sql`${visitorFilter} AND ${between(start, end)}` : visitorFilter
       const chartEnd: string = hasPeriod ? end : today
       let chartStart = shiftCalendarDate(today, -29)
       if (hasPeriod) {
@@ -95,7 +102,7 @@ export async function POST(request: NextRequest) {
           SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv', 'YYYY-MM-DD') AS day,
                  COUNT(*) AS visits
           FROM guest_visits
-          WHERE ${referrerFilter} AND ${between(chartStart, chartEnd)}
+          WHERE ${visitorFilter} AND ${between(chartStart, chartEnd)}
           GROUP BY day`,
       ])
       const visitsByDay = new Map(dailyCounts.map(row => [row.day, Number(row.visits)]))

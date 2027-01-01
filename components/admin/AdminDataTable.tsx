@@ -65,6 +65,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const rawPage = Number(params.get('visitorsPage') ?? 1)
   const page = kind === 'visitors' ? (Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1) : localPage
   const referrer = kind === 'visitors' ? params.get('visitorsReferrer') ?? '' : ''
+  const account = kind === 'visitors' && params.get('visitorsAccount') === 'any' ? 'any' : ''
   const [referrers, setReferrers] = useState<string[]>([])
   const today = kyivDate()
   const start = kind === 'visitors' ? params.get('visitorsStart') ?? '' : ''
@@ -72,7 +73,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const hasPeriod = Boolean(start || end)
   const validPeriod = !hasPeriod || (isCalendarDate(start) && isCalendarDate(end) && start <= end && end <= today)
   const periodLabel = hasPeriod ? (start === end ? start : `${start} – ${end}`) : 'All time'
-  function navigateVisitors(changes: { visitorsReferrer?: string; visitorsStart?: string; visitorsEnd?: string }, nextPage = 1) {
+  function navigateVisitors(changes: { visitorsReferrer?: string; visitorsAccount?: string; visitorsStart?: string; visitorsEnd?: string }, nextPage = 1) {
     const next = new URLSearchParams(params.toString())
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value)
@@ -97,7 +98,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const focusAfterDelete = useRef(false)
   const onlineIds = useConnectionStore(state => state.onlineUserIds)
   const connected = useConnectionStore(state => state.isConnected)
-  const body = JSON.stringify({ kind, page, userType, ...(kind === 'visitors' ? { referrer, ...(hasPeriod ? { start, end } : {}) } : {}) })
+  const body = JSON.stringify({ kind, page, userType, ...(kind === 'visitors' ? { referrer, account, ...(hasPeriod ? { start, end } : {}) } : {}) })
   const { data, error, loading, refresh } = useAdminData<ListData>('/api/admin/data', body, validPeriod)
   useEffect(() => {
     if (data?.referrers) setReferrers(data.referrers)
@@ -146,6 +147,13 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       help="Inclusive calendar dates in Kyiv. Choose the same date twice for a single day." start={start} end={end} today={today}
       onApply={(from, through) => navigateVisitors({ visitorsStart: from, visitorsEnd: through })}
       onReset={() => navigateVisitors({ visitorsStart: '', visitorsEnd: '' })} />}
+    {kind === 'visitors' && <div className="admin-data-filters admin-referrer-filter">
+      <label htmlFor="visitor-account">Account</label>
+      <select id="visitor-account" value={account} onChange={event => navigateVisitors({ visitorsAccount: event.target.value })}>
+        <option value="">All visitors</option>
+        <option value="any">Became guest, registered or signed in</option>
+      </select>
+    </div>}
     {kind === 'visitors' && <div className="admin-data-filters admin-referrer-filter">
       <label htmlFor="visitor-referrer">Referrer</label>
       <select id="visitor-referrer" value={referrer} onChange={event => navigateVisitors({ visitorsReferrer: event.target.value })}>
@@ -198,7 +206,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       <div className="admin-data-frame">
         <div className="admin-table-scroll" tabIndex={0} role="region" aria-labelledby="visitor-landing-pages">
           <table>
-            <caption className="sr-only">Landing pages ranked by first visits for the selected period and referrer</caption>
+            <caption className="sr-only">Landing pages ranked by first visits for the selected filters</caption>
             <thead><tr><th scope="col">Rank</th><th scope="col">Landing page</th><th scope="col" aria-sort="descending">First visits</th></tr></thead>
             <tbody>{data.landingPages.length ? data.landingPages.map(({ pagePath, visits }, index) =>
               <tr key={pagePath}><td>{index + 1}</td><td className="admin-message-cell">{pagePath}</td><td>{visits.toLocaleString('en-US')}</td></tr>
@@ -212,7 +220,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       <div className="admin-data-frame">
         <div className="admin-table-scroll" tabIndex={0} role="region" aria-labelledby="visitor-os">
           <table>
-            <caption className="sr-only">First visits by operating system for the selected period and referrer</caption>
+            <caption className="sr-only">First visits by operating system for the selected filters</caption>
             <thead><tr><th scope="col">Operating system</th><th scope="col" aria-sort="descending">First visits</th><th scope="col">Share</th></tr></thead>
             <tbody>{data.operatingSystems.length ? data.operatingSystems.map(({ os, visits }) =>
               <tr key={os}>
