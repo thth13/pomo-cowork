@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { getAuthorizedAdmin } from '@/lib/adminRequest'
 import { adminChatMessagesWhere } from '@/lib/adminChat'
-import { kyivDate, shiftCalendarDate } from '@/lib/conversionPeriod'
+import { isCalendarDate, kyivDate, shiftCalendarDate } from '@/lib/conversionPeriod'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
 
 export const dynamic = 'force-dynamic'
@@ -55,13 +55,32 @@ export async function POST(request: NextRequest) {
       if (body.referrer !== undefined && (typeof body.referrer !== 'string' || body.referrer.length > 500)) {
         return NextResponse.json({ error: 'Invalid referrer filter.' }, { status: 400 })
       }
+      const today = kyivDate()
+      const { start, end } = body
+      const hasPeriod = start !== undefined || end !== undefined
+      if (hasPeriod && (!isCalendarDate(start) || !isCalendarDate(end) || start > end || end > today)) {
+        return NextResponse.json({ error: 'Choose a valid date range ending today or earlier.' }, { status: 400 })
+      }
       // Read the saved, sanitized URL; missing historical details also count as unknown.
       const source = Prisma.sql`NULLIF(details->>'referrer', '')`
-      const filter = body.referrer === '__none__' ? Prisma.sql`${source} IS NULL`
+      const referrerFilter = body.referrer === '__none__' ? Prisma.sql`${source} IS NULL`
         : body.referrer === '__any__' ? Prisma.sql`${source} IS NOT NULL`
         : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
-      const today = kyivDate()
-      const days = Array.from({ length: 30 }, (_, index) => shiftCalendarDate(today, index - 29))
+      // Resolve Kyiv midnights independently to handle DST transitions.
+      const between = (from: string, through: string) => Prisma.sql`
+        "createdAt" >= (${from}::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
+        AND "createdAt" < ((${through}::date + 1)::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')`
+      const filter = hasPeriod ? Prisma.sql`${referrerFilter} AND ${between(start, end)}` : referrerFilter
+      const chartEnd: string = hasPeriod ? end : today
+      let chartStart = shiftCalendarDate(today, -29)
+      if (hasPeriod) {
+        // Skip the empty days before the first recorded visit.
+        const { _min: first } = await prisma.guestVisit.aggregate({ _min: { createdAt: true } })
+        const firstDay = first.createdAt ? kyivDate(first.createdAt) : chartEnd
+        chartStart = start > firstDay ? start : firstDay < chartEnd ? firstDay : chartEnd
+      }
+      const days: string[] = []
+      for (let day = chartStart; day <= chartEnd; day = shiftCalendarDate(day, 1)) days.push(day)
       const [pageCounts, osCounts, referrers, dailyCounts] = await Promise.all([
         prisma.$queryRaw<{ pagePath: string; visits: bigint }[]>`
           SELECT "pagePath", COUNT(*) AS visits
@@ -76,9 +95,7 @@ export async function POST(request: NextRequest) {
           SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv', 'YYYY-MM-DD') AS day,
                  COUNT(*) AS visits
           FROM guest_visits
-          WHERE ${filter}
-            AND "createdAt" >= (${days[0]}::date::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
-            AND "createdAt" < ((${today}::date + 1)::timestamp AT TIME ZONE 'Europe/Kyiv' AT TIME ZONE 'UTC')
+          WHERE ${referrerFilter} AND ${between(chartStart, chartEnd)}
           GROUP BY day`,
       ])
       const visitsByDay = new Map(dailyCounts.map(row => [row.day, Number(row.visits)]))

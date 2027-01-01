@@ -354,6 +354,9 @@ body:has(.admin-shell) { background: #f5f7fa; }
 .admin-conversion-range label { display: flex; flex-direction: column; gap: 6px; color: var(--admin-secondary); font-size: 12px; }
 .admin-conversion-range input { min-width: 0; padding: 8px 12px; border: 1px solid var(--admin-line); border-radius: 6px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; color-scheme: inherit; }
 .admin-conversion-range > p { flex-basis: 100%; }
+.admin-conversion-range button:not(:disabled) { cursor: pointer; }
+.admin-conversion-range input:hover { border-color: var(--admin-accent); }
+.admin-conversion-range :is(button, input):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 3px; }
 .admin-conversions button:not(:disabled) { cursor: pointer; }
 .admin-conversions button:active:not(:disabled) { background: var(--admin-subtle); }
 .admin-conversions :is(button, input, select):focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 3px; }

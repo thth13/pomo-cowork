@@ -1012,9 +1012,13 @@ separate. Monthly registered remains a separate metric with isAnonymous: false
 and the same month boundaries. New visitors filters exact saved referrer URLs server-side before count
 and 50-row pagination. Missing, null or empty referrers match Direct / unknown;
 Any referrer (not empty) matches every other visit.
+An optional period (per user request dated 2027-01-02) uses inclusive Kyiv calendar dates and
+defaults to all time. It filters the count, rows, landing pages, operating systems and daily chart
+together with the referrer. Without a period the chart covers the last 30 days; with one it covers
+the chosen dates, starting no earlier than the first recorded visit. Invalid URL dates send no request.
 The labelled native select accepts OS-owned popup behavior. Its options cover all
 current saved visits independently of the selected filter and page. The URL owns
-visitorsReferrer and visitorsPage; filter changes reset page 1 and preserve sibling
+visitorsReferrer, visitorsStart, visitorsEnd and visitorsPage; filter changes reset page 1 and preserve sibling
 parameters and the section hash. Authorization, no-store responses and stale-request
 cancellation keep the existing admin owners. Runtime verification is user-owned.
 

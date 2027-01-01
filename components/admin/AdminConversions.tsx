@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { userProfileHref } from '@/lib/userProfile'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { defaultConversionPeriod, isCalendarDate, kyivDate } from '@/lib/conversionPeriod'
+import AdminPeriodPicker from './AdminPeriodPicker'
 import { useAdminData } from './useAdminData'
 
 type ConversionRow = {
@@ -27,24 +27,6 @@ const timestamp = (value: string | null) => value
 const kindLabel = { visitor: 'New visitor', anonymous: 'Anonymous', registered: 'Registered' }
 const dateLabel = (value: string) => isCalendarDate(value)
   ? new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(`${value}T00:00:00Z`)) : 'Choose a date'
-
-function PeriodPicker({ start, end, today, onApply, onReset }: {
-  start: string; end: string; today: string; onApply: (start: string, end: string) => void; onReset: () => void
-}) {
-  const [from, setFrom] = useState(start)
-  const [to, setTo] = useState(end)
-  const valid = isCalendarDate(from) && isCalendarDate(to) && from <= to && to <= today
-  return <form noValidate className="admin-data-filters admin-conversion-range" aria-label="Visitor and account creation period" onSubmit={event => {
-    event.preventDefault()
-    if (valid) onApply(from, to)
-  }}>
-    <label htmlFor="conversion-start">Created from<input id="conversion-start" type="date" min="0001-01-01" max={today} value={from} onChange={event => setFrom(event.target.value)} aria-describedby="conversion-range-help" /></label>
-    <label htmlFor="conversion-end">Through<input id="conversion-end" type="date" min={isCalendarDate(from) ? from : '0001-01-01'} max={today} value={to} onChange={event => setTo(event.target.value)} aria-describedby="conversion-range-help" /></label>
-    <button type="submit" disabled={!valid}>Apply period</button>
-    <button type="button" onClick={onReset}>Last 7 full days</button>
-    <p id="conversion-range-help" className="admin-data-note">{valid ? 'Inclusive calendar dates in Kyiv. Today is excluded by default.' : 'Choose both dates, with the end on or after the start and no later than today.'}</p>
-  </form>
-}
 
 export default function AdminConversions() {
   const router = useRouter()
@@ -90,7 +72,8 @@ export default function AdminConversions() {
   ]
   return <section className="admin-conversions" aria-label="Visitor conversions">
     <div className="admin-data-toolbar"><div><h2>{dateLabel(start)} – {dateLabel(end)}</h2><p>Current visitor and account records created in this period. Status and last activity are evaluated through now.</p></div><button type="button" disabled={loading || !valid} onClick={refresh}>Refresh</button></div>
-    <PeriodPicker key={`${start}:${end}`} start={start} end={end} today={today} onApply={navigate} onReset={() => navigate()} />
+    <AdminPeriodPicker id="conversion" label="Visitor and account creation period" startLabel="Created from" resetLabel="Last 7 full days"
+      help="Inclusive calendar dates in Kyiv. Today is excluded by default." key={`${start}:${end}`} start={start} end={end} today={today} onApply={navigate} onReset={() => navigate()} />
     <div className="admin-data-filters admin-referrer-filter">
       <label htmlFor="conversion-referrer">Referrer</label>
       <select id="conversion-referrer" value={referrer} onChange={event => selectReferrer(event.target.value)} aria-describedby="conversion-referrer-help">
