@@ -9,6 +9,8 @@ import { getEffectiveMinutes } from '@/lib/sessionStats'
 export const dynamic = 'force-dynamic'
 const identity = { id: true, username: true, isAnonymous: true } as const
 const pageSize = 50
+const accountStatuses = ['guest', 'registered', 'existing', 'unavailable'] as const
+type AccountStatus = typeof accountStatuses[number]
 
 // Read-only POST keeps potentially long presence ID lists out of the URL.
 export async function POST(request: NextRequest) {
@@ -88,7 +90,7 @@ export async function POST(request: NextRequest) {
       }
       const days: string[] = []
       for (let day = chartStart; day <= chartEnd; day = shiftCalendarDate(day, 1)) days.push(day)
-      const [pageCounts, osCounts, referrers, dailyCounts] = await Promise.all([
+      const [pageCounts, osCounts, referrers, dailyCounts, statusCounts] = await Promise.all([
         prisma.$queryRaw<{ pagePath: string; visits: bigint }[]>`
           SELECT "pagePath", COUNT(*) AS visits
           FROM guest_visits WHERE ${filter}
@@ -104,7 +106,20 @@ export async function POST(request: NextRequest) {
           FROM guest_visits
           WHERE ${visitorFilter} AND ${between(chartStart, chartEnd)}
           GROUP BY day`,
+        // Same status rules as the account of each row below.
+        prisma.$queryRaw<{ status: AccountStatus; visits: bigint }[]>`
+          SELECT CASE WHEN u.id IS NULL THEN 'unavailable'
+                      WHEN u."createdAt" < v."createdAt" THEN 'existing'
+                      WHEN u."isAnonymous" THEN 'guest'
+                      ELSE 'registered' END AS status,
+                 COUNT(*) AS visits
+          FROM (SELECT id, "createdAt" FROM guest_visits WHERE ${filter}) v
+          JOIN visitor_identities vi ON vi.id = v.id AND vi.converted
+          LEFT JOIN users u ON u.id = vi."userId"
+          GROUP BY status`,
       ])
+      const visitsByStatus = new Map(statusCounts.map(row => [row.status, Number(row.visits)]))
+      const accountCounts = accountStatuses.map(status => ({ status, visits: visitsByStatus.get(status) ?? 0 }))
       const visitsByDay = new Map(dailyCounts.map(row => [row.day, Number(row.visits)]))
       const dailyVisits = days.map(day => ({ day, visits: visitsByDay.get(day) ?? 0 }))
       const landingPages = pageCounts.map(row => ({ pagePath: row.pagePath, visits: Number(row.visits) }))
@@ -127,7 +142,7 @@ export async function POST(request: NextRequest) {
         const status = createdAt < visit.createdAt ? 'existing' : user.isAnonymous ? 'guest' : 'registered'
         return { ...visit, account: { status, user: profile } }
       })
-      return NextResponse.json({ rows, total, page, pageSize, dailyVisits, landingPages, operatingSystems, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
+      return NextResponse.json({ rows, total, page, pageSize, dailyVisits, accountCounts, landingPages, operatingSystems, referrers: referrers.map(row => row.referrer) }, { headers: { 'Cache-Control': 'private, no-store' } })
     }
     if (body.kind === 'directory' || body.kind === 'online') {
       const where: Prisma.UserWhereInput = body.kind === 'online' ? { id: { in: body.onlineIds } } : { isAnonymous: body.userType === 'anonymous' }

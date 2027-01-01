@@ -1733,6 +1733,7 @@ the OS owns its popup geometry and keyboard behavior. Options come from saved
 referrers across the entire current visitor list, with All, Any referrer (not empty) and
 Direct / unknown. The filter and page persist in the URL; changing the filter resets pagination.
 A matching Account select offers All visitors and Became guest, registered or signed in.
+An Accounts table between the chart and Landing pages shows the count and share of each account status.
 New visitors and Conversions share AdminPeriodPicker: From and Through date inputs, Apply period
 and a reset button (All time in New visitors).
 Below pagination, a blue Highcharts spline shows daily first visits for the selected

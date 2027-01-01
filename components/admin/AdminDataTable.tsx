@@ -36,6 +36,7 @@ type ListData = {
   referrers?: string[]
   totalNotes?: number
   dailyVisits?: DailyVisits[]
+  accountCounts?: { status: VisitorAccount['status']; visits: number }[]
   landingPages?: { pagePath: string; visits: number }[]
   operatingSystems?: { os: string; visits: number }[]
 }
@@ -201,6 +202,24 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       </> : <p className="admin-data-state">{validPeriod ? 'Use Refresh to try loading this list again.' : 'Choose a valid period to load visits.'}</p>}
     </div>
     {kind === 'visitors' && data?.dailyVisits && <AdminVisitorChart days={data.dailyVisits} period={hasPeriod ? periodLabel : undefined} />}
+    {kind === 'visitors' && data?.accountCounts && <section className="mt-6" aria-labelledby="visitor-accounts">
+      <div className="admin-data-toolbar"><h2 id="visitor-accounts">Accounts · {periodLabel}</h2></div>
+      <div className="admin-data-frame">
+        <div className="admin-table-scroll" tabIndex={0} role="region" aria-labelledby="visitor-accounts">
+          <table>
+            <caption className="sr-only">Visitors who became a guest, registered or signed in, for the selected filters</caption>
+            <thead><tr><th scope="col">Account</th><th scope="col">Visitors</th><th scope="col">Share</th></tr></thead>
+            <tbody>{data.accountCounts.filter(({ status, visits }) => status !== 'unavailable' || visits > 0).map(({ status, visits }) =>
+              <tr key={status}>
+                <td>{accountLabel[status]}</td>
+                <td>{visits.toLocaleString('en-US')}</td>
+                <td>{(data.total ? visits / data.total : 0).toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 2 })}</td>
+              </tr>
+            )}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>}
     {kind === 'visitors' && data?.landingPages && <section className="mt-6" aria-labelledby="visitor-landing-pages">
       <div className="admin-data-toolbar"><h2 id="visitor-landing-pages">Landing pages · {periodLabel}</h2></div>
       <div className="admin-data-frame">

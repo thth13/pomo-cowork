@@ -1021,6 +1021,9 @@ Any referrer (not empty) matches every other visit.
 The Account filter (per user request dated 2027-01-02) keeps only converted visits: visitors who became
 a guest, registered or signed in, including those whose account is now unavailable. It applies to
 the count, rows, landing pages, operating systems and daily chart.
+The Accounts table below the chart counts Became guest, Registered and Signed in to existing account
+across all pages for the selected filters, using the Account column's rules. Share is of all matching
+visits; Account unavailable appears only when it is not zero.
 An optional period (per user request dated 2027-01-02) uses inclusive Kyiv calendar dates and
 defaults to all time. It filters the count, rows, landing pages, operating systems and daily chart
 together with the referrer. Without a period the chart covers the last 30 days; with one it covers
