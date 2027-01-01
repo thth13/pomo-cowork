@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
       // Read the saved, sanitized URL; missing historical details also count as unknown.
       const source = Prisma.sql`NULLIF(details->>'referrer', '')`
       const filter = body.referrer === '__none__' ? Prisma.sql`${source} IS NULL`
+        : body.referrer === '__any__' ? Prisma.sql`${source} IS NOT NULL`
         : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
       const today = kyivDate()
       const days = Array.from({ length: 30 }, (_, index) => shiftCalendarDate(today, index - 29))

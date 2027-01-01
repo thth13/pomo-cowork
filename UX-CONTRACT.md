@@ -1010,7 +1010,8 @@ value. Month-to-date new users counts all User records by creation date, includi
 anonymous profiles, using Europe/Kyiv boundaries; visitors without profiles are
 separate. Monthly registered remains a separate metric with isAnonymous: false
 and the same month boundaries. New visitors filters exact saved referrer URLs server-side before count
-and 50-row pagination. Missing, null or empty referrers match Direct / unknown.
+and 50-row pagination. Missing, null or empty referrers match Direct / unknown;
+Any referrer (not empty) matches every other visit.
 The labelled native select accepts OS-owned popup behavior. Its options cover all
 current saved visits independently of the selected filter and page. The URL owns
 visitorsReferrer and visitorsPage; filter changes reset page 1 and preserve sibling

@@ -1730,8 +1730,8 @@ includes registered and anonymous accounts created in the current Kyiv month.
 Monthly registered remains a separate card counting only registered accounts.
 New visitors adds a labelled native Referrer select using existing admin tokens;
 the OS owns its popup geometry and keyboard behavior. Options come from saved
-referrers across the entire current visitor list, with All and Direct / unknown.
-The filter and page persist in the URL; changing the filter resets pagination.
+referrers across the entire current visitor list, with All, Any referrer (not empty) and
+Direct / unknown. The filter and page persist in the URL; changing the filter resets pagination.
 Below pagination, a blue Highcharts spline shows daily first visits for the selected
 referrer. A vertical guide and tooltip identify the day and its exact count.
 

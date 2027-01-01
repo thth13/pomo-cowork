@@ -130,8 +130,9 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       <label htmlFor="visitor-referrer">Referrer</label>
       <select id="visitor-referrer" value={referrer} onChange={event => navigateVisitors(event.target.value, 1)}>
         <option value="">All referrers</option>
+        <option value="__any__">Any referrer (not empty)</option>
         <option value="__none__">Direct / unknown referrer</option>
-        {referrer && referrer !== '__none__' && !referrers.includes(referrer) && <option value={referrer}>{referrer}</option>}
+        {referrer && !['__any__', '__none__'].includes(referrer) && !referrers.includes(referrer) && <option value={referrer}>{referrer}</option>}
         {referrers.map(value => <option key={value} value={value}>{value}</option>)}
       </select>
     </div>}
