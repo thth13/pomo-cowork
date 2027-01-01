@@ -2953,7 +2953,8 @@ preview belong to the other room and are hidden. The lines below the clock use `
 every window design already colours; never give the room a stage or palette of its own.
 
 On the session's own page, people who left stay in the list, struck through and dimmed, without
-red or blame. Counts are never shown as zero; an empty session says "Be the first to join".
+red or blame. Lists show a small people badge (`PeopleCount`) on every session,
+also at zero. Elsewhere counts are never shown as zero; an empty session says "Be the first to join".
 
 Creating a session reuses the Focus Friends form (`SessionPlan`): the total with its timeline, then
 stepper rows. `PlanForm` adds an optional name and a Start row with a day, a time and 5-minute steps.

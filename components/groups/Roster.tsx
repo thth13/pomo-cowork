@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { UsersRound } from 'lucide-react'
 import { focusedMs, phaseAt, standing } from '@/lib/groups/schedule'
 import type { GroupMember, GroupSession } from '@/lib/groups/types'
 import { userProfileHref } from '@/lib/userProfile'
@@ -62,6 +63,13 @@ export function Roster({ session, now, t, language }: {
       </li>
     })}
   </ul>
+}
+
+/** How many people are in a session, on every session of a list. */
+export function PeopleCount({ count, label }: { count: number; label: string }) {
+  return <span className={styles.count} role="img" aria-label={label} title={label}>
+    <UsersRound size={13} aria-hidden="true" />{count}
+  </span>
 }
 
 export function Faces({ members, size = 28, max = 4 }: { members: GroupMember[]; size?: number; max?: number }) {

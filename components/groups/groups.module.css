@@ -77,6 +77,7 @@
 .faces > * + * { margin-inline-start: -7px; }
 .face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: var(--pixel-screen); color: var(--pixel-growth); }
 .face > :is(svg, img) { --pixel-paper: var(--pixel-screen); width: 100%; height: 100%; }
+.count { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--pixel-line); border-radius: 20px; background: var(--pixel-screen); color: var(--pixel-ink); font-size: 12px; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .more { display: inline-grid; place-items: center; padding-inline: 5px; border-radius: 20px; background: var(--pixel-screen); color: var(--pixel-ink); font-size: 11px; font-weight: 600; }
 
 /* Below the clock of the personal timer. Its tab and action classes carry the colours of every window design. */

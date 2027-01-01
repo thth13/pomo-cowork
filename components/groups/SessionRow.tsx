@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { phaseAt, totalMinutes } from '@/lib/groups/schedule'
 import type { GroupSession } from '@/lib/groups/types'
 import { countdown, dayAndTime, duration, type GroupCopy, type Language } from './copy'
-import { Faces } from './Roster'
+import { Faces, PeopleCount } from './Roster'
 import { me, usePresence } from './useGroups'
 import styles from './groups.module.css'
 
@@ -26,8 +26,9 @@ export default function SessionRow({ session, now, t, language, showRoom = true 
       <span>{[duration(totalMinutes(plan) * 60_000, language), session.official ? t.official : showRoom && session.room?.name].filter(Boolean).join(' · ')}</span>
     </div>
     <div className={styles.rowPeople}>
+      <PeopleCount count={here.length} label={phase === 'waiting' ? t.joined(here.length) : t.focusing(here.length)} />
       <Faces members={here} size={26} />
-      <span>{here.length ? phase === 'waiting' ? t.joined(here.length) : t.focusing(here.length) : phase === 'waiting' ? t.first : null}</span>
+      {!here.length && phase === 'waiting' && <span>{t.first}</span>}
       {me(session) && <span className="community-badge">{t.you}</span>}
     </div>
     <ChevronRight size={16} aria-hidden="true" />

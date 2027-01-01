@@ -10,7 +10,7 @@ import { useI18n } from '../I18nProvider'
 import { clockTime, countdown, dayAndTime, duration, groupCopy, type GroupCopy, type Language } from './copy'
 import GroupInvite from './GroupInvite'
 import PlanForm from './PlanForm'
-import { Faces } from './Roster'
+import { Faces, PeopleCount } from './Roster'
 import { Status, usePlanning, worthShowing } from './SessionsPage'
 import { me, useGroupAction, useGroupList, useNow, usePresence } from './useGroups'
 import styles from './groups.module.css'
@@ -108,18 +108,18 @@ function Offer({ session, now, t, language, onEnter, featured = false }: {
   const time = waiting ? dayAndTime(plan.startsAt, now, language) : t.until(clockTime(sessionEnd(plan), language))
   // The button says what happens: in at once, in with the next round, or a place for later.
   const label = immediate ? t.joinNow : round > 1 ? t.joinAt(clockTime(roundStart(plan, round), language)) : t.countMeIn
-  const people = here.length > 0 && (waiting ? t.joined(here.length) : t.focusing(here.length))
+  const people = <PeopleCount count={here.length} label={waiting ? t.joined(here.length) : t.focusing(here.length)} />
   const about = [session.title, session.room?.name, duration(totalMinutes(plan) * 60_000, language)].filter(Boolean).join(' · ')
 
   return <div className={styles.offer} data-featured={featured || undefined}>
     <Link href={`/sessions/${session.id}`} prefetch={false}>
       {featured && <span className={styles.offerStatus} data-live={!waiting || undefined}>
-        {waiting ? <>{t.waiting} {countdown(plan.startsAt - now, language)}</> : people ? t.liveNow : t.round(phaseAt(plan, now).round, plan.rounds)}</span>}
+        {waiting ? <>{t.waiting} {countdown(plan.startsAt - now, language)}</> : here.length ? t.liveNow : t.round(phaseAt(plan, now).round, plan.rounds)}</span>}
       <strong>{time}</strong>
       <span>{about}</span>
-      {people && (featured ? <span className={styles.offerPeople}>
-        <Faces members={here} size={24} />{people}
-      </span> : <span>{people}</span>)}
+      <span className={featured ? styles.offerPeople : undefined}>
+        {people}{featured && <Faces members={here} size={24} />}
+      </span>
     </Link>
     <button type="button" className={featured ? styles.primary : undefined} disabled={saving} aria-label={`${label} · ${time}`}
       onClick={async () => {
