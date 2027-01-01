@@ -66,7 +66,8 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
   const rawPage = Number(params.get('visitorsPage') ?? 1)
   const page = kind === 'visitors' ? (Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1) : localPage
   const referrer = kind === 'visitors' ? params.get('visitorsReferrer') ?? '' : ''
-  const account = kind === 'visitors' && params.get('visitorsAccount') === 'any' ? 'any' : ''
+  const accountParam = params.get('visitorsAccount') ?? ''
+  const account = kind === 'visitors' && ['any', 'registered'].includes(accountParam) ? accountParam : ''
   const [referrers, setReferrers] = useState<string[]>([])
   const today = kyivDate()
   const start = kind === 'visitors' ? params.get('visitorsStart') ?? '' : ''
@@ -153,6 +154,7 @@ export default function AdminDataTable({ kind }: { kind: AdminDataKind }) {
       <select id="visitor-account" value={account} onChange={event => navigateVisitors({ visitorsAccount: event.target.value })}>
         <option value="">All visitors</option>
         <option value="any">Became guest, registered or signed in</option>
+        <option value="registered">Registered only</option>
       </select>
     </div>}
     {kind === 'visitors' && <div className="admin-data-filters admin-referrer-filter">

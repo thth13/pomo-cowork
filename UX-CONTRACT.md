@@ -1018,8 +1018,9 @@ separate. Monthly registered remains a separate metric with isAnonymous: false
 and the same month boundaries. New visitors filters exact saved referrer URLs server-side before count
 and 50-row pagination. Missing, null or empty referrers match Direct / unknown;
 Any referrer (not empty) matches every other visit.
-The Account filter (per user request dated 2027-01-02) keeps only converted visits: visitors who became
-a guest, registered or signed in, including those whose account is now unavailable. It applies to
+The Account filter (per user request dated 2027-01-02) offers converted visits (visitors who became
+a guest, registered or signed in, including those whose account is now unavailable) or Registered only,
+which matches the Account column's Registered status. It applies to
 the count, rows, landing pages, operating systems and daily chart.
 The Accounts table below the chart counts Became guest, Registered and Signed in to existing account
 across all pages for the selected filters, using the Account column's rules. Share is of all matching

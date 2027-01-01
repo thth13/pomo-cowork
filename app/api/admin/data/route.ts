@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       if (body.referrer !== undefined && (typeof body.referrer !== 'string' || body.referrer.length > 500)) {
         return NextResponse.json({ error: 'Invalid referrer filter.' }, { status: 400 })
       }
-      if (body.account !== undefined && body.account !== '' && body.account !== 'any') {
+      if (body.account !== undefined && !['', 'any', 'registered'].includes(body.account)) {
         return NextResponse.json({ error: 'Invalid account filter.' }, { status: 400 })
       }
       const today = kyivDate()
@@ -73,7 +73,10 @@ export async function POST(request: NextRequest) {
         : body.referrer ? Prisma.sql`${source} = ${body.referrer}` : Prisma.sql`TRUE`
       const accountFilter = body.account === 'any'
         ? Prisma.sql`EXISTS (SELECT 1 FROM visitor_identities vi WHERE vi.id = guest_visits.id AND vi.converted)`
-        : Prisma.sql`TRUE`
+        : body.account === 'registered'
+          ? Prisma.sql`EXISTS (SELECT 1 FROM visitor_identities vi JOIN users u ON u.id = vi."userId"
+              WHERE vi.id = guest_visits.id AND vi.converted AND NOT u."isAnonymous" AND u."createdAt" >= guest_visits."createdAt")`
+          : Prisma.sql`TRUE`
       const visitorFilter = Prisma.sql`${referrerFilter} AND ${accountFilter}`
       // Resolve Kyiv midnights independently to handle DST transitions.
       const between = (from: string, through: string) => Prisma.sql`
