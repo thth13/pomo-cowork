@@ -18,7 +18,7 @@ export default function ToolsHeader({ children, language }: { children: ReactNod
     : <>{DeskIcon && <DeskIcon size={30} strokeWidth={1.5} aria-hidden="true" />}Pomo Cowork</>
 
   return <>
-    {!aesthetic && !DeskIcon && segment !== 'fullscreen-timer' && <WorkspaceBackground />}
+    {!aesthetic && !DeskIcon && segment !== 'fullscreen-timer' && segment !== 'flip-clock' && <WorkspaceBackground />}
     {!hideHeader && <header className={`seo-header${aesthetic ? ' aesthetic-site-header' : ''}`}>
       <HomeLink className="seo-brand">{wordmark}</HomeLink>
       {children}

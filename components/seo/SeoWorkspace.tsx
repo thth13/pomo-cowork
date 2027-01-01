@@ -15,7 +15,6 @@ import { registerServiceWorker } from '@/lib/serviceWorker'
 import FocusStage from './FocusStage'
 import AestheticTimerStage from './AestheticTimerStage'
 import StandaloneTimer from './StandaloneTimer'
-import FlipClock from './FlipClock'
 import FocusSounds from '@/components/FocusSounds'
 import type { AmbientMixer } from '@/hooks/useAmbientSounds'
 import type { SeoPage } from '@/lib/seoPages'
@@ -32,12 +31,12 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
   const isConnected = useConnectionStore((state) => state.isConnected)
   const { language } = useI18n()
   const totalOnlineCount = useConnectionStore(state => state.totalOnlineCount)
-  const standalone = experience === 'exam' || experience === 'reading' || experience === 'classroom' || experience === 'clock'
+  const standalone = experience === 'exam' || experience === 'reading' || experience === 'classroom'
   const quiet = Boolean(experience)
   const sounds = experience === 'aesthetic' || experience === 'lofi'
   const minimalTimer = experience === 'minimal' || experience === 'fullscreen' || experience === 'aesthetic' || experience === 'deep-work'
   const content = standalone ? (
-    experience === 'clock' ? <FlipClock /> : <StandaloneTimer variant={experience === 'reading' || experience === 'classroom' ? experience : 'exam'} />
+    <StandaloneTimer variant={experience === 'reading' || experience === 'classroom' ? experience : 'exam'} />
   ) : !mounted || isLoading ? (
     <div className="seo-loading" role="status">
       <span className="seo-spinner" aria-hidden="true" />
@@ -78,7 +77,7 @@ export default function SeoWorkspace({ title, defaults, timerNote, minimalGuide 
   return (
     <div className={`seo-workspace${social ? ' seo-workspace-social' : ''}${workspaceTasks ? ' seo-workspace-with-tasks' : ''}${appearance === 'aesthetic' && !aestheticHeading ? ' seo-workspace-aesthetic' : ''}${quiet ? ' seo-workspace-intent' : ''}${experience ? ` seo-experience-${experience}` : ''}`}>
       <section className="seo-timer" id="focus-timer" aria-labelledby="timer-heading" tabIndex={-1}>
-        {!aestheticHeading && <h2 id="timer-heading" className={compactWorkspace || fullscreenTimerPage ? 'sr-only' : undefined}>{language === 'es' && (!experience || experience === 'minimal' || experience === 'aesthetic' || experience === 'deep-work') ? 'Tu próxima sesión de concentración' : experience === 'clock' ? 'Your online flip clock' : experience === 'exam' ? 'Your practice countdown' : experience === 'reading' ? 'Your reading session' : experience === 'classroom' ? 'Your classroom countdown' : 'Your next focus session'}</h2>}
+        {!aestheticHeading && <h2 id="timer-heading" className={compactWorkspace || fullscreenTimerPage ? 'sr-only' : undefined}>{language === 'es' && (!experience || experience === 'minimal' || experience === 'aesthetic' || experience === 'deep-work') ? 'Tu próxima sesión de concentración' : experience === 'exam' ? 'Your practice countdown' : experience === 'reading' ? 'Your reading session' : experience === 'classroom' ? 'Your classroom countdown' : 'Your next focus session'}</h2>}
         <div className="seo-timer-live" lang={language}>
           {aestheticHeading ? <AestheticTimerStage heading={aestheticHeading} sounds={<SeoSounds compact />}>
             {content}

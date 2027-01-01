@@ -5,7 +5,7 @@ import { isTaskSelectionLocked } from '@/lib/taskSelection'
 import { dailyFlowCopy } from '@/lib/i18n/dailyFlow'
 import { useDailyFlowStore } from '@/store/useDailyFlowStore'
 import { usePetStore } from '@/store/usePetStore'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import { Settings } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
@@ -39,7 +39,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { TaskOption } from '@/types/task'
 import ProjectPicker from '@/components/journal/ProjectPicker'
 import { TaskPicker, TaskSessionStatus } from '@/components/TaskPicker'
-import { TimerControls } from '@/components/TimerControls'
+import { TimerControls, type TimerActionsProps } from '@/components/TimerControls'
 import { TimerPictureInPicture } from '@/components/TimerPictureInPicture'
 import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture'
 import { SettingsModal } from '@/components/SettingsModal'
@@ -57,7 +57,17 @@ import { useTaskMenu } from '@/hooks/useTaskMenu'
 import { useThrottle } from '@/hooks/useThrottle'
 import { useI18n } from '@/components/I18nProvider'
 
+export interface TimerFaceProps {
+  actions: TimerActionsProps
+  seconds: number
+  type: SessionType
+  changeType: (type: SessionType) => void
+  openSettings: () => void
+}
+
 export interface PomodoroTimerProps {
+  /** Replaces the standard panel while keeping this timer's sessions and sync. */
+  face?: ComponentType<TimerFaceProps>
   studyScene?: StudyScene
   sceneBackdrop?: React.ReactNode
   sharedFocus?: React.ReactNode
@@ -208,7 +218,7 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
 }
 
 
-export function PomodoroTimerRuntime({ target, returnHref, studyScene, sceneBackdrop, sharedFocus, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
+export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScene, sceneBackdrop, sharedFocus, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
   const flowTaskTitle = useDailyFlowStore(state => {
     const taskId = state.data.queue[0]
     return dailyFlow ? state.data.tasks.find(task => task.id === taskId)?.title : undefined
@@ -1579,7 +1589,8 @@ export function PomodoroTimerRuntime({ target, returnHref, studyScene, sceneBack
           initializeWithSettings(studySettings(studyScene))
           previewSessionType(activeSessionType)
         }} />
-    ) : sharedFocus ?? <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
+    ) : Face ? <Face actions={timerActions} seconds={timerDisplaySeconds} type={activeSessionType} changeType={handleSessionTypeChange} openSettings={openSettings} />
+    : sharedFocus ?? <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
       style={hideMainTimer ? { display: 'none' } : undefined}>
       {!hideMainTimer && <TimerAnnouncementPresence />}
       {showRoomSwitch && !hideRoomSwitch && (currentRoomId || lastRoomId) && (

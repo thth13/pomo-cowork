@@ -1,5 +1,6 @@
 import { Video } from 'lucide-react'
 import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import HomeLink from '@/components/HomeLink'
 import JsonLd from '@/components/blog/JsonLd'
@@ -42,7 +43,12 @@ export function getSeoMetadata(slug: SeoSlug, language: 'en' | 'es' = 'en'): Met
   }
 }
 
-export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlug; language?: 'en' | 'es' }) {
+export default function SeoLandingPage({ slug, language = 'en', stage }: {
+  slug: SeoSlug
+  language?: 'en' | 'es'
+  /** A page-owned tool that fills the first screen in place of the shared workspace. */
+  stage?: ReactNode
+}) {
   const page = language === 'es' ? spanishSeoPages[slug] ?? seoPages[slug] : seoPages[slug]
   if ('practice' in page) return <PracticeLandingPage slug={slug} page={page} />
   const languagePaths = localizedSeoPaths[slug]
@@ -52,10 +58,10 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
   const fullscreenTimerPage = slug === 'fullscreen-timer'
   const aestheticTimerPage = slug === 'aesthetic-timer'
   const photoDesk = page.localTimer === 'pastel' || page.localTimer === 'rain'
-  const timerFirst = fullscreenTimerPage || aestheticTimerPage || photoDesk
-  const showHeroActions = !page.compactWorkspace && !fullscreenTimerPage && !aestheticTimerPage
+  const timerFirst = fullscreenTimerPage || aestheticTimerPage || photoDesk || Boolean(stage)
+  const showHeroActions = !page.compactWorkspace && !fullscreenTimerPage && !aestheticTimerPage && !stage
   const stopwatch = page.localTimer === 'stopwatch'
-  const workspace = page.localTimer === 'stopwatch' ? <LocalStudyTimer /> : page.localTimer ? (
+  const workspace = stage ?? (page.localTimer === 'stopwatch' ? <LocalStudyTimer /> : page.localTimer ? (
     <>
       <PomodoroTimer studyScene={page.localTimer} idleTitle={page.title} keepMainTimerVisible />
       <noscript>Enable JavaScript to use the timer controls.</noscript>
@@ -83,7 +89,7 @@ export default function SeoLandingPage({ slug, language = 'en' }: { slug: SeoSlu
       fullscreenTimerPage={fullscreenTimerPage}
       aestheticHeading={aestheticTimerPage ? page.heading : undefined}
     />
-  )
+  ))
   return (
     <main id="seo-content" data-local-timer={page.localTimer} className={`seo-content${bodyDoubling ? ' seo-body-doubling' : ''}${fullscreenTimerPage ? ' seo-content-fullscreen-timer' : ''}${aestheticTimerPage ? ' seo-content-aesthetic-timer' : ''}${page.minimalGuide && !bodyDoubling ? ' seo-content-minimal-guide' : ''}${page.appearance === 'aesthetic' ? ' seo-content-aesthetic' : ''}${page.localTimer ? ` ${localStyles.page} ${localStyles[page.localTimer]}` : ''}`}>
       <JsonLd data={{

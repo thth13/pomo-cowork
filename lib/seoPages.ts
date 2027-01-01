@@ -20,7 +20,7 @@ export interface SeoPage {
   social: boolean
   appearance?: 'aesthetic'
   localTimer?: LocalTimerVariant
-  experience?: 'aesthetic' | 'lofi' | 'fullscreen' | 'clock' | 'minimal' | 'deep-work' | 'exam' | 'reading' | 'coding' | 'classroom'
+  experience?: 'aesthetic' | 'lofi' | 'fullscreen' | 'minimal' | 'deep-work' | 'exam' | 'reading' | 'coding' | 'classroom'
   defaults: { workDuration: number; shortBreak: number; longBreak: number; longBreakAfter: number }
   timerNote: string
   minimalGuide?: boolean
