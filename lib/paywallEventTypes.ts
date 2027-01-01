@@ -12,10 +12,9 @@ export const holidayEvents = [
   HOLIDAY_PURCHASE,
   'holiday_claim_click',
   HOLIDAY_CLAIMED,
-  'holiday_modal_close',
 ] as const
 
-const paywallEvents = [GET_PRO_CLICK, 'paywall_open', 'paywall_checkout_click', PRO_PURCHASE, 'support_pomo_click', ...holidayEvents] as const
+export const paywallEvents = [GET_PRO_CLICK, 'paywall_open', 'paywall_checkout_click', PRO_PURCHASE, 'support_pomo_click', ...holidayEvents] as const
 export type PaywallEventName = typeof paywallEvents[number]
 export type ClientPaywallEvent = Exclude<PaywallEventName, typeof HOLIDAY_CLAIMED | typeof HOLIDAY_PURCHASE | typeof PRO_PURCHASE>
 

@@ -58,11 +58,6 @@ export default function HolidayOffer({ onClose, onSelect, renewal, onClaim }: {
     void logPaywallEvent('holiday_modal_open', renewal?.plan)
   }, [renewal?.plan])
 
-  function close() {
-    void logPaywallEvent('holiday_modal_close', renewal?.plan)
-    onClose()
-  }
-
   async function claim() {
     if (busy || !renewal || !selected || renewal.claimed) return
     void logPaywallEvent('holiday_claim_click', selected)
@@ -78,7 +73,7 @@ export default function HolidayOffer({ onClose, onSelect, renewal, onClaim }: {
   }
   return (
     <CommunityDialog open busy={busy} variant="upgrade-pro" className={renewal ? styles.offer : `${styles.offer} ${styles.wide}`}
-      title={holiday.title} description={holiday.until} dismissOnBackdrop onClose={close}>
+      title={holiday.title} description={holiday.until} dismissOnBackdrop onClose={onClose}>
       <HolidayTrim />
       <div className={styles.content}>
         {renewal && selected ? <>
@@ -177,7 +172,7 @@ export default function HolidayOffer({ onClose, onSelect, renewal, onClaim }: {
             <Link href="/privacy">{paywall.privacyPolicy}</Link>.
           </p>
         </>}
-        <button className={styles.later} type="button" disabled={busy} onClick={close}>{renewal?.claimed || error ? common.close : holiday.later}</button>
+        <button className={styles.later} type="button" disabled={busy} onClick={onClose}>{renewal?.claimed || error ? common.close : holiday.later}</button>
       </div>
     </CommunityDialog>
   )

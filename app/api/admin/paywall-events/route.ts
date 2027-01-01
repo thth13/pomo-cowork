@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { isAdminUser } from '@/lib/admin'
 import { Prisma } from '@prisma/client'
-import { GET_PRO_CLICK, HOLIDAY_PURCHASE, PRO_PURCHASE, holidayEvents, holidayMetrics, isPaywallEvent, type HolidayStats } from '@/lib/paywallEventTypes'
+import { GET_PRO_CLICK, HOLIDAY_PURCHASE, PRO_PURCHASE, holidayEvents, holidayMetrics, isPaywallEvent, paywallEvents, type HolidayStats } from '@/lib/paywallEventTypes'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,9 +80,10 @@ export async function GET(request: NextRequest) {
     }
     for (const row of counts) holiday[row.event] = row.users
 
+    // Retired events stay in the database but are not listed.
     const where = filter === 'holiday' ? { event: { in: [...holidayEvents] } }
       : filter === 'purchases' ? { event: { in: [PRO_PURCHASE, HOLIDAY_PURCHASE] } }
-      : filter ? { event: filter } : undefined
+      : filter ? { event: filter } : { event: { in: [...paywallEvents] } }
     const total = filter === GET_PRO_CLICK ? getPro.clicks : await prisma.paywallEvent.count({ where })
     const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / pageSize)))
     const events = await prisma.paywallEvent.findMany({

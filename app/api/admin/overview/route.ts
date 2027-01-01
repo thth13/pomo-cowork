@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { authorizeAdmin } from '@/lib/adminRequest'
+import { paywallEvents } from '@/lib/paywallEventTypes'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
         WHERE "createdAt" >= ${dayStart} AND "createdAt" <= ${now}
           AND (details->>'referrer') ~* '^https?://(www[.])?google[.]com(:[0-9]+)?(/|$)'
       `,
-      prisma.paywallEvent.count(),
+      prisma.paywallEvent.count({ where: { event: { in: [...paywallEvents] } } }),
       prisma.habit.count(),
       prisma.habit.count({ where: { archived: false } }),
       prisma.userWallMessage.count(),

@@ -45,7 +45,6 @@ export default function AdminPaywallEvents() {
     holiday_purchase: es ? 'Compró Pro con el descuento navideño' : 'Bought Pro with holiday discount',
     holiday_claim_click: es ? 'Clic en activar descuento' : 'Clicked Claim my discount',
     holiday_renewal_claimed: es ? 'Descuento confirmado para la renovación' : 'Renewal discount confirmed',
-    holiday_modal_close: es ? 'Cerró la oferta navideña' : 'Closed holiday offer',
     paywall_open: es ? 'Abrió la ventana de Pro' : 'Opened Pro paywall',
     paywall_checkout_click: es ? 'Clic en continuar al pago' : 'Clicked Continue to checkout',
     support_pomo_click: es ? 'Clic en Support Pomo Cowork' : 'Clicked Support Pomo Cowork',

@@ -689,6 +689,9 @@ pagination. All-time click and unique visitor counts cover all pages. Unique vis
 use verified account IDs or existing guest browser IDs, resolving linked visits to
 the same account for counting only. Unidentified clicks count toward total clicks.
 Apply migration `20261213200000_paywall_click_visitors` before deploying.
+Closing the holiday offer is not recorded, per user request dated 2027-01-02: a view
+without a later action already implies it. Older close events stay in the database but
+are excluded from the table and the Overview count.
 
 Each event has a Delete action, authorized by the same admin check in the DELETE
 handler. CommunityDialog's project-action variant confirms the event's user,
