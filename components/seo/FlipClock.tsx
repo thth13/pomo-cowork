@@ -29,7 +29,6 @@ const LOOKS = [
 type Look = (typeof LOOKS)[number]['id']
 const LOOK_KEY = 'pomo:flip-clock-style'
 
-const FALL_MS = 640
 const IDLE_MS = 3000
 const BLANK = { text: '', mark: '' }
 
@@ -124,9 +123,9 @@ export default function FlipClock({ title }: { title: string }) {
       </div>
       <div className={styles.face} hidden={mode !== 'clock'} data-small={showSeconds || undefined}>
         <div className={styles.time} role="timer" aria-label={label}>
-          <FlipUnit key="h" value={shownHours} first={twelveHour ? 1 : 0} count={twelveHour ? 12 : 24} leadIn={5} padded={!twelveHour} mark={mark} />
-          <FlipUnit key="m" value={minutes} count={60} leadIn={8} />
-          {showSeconds && <FlipUnit key="s" value={now?.getSeconds() ?? null} count={60} leadIn={4} small />}
+          <FlipUnit key="h" value={shownHours} padded={!twelveHour} mark={mark} />
+          <FlipUnit key="m" value={minutes} />
+          {showSeconds && <FlipUnit key="s" value={now?.getSeconds() ?? null} small />}
         </div>
         <p className={styles.date}>{now ? now.toLocaleDateString(es ? 'es' : 'en', { weekday: 'long', month: 'long', day: 'numeric' }) : '\u00a0'}</p>
         <noscript><p>{es ? 'Activa JavaScript para ver la hora.' : 'Enable JavaScript to see the time.'}</p></noscript>
@@ -168,9 +167,9 @@ function DurationFace({ seconds, label, children }: { seconds: number; label: st
   const hours = Math.floor(seconds / 3600)
   return <div className={styles.face} data-timer data-small={hours > 0 || undefined}>
     <div className={styles.time} role="timer" aria-label={`${label}: ${clockTime(seconds)}`}>
-      {hours > 0 && <FlipUnit key="h" value={hours} count={100} leadIn={0} padded={false} />}
-      <FlipUnit key="m" value={Math.floor(seconds / 60) % 60} count={60} leadIn={0} />
-      <FlipUnit key="s" value={seconds % 60} count={60} leadIn={0} small={hours > 0} />
+      {hours > 0 && <FlipUnit key="h" value={hours} padded={false} />}
+      <FlipUnit key="m" value={Math.floor(seconds / 60) % 60} />
+      <FlipUnit key="s" value={seconds % 60} small={hours > 0} />
     </div>
     <div className={styles.below}>{children}</div>
   </div>
@@ -210,45 +209,30 @@ function PomodoroFace({ actions, seconds, type, changeType, openSettings }: Time
 
 interface FlipUnitProps {
   value: number | null
-  count: number
-  first?: number
-  /** Leaves that riffle past before the clock first settles on the time. */
-  leadIn: number
   padded?: boolean
   mark?: string
   small?: boolean
 }
 
-function FlipUnit({ value, count, first = 0, leadIn, padded = true, mark = '', small = false }: FlipUnitProps) {
-  const [leaf, setLeaf] = useState({ current: BLANK, previous: BLANK, turn: 0, duration: FALL_MS })
-  const remaining = useRef(leadIn)
+function FlipUnit({ value, padded = true, mark = '', small = false }: FlipUnitProps) {
+  const unit = useRef<HTMLSpanElement>(null)
+  const [leaf, setLeaf] = useState({ current: BLANK, previous: BLANK, turn: 0 })
 
   useEffect(() => {
     if (value === null) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) remaining.current = 0
-    let timer = 0
-    const step = () => {
-      const left = remaining.current
-      const shown = ((value - first - left) % count + count) % count + first
-      const face = { text: padded ? pad(shown) : String(shown), mark }
-      // Each riffled leaf takes a little longer than the one before it.
-      const duration = left ? 100 + (leadIn - left) * 22 : FALL_MS
-      setLeaf(leaf => leaf.current.text === face.text && leaf.current.mark === mark ? leaf : { current: face, previous: leaf.current, turn: leaf.turn + 1, duration })
-      if (!left) return
-      timer = window.setTimeout(() => {
-        remaining.current = left - 1
-        step()
-      }, duration)
-    }
-    step()
-    return () => window.clearTimeout(timer)
-  }, [value, first, count, padded, mark, leadIn])
+    const face = { text: padded ? pad(value) : String(value), mark }
+    // A hidden unit, or one that prefers less motion, changes without a falling leaf.
+    const still = !unit.current?.offsetParent || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setLeaf(leaf => leaf.current.text === face.text && leaf.current.mark === face.mark ? leaf
+      // The first reading simply appears; only later changes flip.
+      : { current: face, previous: still || leaf.current === BLANK ? face : leaf.current, turn: leaf.turn + 1 })
+  }, [value, padded, mark])
 
-  const { current, previous, turn, duration } = leaf
+  const { current, previous, turn } = leaf
   const falling = current !== previous
   const settle = () => setLeaf(leaf => leaf.turn === turn ? { ...leaf, previous: leaf.current } : leaf)
 
-  return <span className={`${styles.unit}${small ? ` ${styles.small}` : ''}`} style={{ '--fall': `${duration}ms` } as React.CSSProperties} aria-hidden="true">
+  return <span ref={unit} className={`${styles.unit}${small ? ` ${styles.small}` : ''}`} aria-hidden="true">
     <Half side="top" {...current} />
     <Half side="bottom" text={(falling ? previous : current).text} />
     {falling && <span key={turn} className={styles.leaf} onAnimationEnd={event => { if (event.target === event.currentTarget) settle() }}>

@@ -1524,6 +1524,17 @@ compact, desktop and mobile navigation. Zero hides the count. Account avatars re
 profile/account actions and preview behavior regardless of unread notifications;
 It owns the first screen of `/flip-clock` (100svh, passed to `SeoLandingPage` as `stage`);
 the H1 and guide start below the fold and stay in the HTML. Two-digit leaves fall once per
+change with a short bounce, show the time at once on load, and swap instantly under reduced
+motion. Seconds use a small accent card.
+Six free styles (Moss, Station, Porcelain, Seventies, Blossom, Night) are variable sets
+in `FlipClock.module.css`, picked from radio swatches and kept in `pomo:flip-clock-style`;
+only Moss follows the light/dark theme. Clock, Pomodoro and Stopwatch modes share the
+leaves. Pomodoro is the shared timer through the `face` prop of `PomodoroTimer`, so its
+sessions are saved and synced; `FlipCoworkers` names who is working under a "Working with you now" heading.
+The stopwatch uses `useLocalStudyTimer` and is never recorded. Upright screens stack hours over minutes. In
+fullscreen, controls and pointer hide after three idle seconds.
+It owns the first screen of `/flip-clock` (100svh, passed to `SeoLandingPage` as `stage`);
+the H1 and guide start below the fold and stay in the HTML. Two-digit leaves fall once per
 change with a short bounce, riffle to the time on load, and swap instantly under reduced
 motion. Seconds use a small accent card.
 Six free styles (Moss, Station, Porcelain, Seventies, Blossom, Night) are variable sets

@@ -18,6 +18,7 @@
   --lift: .048;
   --round: .06;
   --seam: 45%;
+  --fall: 640ms;
   --seam-tint: #000;
 }
 .clock {
@@ -313,15 +314,16 @@
 
 /* Upright screens stack the hours over the minutes. */
 @media (max-aspect-ratio: 1/1) {
-  .face, .face[data-small] { --w: min(100cqw, calc((100svh - 356px) / 2.22)); position: relative; width: var(--w); }
-  .time { flex-direction: column; align-items: flex-start; }
-  .face[data-small] .date { min-height: calc(var(--w) * .32); padding-right: calc(var(--w) * .4); }
+  .face, .face[data-small] { --w: min(100cqw, calc((100svh - 356px) / 2.22)); position: relative; width: max-content; min-width: var(--w); }
+  .time { flex-direction: column; align-items: center; }
+  /* The date keeps one line: on small cards its row grows wider than they are. */
+  .date { text-align: center; white-space: nowrap; }
+  .face[data-small] .date { padding-right: calc(var(--w) * .34 + 14px); line-height: max(1.4em, calc(var(--w) * .32)); text-align: left; }
   .small { position: absolute; right: 0; bottom: 0; }
   .face[data-timer] { --w: min(100cqw, calc((100svh - 448px) / 1.9)); width: auto; justify-items: center; }
   .face[data-timer][data-small] { --w: min(100cqw, calc((100svh - 448px) / 2.3)); }
   .face[data-timer] .small { position: relative; align-self: flex-end; }
-  .below { flex-direction: column; justify-content: center; }
-  .below { max-width: 100%; }
+  .below { flex-direction: column; justify-content: center; max-width: 100%; }
   .controls { flex: initial; flex-wrap: wrap; justify-content: center; }
   .people { max-width: 100%; }
 }
