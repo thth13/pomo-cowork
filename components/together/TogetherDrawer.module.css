@@ -1,0 +1,130 @@
+/* Sits flush with the edge that the tools dock leaves free. */
+.drawer {
+  --tongue: 30px;
+  --edge: env(safe-area-inset-right);
+  position: fixed;
+  z-index: 42;
+  inset-block: 0;
+  right: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  padding-right: var(--edge);
+  color: var(--pixel-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: none;
+  pointer-events: none;
+}
+.tongue, .panel {
+  pointer-events: auto;
+  background: var(--pixel-paper);
+  border: 1px solid var(--pixel-line);
+}
+.tongue {
+  display: grid;
+  flex: none;
+  width: var(--tongue);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  box-shadow: -1px 2px 6px color-mix(in srgb, var(--pixel-ink) 12%, transparent);
+  overflow: hidden;
+}
+.tongue button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 0;
+  color: color-mix(in srgb, var(--pixel-ink) 80%, var(--pixel-paper));
+  cursor: pointer;
+}
+.tongue button + button { border-top: 1px solid var(--pixel-line); }
+.tongue button:hover, .tongue button[aria-expanded="true"] { background: var(--pixel-screen); color: var(--pixel-ink); }
+.tongue button[aria-expanded="true"] { box-shadow: inset 2px 0 0 var(--pixel-accent); }
+.drawer button:focus-visible { outline: 2px solid var(--pixel-accent); outline-offset: -3px; }
+.icon { position: relative; display: grid; }
+.icon b, .icon i { position: absolute; top: -6px; right: -5px; border-radius: 9px; }
+.icon b {
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding-inline: 3px;
+  background: var(--pixel-tomato);
+  color: #fff3ed;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.icon i { top: -2px; right: -3px; width: 7px; height: 7px; background: var(--pixel-growth); box-shadow: 0 0 0 2px var(--pixel-paper); }
+.label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* The label reads upwards, so the note comes after it. */
+.label small { color: color-mix(in srgb, var(--pixel-growth) 64%, var(--pixel-ink)); font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(372px, calc(100vw - var(--tongue) - var(--edge) - 10px));
+  max-height: min(620px, calc(100dvh - 120px));
+  /* Lists of different lengths must not move the heading under the pointer much. */
+  min-height: min(380px, calc(100dvh - 120px));
+  border-right: 0;
+  border-radius: var(--window-radius, var(--theme-panel-radius, 3px)) 0 0 var(--window-radius, var(--theme-panel-radius, 3px));
+  box-shadow: -4px 6px 24px color-mix(in srgb, #000 16%, transparent);
+  overflow: hidden;
+  animation: pull-out 200ms cubic-bezier(.22, 1, .36, 1);
+}
+.panel[hidden] { display: none; }
+.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 8px 8px 4px 18px; }
+.panel > header h2 { font-family: var(--font-pixel), monospace; font-size: 13px; font-weight: 400; line-height: 1.8; letter-spacing: -.035em; }
+.panel > header button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: var(--pixel-muted); cursor: pointer; }
+.panel > header button:hover { color: var(--pixel-ink); }
+@keyframes pull-out { from { opacity: 0; transform: translateX(24px); } }
+
+/* The tools dock takes the right edge, and the people move to the left one. */
+@media (min-width: 720px) {
+  :global([data-tool-position="right"]) .drawer {
+    --edge: env(safe-area-inset-left);
+    right: auto;
+    left: 0;
+    flex-direction: row;
+    padding: 0 0 0 var(--edge);
+  }
+  :global([data-tool-position="right"]) .tongue { border-right: 1px solid var(--pixel-line); border-left: 0; border-radius: 0 8px 8px 0; }
+  :global([data-tool-position="right"]) .tongue button[aria-expanded="true"] { box-shadow: inset -2px 0 0 var(--pixel-accent); }
+  :global([data-tool-position="right"]) .panel {
+    border-right: 1px solid var(--pixel-line);
+    border-left: 0;
+    border-radius: 0 var(--window-radius, var(--theme-panel-radius, 3px)) var(--window-radius, var(--theme-panel-radius, 3px)) 0;
+    animation-name: pull-out-left;
+  }
+}
+@keyframes pull-out-left { from { opacity: 0; transform: translateX(-24px); } }
+/* Painted scenes: the people sit by the same edge and make room. */
+@media (min-width: 720px) {
+  :global(.workspace-page):has(> .drawer) :global(.scene-coworking) { margin-right: 24px; }
+  :global(.workspace-page[data-tool-position="right"]):has(> .drawer) :global(.scene-coworking) { margin-right: 0; margin-left: 24px; }
+}
+/* Phones: within reach of the thumb, clear of the controls above the list of people. */
+@media (max-width: 719px) {
+  .drawer { align-items: flex-end; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .panel > header h2 { font-size: 12px; }
+  :global(.workspace-page):has(> .drawer) :global(.working-sidebar-content) { padding-right: 30px; }
+}
+@media (pointer: coarse) {
+  .drawer { --tongue: 36px; }
+  .panel > header button { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+@media (forced-colors: active) { .icon i { background: Highlight; } }

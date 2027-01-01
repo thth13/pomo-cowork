@@ -19,7 +19,7 @@ import { useHolidaySale, useHolidayPopup, markHolidaySeen } from '@/hooks/useHol
 import { GET_PRO_CLICK } from '@/lib/paywallEventTypes'
 import AuthModal from './AuthModal'
 import { useConnectionStore } from '@/store/useConnectionStore'
-import { Check, CreditCard, Gift, Crown, User, Menu, X, CalendarCheck, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
+import { Check, CreditCard, Gift, Crown, User, Menu, X, CalendarCheck, CalendarClock, Timer, Users, Trophy, BarChart3, BookOpen, Settings, LogOut, ChevronRight, Sprout } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Image from 'next/image'
 import { useRoomStore } from '@/store/useRoomStore'
@@ -27,6 +27,7 @@ import { NotificationItem } from '@/types'
 import { notificationsCopy } from '@/lib/i18n/notifications'
 import NotificationsMenu from './NotificationsMenu'
 import { openProductUpdate } from '@/lib/productUpdates'
+import { groupCopy } from './groups/copy'
 import PixelSprout from '@/components/PixelSprout'
 import { YearRecapNavButton } from '@/components/wrapped/YearSlice'
 import { habitsCopy } from '@/lib/i18n/habits'
@@ -100,8 +101,10 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
     ? Boolean(profile)
     : compact && isAuthenticated && Boolean(user) && !user?.isAnonymous)
   const showOffer = showUpgrade || paymentFailed || Boolean(sale && isPro && renewal.offer)
+  const pathname = usePathname()
   const [holidayOpen, setHolidayOpen] = useHolidayPopup(
-    sale && showOffer && !paymentFailed && !renewal.offer?.claimed && !isPaywallOpen && !isAuthModalOpen && !isMobileMenuOpen && !isNotificationsOpen && !isAccountPreviewOpen
+    // An offer must not stand between a visitor and a group session that is about to start.
+    sale && !pathname.startsWith('/sessions') && showOffer && !paymentFailed && !renewal.offer?.claimed && !isPaywallOpen && !isAuthModalOpen && !isMobileMenuOpen && !isNotificationsOpen && !isAccountPreviewOpen
   )
   const notificationsOwnerRef = useRef(token)
   notificationsOwnerRef.current = token
@@ -109,7 +112,6 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
   const { totalOnlineCount, isConnected, isChecking } = useConnectionStore()
   const { t, language } = useI18n()
   const offerLabel = paymentFailed ? t.billing.failed : renewal.offer?.claimed ? t.paywall.holiday.claimed : sale ? t.paywall.holiday.title : t.nav.upgrade
-  const pathname = usePathname()
   const homeScene = useHomeTimerScene()
   const connectionStatusClass = isChecking
     ? 'bg-yellow-400'
@@ -790,6 +792,7 @@ export default function Navbar({ compact = false, workspaceActions, navigationHi
                 ...(isAuthenticated && user ? [{ href: '/projects', label: language === 'es' ? 'Proyectos' : 'Projects', icon: BookOpen, active: pathname.startsWith('/projects') && !pathname.startsWith('/projects/public') }] : []),
                 { href: '/feed', label: 'Blogs', icon: Sprout, active: pathname === '/feed' || pathname.startsWith('/projects/public') },
                 { href: '/rooms', label: t.nav.rooms, icon: Users, active: pathname.startsWith('/rooms') },
+                { href: '/sessions', label: groupCopy[language].title, icon: CalendarClock, active: pathname.startsWith('/sessions') },
                 { href: '/leaderboard', label: t.nav.leaderboard, icon: Trophy, active: pathname === '/leaderboard' },
                 { href: '/statistics', label: statisticsCopy[language].navigation, icon: BarChart3, active: pathname === '/statistics' },
                 { href: '/habits', label: habitsCopy[language].title, icon: CalendarCheck, active: pathname === '/habits' },

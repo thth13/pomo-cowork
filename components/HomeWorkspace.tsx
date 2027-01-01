@@ -15,6 +15,10 @@ import { isTimerScene } from '@/lib/timerScenes'
 import HomeTimerScene from './HomeTimerScene'
 import SceneCoworking from './SceneCoworking'
 import { useFocusFriends } from './friends/useFocusFriends'
+import { useHomeGroup } from './groups/useHomeGroup'
+import GroupsPanel from './groups/GroupsPanel'
+import TogetherDrawer from './together/TogetherDrawer'
+import { useDrawer } from './together/useDrawer'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import Navbar from '@/components/Navbar'
 import PomodoroTimer from '@/components/PomodoroTimer'
@@ -412,11 +416,18 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
   }
 
   const workspaceLoading = !mounted || isLoading
-  const friends = useFocusFriends(isHome && !workspaceLoading)
+  const drawer = useDrawer()
+  const friends = useFocusFriends(isHome && !workspaceLoading, drawer)
+  const group = useHomeGroup({ enabled: isHome && !workspaceLoading, busy: !!friends.stage, quiet: offline, floating: themed })
+  const roomTimer = friends.stage ? undefined : group.timer
+  const shared = !!(friends.stage || roomTimer)
+  const groupRoom = friends.stage ? undefined : group.room
 
-  const showGuestHints = !friends.stage && !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
+  const showGuestHints = !shared && !workspaceLoading && (!isAuthenticated || user?.isAnonymous) && !hasStartedTimer
 
-  const visibleHints = pendingHints.filter(step => (step !== 'working' || (!offline && !themed)) && (step !== 'tools' || toolPanel.visible))
+  const visibleHints = pendingHints.filter(step => (step !== 'working' || (!offline && !themed)) && (step !== 'tools' || toolPanel.visible) &&
+    // On phones, the hints below the menu would cover the call to check in.
+    (step === 'working' || !mobileTools || !group.calling))
   const activeHint = showGuestHints ? visibleHints[0] : undefined
 
   useEffect(() => {
@@ -521,7 +532,7 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
       <SlidersHorizontal size={17} aria-hidden="true" />
       {copy.customizeTools}
     </button>}
-    {minimalTimerEnabled && !friends.stage && !hiddenTools.includes('timer') && <button type="button" aria-label={t.nav.timer}
+    {minimalTimerEnabled && !shared && !hiddenTools.includes('timer') && <button type="button" aria-label={t.nav.timer}
       aria-haspopup="dialog" aria-controls="workspace-minimal-timer" aria-expanded={minimalTimerVisible}
       onClick={() => {
         setMinimalTimerVisible(!minimalTimerVisible)
@@ -589,17 +600,18 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             ) : activeHint === 'tools' && toolsInMenu ? renderToolsHint() : undefined
           } />
           {!showUnderTimer && nowPlaying}
-          {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer} sharedFocus={friends.stage}
+          {themed ? <HomeTimerScene scene={scene} mixer={ambientMixer} sharedFocus={friends.stage} roomTimer={roomTimer}
             idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />
-            : children ?? <div className="focus-page-layout" data-offline={offline}>
+            : children ?? <div className="focus-page-layout" data-offline={offline && !groupRoom}>
             <section id="workspace-timer" className="focus-station" aria-label={t.nav.timer}>
+              {group.door}
               {mode === 'daily-flow'
-                ? <DailyFlow sharedFocus={friends.stage} onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
-                : <PomodoroTimer sharedFocus={friends.stage} showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
+                ? <DailyFlow sharedFocus={friends.stage} roomTimer={roomTimer} onExit={() => setMode('timer')} onSessionComplete={handleSessionComplete} />
+                : <PomodoroTimer sharedFocus={friends.stage} roomTimer={roomTimer} showRoomSwitch={false} idleTitle={language === 'es' ? ES_HOME_TITLE : HOME_TITLE} onSessionComplete={handleSessionComplete} />}
               {showUnderTimer && nowPlaying}
             </section>
-            {!offline && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={t.activeSessions.title}>
-              <RoomSwitch />
+            {(!offline || groupRoom) && <aside id="workspace-working" className="working-sidebar" data-collapsed={workingCollapsed} aria-label={groupRoom?.label ?? t.activeSessions.title}>
+              {!groupRoom && <RoomSwitch />}
               <ChristmasPanelGarland />
 
               <div className="working-sidebar-header">
@@ -618,13 +630,12 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
                 </button>
               </div>
               <div ref={workingContentRef} id="workspace-working-content" className="working-sidebar-content">
-                <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />
-                {!workingCollapsed && friends.entry}
+                {groupRoom ? groupRoom.people(workingCollapsed) : <ActiveSessions variant="page" detailsVisible={!workingCollapsed} />}
                 {/* {!workingCollapsed && <a href={BODY_DOUBLING_VIDEO_PATH} className="working-video-link" data-no-translate>
                   <Video size={16} strokeWidth={1.5} aria-hidden="true" />
                   {copy.openVideoRoom}
                 </a>} */}
-                {!workingCollapsed && <LatestChatPreview onOpen={() => {
+                {!workingCollapsed && !groupRoom && <LatestChatPreview onOpen={() => {
                   setOpenPanels(current => current.includes('chat') ? current : [...current, 'chat'])
                   bringToFront('chat')
                   requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('#workspace-chat .workspace-window-handle')?.focus())
@@ -638,8 +649,14 @@ export default function HomeWorkspace({ overview, children }: { overview: ReactN
             {/* <PocketGarden /> */}
           </div>}
 
-          {themed && <SceneCoworking scene={scene} friends={friends.entry} sharedFocus={!!friends.stage} />}
-          {friends.dialog}
+          {themed && group.door}
+          {themed && <SceneCoworking scene={scene} sharedFocus={shared} groupRoom={groupRoom} />}
+          {isHome && <TogetherDrawer drawer={drawer} friends={friends.section}
+            groups={{ ...group.tab, panel: <GroupsPanel onEnter={id => {
+              group.enter(id)
+              drawer.close('groups')
+            }} /> }} />}
+          {friends.toast}
           {toolPanel.visible && <div className="workspace-dock-anchor">
             <div className="workspace-dock" data-position={toolPanel.position} data-no-translate>
               <div className="workspace-dock-heading">

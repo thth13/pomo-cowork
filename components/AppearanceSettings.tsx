@@ -36,7 +36,7 @@ const galleryBackgrounds = [
   ...BACKGROUNDS.filter(background => isPremiumBackground(background.id)),
 ]
 
-function AppearanceChoice({ premium, locked, name, value, checked, busy, label, className = '', onSelect, onUnlock, children }: {
+function AppearanceChoice({ premium, locked, name, value, checked, busy, label, className = '', onSelect, onReselect, onUnlock, children }: {
   premium: boolean
   locked: boolean
   name: string
@@ -46,6 +46,7 @@ function AppearanceChoice({ premium, locked, name, value, checked, busy, label, 
   label: string
   className?: string
   onSelect: () => void
+  onReselect?: () => void
   onUnlock: () => void
   children: ReactNode
 }) {
@@ -53,7 +54,7 @@ function AppearanceChoice({ premium, locked, name, value, checked, busy, label, 
   const classes = `appearance-choice ${className}`
   if (locked) return <button type="button" className={classes} data-premium aria-label={label} aria-haspopup="dialog" onClick={onUnlock}>{children}{badge}</button>
   return <label className={classes} data-premium={premium || undefined}>
-    <input type="radio" name={name} value={value} checked={checked} aria-label={label} aria-busy={busy} onChange={onSelect} />
+    <input type="radio" name={name} value={value} checked={checked} aria-label={label} aria-busy={busy} onChange={onSelect} onClick={checked ? onReselect : undefined} />
     {children}{badge}
   </label>
 }
@@ -127,7 +128,9 @@ export default function AppearanceSettings({ triggerClassName = 'timer-appearanc
       <AppearanceChoice key={design} className="appearance-window-choice" premium={premium} locked={locked}
         name={isSpecialWindowDesign(design) ? specialThemeName : windowDesignName} value={design} checked={checked} busy={busy}
         label={`${name}. ${description}${locked ? `. ${copy.unlockPremium}` : ''}`}
-        onSelect={() => state.setWindowDesign(design)} onUnlock={openPaywall}>
+        onSelect={() => state.setWindowDesign(design)}
+        // Choosing Chameleon again removes the wallpaper put over it.
+        onReselect={design === 'chameleon' ? () => state.setWindowDesign(design) : undefined} onUnlock={openPaywall}>
         <span className="appearance-window-preview" data-window-design={design} aria-hidden="true">
           {isChristmasWindowDesign(design) && <ChristmasDecorations parcel={design === 'christmas-parcel'} />}
           <span className="appearance-window-sample">

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Coffee, Minus, Plus, Repeat, Send, Timer } from 'lucide-react'
 import { useI18n } from '../I18nProvider'
 import type { Plan } from '@/lib/friends/types'
@@ -62,36 +62,47 @@ export function PlanSummary({ plan, details = false }: { plan: Plan; details?: b
   </div>
 }
 
-export default function SessionPlan({ initial, busy, onSend }: {
+type Limits = Record<keyof Plan, readonly [min: number, max: number]>
+const friendLimits = (): Limits => ({ minutes: [1, 180], breaks: [0, 8], rest: [1, 60] })
+
+/** Shared by Focus Friends and group sessions, which add a start time. */
+export default function SessionPlan({ initial, busy, onSend, limits = friendLimits, submit, footer, children }: {
   initial: Plan
   busy: boolean
   onSend: (plan: Plan) => void
+  limits?: (plan: Plan) => Limits
+  submit?: ReactNode
+  footer?: ReactNode
+  children?: ReactNode
 }) {
   const { language } = useI18n()
   const t = copy[language]
   const [plan, setPlan] = useState(initial)
+  const range = limits(plan)
   return <form className={styles.plan} onSubmit={event => {
     event.preventDefault()
     if (!busy) onSend(plan)
   }}>
     <PlanSummary plan={plan} />
+    {children}
     <div className={styles.setting}>
       <span><Timer className={styles.focusIcon} size={16} aria-hidden="true" />
         <span>{t.focus}{plan.breaks > 0 && <small> × {plan.breaks + 1}</small>}</span>
       </span>
-      <Stepper label={t.focus} value={plan.minutes} min={1} max={180} unit={t.minutes}
+      <Stepper label={t.focus} value={plan.minutes} min={range.minutes[0]} max={range.minutes[1]} unit={t.minutes}
         onChange={minutes => setPlan({ ...plan, minutes })} />
     </div>
     <div className={styles.setting}>
       <span><Repeat size={16} aria-hidden="true" />{t.breaks}</span>
-      <Stepper label={t.breaks} value={plan.breaks} min={0} max={8}
+      <Stepper label={t.breaks} value={plan.breaks} min={range.breaks[0]} max={range.breaks[1]}
         onChange={breaks => setPlan({ ...plan, breaks })} />
     </div>
     <div className={styles.setting} data-disabled={!plan.breaks}>
       <span><Coffee className={styles.breakIcon} size={16} aria-hidden="true" />{t.restTime}</span>
-      <Stepper label={t.restTime} value={plan.rest} min={1} max={60} unit={t.minutes} disabled={!plan.breaks}
+      <Stepper label={t.restTime} value={plan.rest} min={range.rest[0]} max={range.rest[1]} unit={t.minutes} disabled={!plan.breaks}
         onChange={rest => setPlan({ ...plan, rest })} />
     </div>
-    <button type="submit" className={styles.primary} disabled={busy}><Send size={15} />{t.send}</button>
+    {footer}
+    <button type="submit" className={styles.primary} disabled={busy} aria-busy={busy}>{submit ?? <><Send size={15} />{t.send}</>}</button>
   </form>
 }

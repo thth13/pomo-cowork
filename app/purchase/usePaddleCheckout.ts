@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CheckoutEventNames, initializePaddle, type CheckoutEventsData, type Paddle } from '@paddle/paddle-js'
 import type { ProPlan } from '@/lib/proPricing'
 import { useAuthStore } from '@/store/useAuthStore'
-import { hasActiveProAccess } from '@/lib/proAccess'
+import { hasActiveProAccess, hasLifetimeAccess } from '@/lib/proAccess'
 
 type CheckoutState =
   | { status: 'loading' | 'error' | 'unavailable' | 'expired' | 'past_due' | 'settled' | 'active' | 'activating' }
@@ -36,13 +36,13 @@ export function usePaddleCheckout({ plan, holiday, language, token, email, userI
     }
     await useAuthStore.getState().checkAuth()
     const user = useAuthStore.getState().user
-    if (user?.id === userId && hasActiveProAccess(user)) {
+    if (user?.id === userId && (plan === 'lifetime' ? hasLifetimeAccess(user) : hasActiveProAccess(user))) {
       try { sessionStorage.removeItem(pendingKey) } catch { /* Storage unavailable. */ }
       setState({ status: 'active' })
     } else {
       setState({ status: 'pending', transactionId })
     }
-  }, [token, userId, pendingKey])
+  }, [plan, token, userId, pendingKey])
 
   useEffect(() => {
     // A refresh after checkout.completed must not offer a second payment.

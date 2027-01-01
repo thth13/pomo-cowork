@@ -72,6 +72,7 @@
 .rounds svg { flex-shrink: 0; }
 .instrument { z-index: 1; position: relative; min-width: 0; padding: 38px 24px 26px; text-align: center; }
 .phase { color: var(--local-muted); text-transform: uppercase; font-size: 11px; letter-spacing: .16em; }
+.roomStatus { margin-bottom: 8px; font-size: 16px; font-weight: 500; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .digits { font-family: var(--local-display); font-variant-numeric: tabular-nums lining-nums; font-size: clamp(64px, 9vw, 120px); font-weight: 400; line-height: 1.2; letter-spacing: -.055em; margin-block: 14px 18px; white-space: nowrap; }
 .longDigits { font-size: clamp(44px, 6.4vw, 82px); }
 .progress { display: block; appearance: none; width: min(100%, 280px); height: 3px; margin: 0 auto 18px; border: 0; background: var(--local-soft); color: var(--local-accent); }

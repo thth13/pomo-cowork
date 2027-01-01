@@ -8,6 +8,7 @@ import SceneBackdrop from './SceneBackdrop'
 import AestheticTimerStage from './seo/AestheticTimerStage'
 import { CompactSounds } from './seo/SeoWorkspace'
 import PomodoroTimer from './PomodoroTimer'
+import type { RoomTimer } from './TimerScreen'
 import styles from './seo/LocalStudyTimer.module.css'
 import '@/app/(tools)/tools.css'
 import '@/app/(tools)/aesthetic-timer.css'
@@ -18,9 +19,10 @@ import './homeTimerScene.css'
 
 const aestheticDefaults = { workDuration: 25, shortBreak: 5, longBreak: 15, longBreakAfter: 4 }
 
-export default function HomeTimerScene({ scene, mixer, idleTitle, onSessionComplete, sharedFocus }: {
+export default function HomeTimerScene({ scene, mixer, idleTitle, onSessionComplete, sharedFocus, roomTimer }: {
   scene: Exclude<TimerScene, 'classic'>
   sharedFocus?: React.ReactNode
+  roomTimer?: RoomTimer
   mixer: AmbientMixer
   idleTitle: string
   onSessionComplete: () => void
@@ -28,13 +30,13 @@ export default function HomeTimerScene({ scene, mixer, idleTitle, onSessionCompl
   const { t } = useI18n()
   const wallpaper = useSceneWallpaper(scene)
   const backdrop = <SceneBackdrop key={wallpaper.selected} background={wallpaper.background} />
-  const common = { idleTitle, onSessionComplete, sharedFocus, showRoomSwitch: false, keepMainTimerVisible: true }
+  const common = { idleTitle, onSessionComplete, sharedFocus, roomTimer, showRoomSwitch: false, keepMainTimerVisible: true }
   return <>
     <SceneWallpapers scene={scene} selected={wallpaper.selected} select={wallpaper.select} />
     <section id="workspace-timer" data-catalog={!!wallpaper.background || undefined} className="home-timer-scene seo-shell" data-wallpaper={wallpaper.selected} style={wallpaper.style} aria-label={t.nav.timer}>
       {scene === 'aesthetic' ? <div id="seo-content" className="seo-content-aesthetic-timer">
         <div id="focus-timer">
-          <AestheticTimerStage home showTools={!sharedFocus} backdrop={backdrop} sounds={<CompactSounds mixer={mixer} />}>
+          <AestheticTimerStage home showTools={!sharedFocus && !roomTimer} backdrop={backdrop} sounds={<CompactSounds mixer={mixer} />}>
             <PomodoroTimer {...common} presentation="aesthetic" timerFont="cormorant" initialSettings={aestheticDefaults} />
           </AestheticTimerStage>
         </div>

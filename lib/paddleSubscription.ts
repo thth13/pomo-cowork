@@ -35,6 +35,8 @@ export interface PaddleSubscription {
   } | null
   scheduled_change?: PaddleSubscriptionScheduledChange | null
   management_urls?: PaddleSubscriptionManagementUrls | null
+  collection_mode?: string
+  items?: { price: { id: string }; quantity: number }[]
 }
 
 export async function paddleRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -55,9 +57,7 @@ export async function paddleRequest<T>(path: string, init?: RequestInit): Promis
     const message = payload?.error?.detail ?? payload?.error?.message ?? 'Paddle request failed'
     const err = new Error(message) as Error & { code?: string; status?: number }
     err.status = response.status
-    if (response.status === 403) {
-      err.code = 'paddle_forbidden'
-    }
+    err.code = response.status === 403 ? 'paddle_forbidden' : payload?.error?.code
     throw err
   }
 
@@ -130,6 +130,33 @@ export async function findSubscriptionForUser(user: {
   return response.data.find((subscription) => subscription.status === 'active') ?? response.data[0] ?? null
 }
 
+/** Returns null when Paddle has no such subscription, and throws when it cannot be asked. */
+export async function getLinkedSubscription(storedId: string | null): Promise<PaddleSubscription | null> {
+  if (!storedId) return null
+  try {
+    let id: string | null = storedId
+    // Older transaction webhooks stored txn_ instead of the linked sub_ ID.
+    if (id.startsWith('txn_')) {
+      const transaction: { data: { subscription_id: string | null } } = await paddleRequest(`/transactions/${encodeURIComponent(id)}`)
+      id = transaction.data.subscription_id
+    }
+    if (!id) return null
+    return (await paddleRequest<{ data: PaddleSubscription }>(`/subscriptions/${encodeURIComponent(id)}`)).data
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return null
+    throw error
+  }
+}
+
+type BillingUser = { id: string; email: string; paddleSubscriptionId: string | null }
+
+/** Accounts that subscribed before IDs were stored are found by email, but only if the subscription names them. */
+export async function findOwnSubscription(user: BillingUser): Promise<PaddleSubscription | null> {
+  if (user.paddleSubscriptionId) return getLinkedSubscription(user.paddleSubscriptionId)
+  const subscription = await findSubscriptionForUser(user)
+  return subscription?.custom_data?.userId === user.id ? subscription : null
+}
+
 export interface PaymentState {
   /** past_due: Paddle is still collecting a failed payment. active: paid, even if our webhook is late. */
   status: 'past_due' | 'active' | 'none'
@@ -142,25 +169,28 @@ export interface PaymentState {
  */
 export async function getPaymentState(paddleSubscriptionId: string | null): Promise<PaymentState> {
   const none: PaymentState = { status: 'none', updateUrl: null }
-  if (!paddleSubscriptionId) return none
+  const subscription = await getLinkedSubscription(paddleSubscriptionId)
+  if (!subscription) return none
+  if (subscription.status === 'past_due') {
+    return { status: 'past_due', updateUrl: subscription.management_urls?.update_payment_method ?? null }
+  }
+  // A subscription that is about to end will not be charged again.
+  const renews = subscription.status === 'active' || subscription.status === 'trialing'
+  return renews && subscription.scheduled_change?.action !== 'cancel' ? { status: 'active', updateUrl: null } : none
+}
+
+/** Stops billing for a subscription that a lifetime purchase replaced. Safe to repeat; throws if billing may continue. */
+export async function endReplacedSubscription(user: BillingUser) {
+  const subscription = await findOwnSubscription(user)
+  if (!subscription || subscription.status === 'canceled') return
   try {
-    let id: string | null = paddleSubscriptionId
-    // Older transaction webhooks stored txn_ instead of the linked sub_ ID.
-    if (id.startsWith('txn_')) {
-      const transaction: { data: { subscription_id: string | null } } = await paddleRequest(`/transactions/${encodeURIComponent(id)}`)
-      id = transaction.data.subscription_id
-    }
-    if (!id) return none
-    const { data } = await paddleRequest<{ data: PaddleSubscription }>(`/subscriptions/${encodeURIComponent(id)}`)
-    if (data.status === 'past_due') {
-      return { status: 'past_due', updateUrl: data.management_urls?.update_payment_method ?? null }
-    }
-    // A subscription that is about to end will not be charged again.
-    const renews = data.status === 'active' || data.status === 'trialing'
-    return renews && data.scheduled_change?.action !== 'cancel' ? { status: 'active', updateUrl: null } : none
+    await paddleRequest(`/subscriptions/${encodeURIComponent(subscription.id)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ effective_from: 'immediately' }),
+    })
   } catch (error) {
-    if ((error as { status?: number }).status === 404) return none
-    throw error
+    // The webhook and the checkout page can both get here at the same time.
+    if ((await getLinkedSubscription(subscription.id))?.status !== 'canceled') throw error
   }
 }
 

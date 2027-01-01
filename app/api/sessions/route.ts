@@ -5,6 +5,7 @@ import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { isClientSessionId } from '@/lib/offlineSessions'
 import { SessionType } from '@/types'
+import { leaveRunningGroups } from '@/lib/groups/settle'
 import { dismissResults, waitingStatuses, participating, settleDue } from '@/lib/friends/sessions'
 
 export const dynamic = 'force-dynamic'
@@ -207,6 +208,8 @@ export async function POST(request: NextRequest) {
         const existing = await tx.pomodoroSession.findFirst({ where: { userId, status: { in: ['ACTIVE', 'PAUSED'] } } })
         if ((existing?.id ?? null) !== expectedSessionId) throw new Error('TIMER_CONFLICT')
       }
+
+      await leaveRunningGroups(tx, userId)
 
       await tx.pomodoroSession.updateMany({
         where: {

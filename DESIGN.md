@@ -116,6 +116,19 @@ names. The default background and saved choices remain unchanged.
 The default background is Pocket Garden (`grid`), including reset and missing
 or invalid saved background fallbacks. Existing saved choices retain their IDs.
 Moss green remains the user-supplied smooth dark-green paper texture.
+
+The free Chameleon special theme pairs plain white windows with its own background
+(`adaptive`), matching the iOS background of the same name: plain while idle, then red
+for focus and the stopwatch, green for a short break, blue for a long one. It is offered
+only under Special Themes, not in Backgrounds.
+If another wallpaper is chosen with this theme, it stays visible, clear while idle;
+`ChameleonVeil` shades it in the same color during each session. Selecting the
+Chameleon card again returns to the plain background.
+`ChameleonBackground` reveals each new color in a circle from the clock over 1.1s, or at
+once with reduced motion. Only the home timer takes session colors; other pages stay
+plain. `app/chameleon.css` owns the colors (shared with `Theme.swift`), the window
+palette and the white text for designs that draw straight on the background.
+
 `lib/appearance.ts` owns its local 2560px image and 480px preview URLs:
 `/backgrounds/images/default-moss-green.webp` and `default-moss-green-thumb.webp`.
 The root layout exposes `--default-background-image` for CSS fallbacks;
@@ -1264,6 +1277,10 @@ page and derives the monthly equivalent and rounded annual savings. Paddle confi
 trial eligibility and final pricing. Guests enter AuthModal in registration mode
 and can switch to sign-in. The dialog keeps the selection during authentication
 and closes when the shopper continues to `/purchase`.
+
+ChangePlanDialog shows the same plan cards to Pro members in a single 520px column
+(`change-plan`). The current plan is disabled and labeled, and a short list of totals sits
+above the primary action, which repeats the amount charged now.
 
 The purchase page shares the selected workspace background and panel material
 with the profile and statistics pages through AppearanceProvider and community-panel.
@@ -2892,7 +2909,7 @@ The Pro Brutalism theme pairs warm newsprint with black framing and hard offset 
 
 Windows 95 uses a teal desktop, navy title bars and beveled gray controls.
 Its timer alone uses a title bar with the mode and controls aligned in a single row.
-Pocket Garden Night is free under Special Themes. Studio, Brutalism,
+Chameleon and Pocket Garden Night are free under Special Themes. Studio, Brutalism,
 Neobrutalism, Windows 95, Deep Survey and Moonrise require Pro. Selecting an unlocked
 card applies its matching background. Each card previews the background behind the
 matching window. The cards form a two-column grid on desktop and stack as compact
@@ -2912,6 +2929,54 @@ chart. The same CSS contours frame the theme card and the workspace. The timer
 uses an inset instrument face with small ruler marks and distinct mode colors.
 The shared material tokens in `app/window-design.css` feed both the preview and
 the site palette. The timer font remains a separate preference.
+
+## Group sessions (2026-12-26)
+
+Group sessions live behind the drawer (see "Focus together drawer"). `GroupInvite` is the paper
+card of a member: first the ticket, then the door. In the drawer it lists what the person signed
+up for. While a check-in is due it also stands above the timer, in the normal flow of the classic
+workspace and floating in the free strip at the top of painted scenes (at the bottom when the
+tools dock is on top, below the menu on phones).
+
+A group session runs on the personal timer itself (`roomTimer`), so the person keeps their clock
+font, timer style, window design and scene. `GroupStage` only supplies a `TimerView`: the time, the
+line above the clock and what stands in place of the buttons. Above the clock is the countdown to
+the start, later the phase and round. Below are only the usual task picker and the way out, which
+looks like Stop: "Leave the room" before the check-in, "Leave the session" after it. Before the start the clock stands at the focus length. There is
+no start, pause, mode switch, timer settings, goal or roster. "I'm here" takes the look of Start,
+and only while it is due. `GroupPeople` takes the place of the active sessions (the
+sidebar, or the coworking panel of a scene): one card in three ruled parts, the session with its
+time and countdown, the people, and the link with "Cancel my place". The room switch and the chat
+preview belong to the other room and are hidden. The lines below the clock use `timer-mode-tab` and `timer-actions`, which
+every window design already colours; never give the room a stage or palette of its own.
+
+On the session's own page, people who left stay in the list, struck through and dimmed, without
+red or blame. Counts are never shown as zero; an empty session says "Be the first to join".
+
+Creating a session reuses the Focus Friends form (`SessionPlan`): the total with its timeline, then
+stepper rows. `PlanForm` adds an optional name and a Start row with a day, a time and 5-minute steps.
+
+`/sessions` is a scenery route like Rooms and Statistics. The page heading, session lists,
+the ticket, the rules and the shared timer all sit on `community-panel` surfaces. No text
+touches the wallpaper, because a theme's ink does not always contrast with it.
+
+The Together panel on `/statistics` (`components/statistics/Together.tsx`) shows each session as a
+column of dots, one per person, with the reader's own tomato dot at the foot and the others in
+growth green above it. It answers "who was there", so it has no ranking, streak or missed sessions.
+
+## Focus together drawer (2027-01-01)
+
+`components/together/TogetherDrawer.tsx` is one 30px tab (36px for touch) flush with the edge of
+the home page, with vertical labels for Friends and Groups. It sits opposite the tools dock: on
+the right, or on the left when the dock is on the right. Phones show it in the lower part of the
+screen. The panel opens beside the tab, which never moves, so sliding the pointer along it
+switches between the two. Panels use the paper, line and radius tokens of the window design.
+
+The closed tab stays quiet: a tomato count for friend requests and invitations, a green dot while
+a group is focusing, or the start time of the session the person joined. In Groups only the next
+session is a card with a filled button; later ones are plain rows, and "Create a session" is filled
+only when there is nothing to join. Painted scenes move the
+coworking panel aside to make room.
 
 ## 2026, sliced
 

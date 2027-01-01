@@ -1,5 +1,5 @@
 import { seoSlugs } from '@/lib/seoRoutes'
-export const reservedUsernames = new Set(['feed', 'login', 'signup', 'settings', 'pricing', 'blog', 'api', 'admin', 'rooms', 'users', 'projects', 'journal', 'discover', 'profile', 'support', 'terms', 'privacy', 'user', 'stats', 'statistics', 'habits', 'leaderboard', 'ranks', 'refund', ...seoSlugs])
+export const reservedUsernames = new Set(['feed', 'login', 'signup', 'settings', 'pricing', 'blog', 'api', 'admin', 'rooms', 'sessions', 'users', 'projects', 'journal', 'discover', 'profile', 'support', 'terms', 'privacy', 'user', 'stats', 'statistics', 'habits', 'leaderboard', 'ranks', 'refund', ...seoSlugs])
 const usernamePattern = new RegExp(String.raw`^[\p{L}\p{N}][\p{L}\p{N}\p{M} .'’_-]*$`, 'u')
 
 export function validUsername(value: string) {

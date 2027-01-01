@@ -766,6 +766,19 @@ subscription, so a second one cannot be bought. If Paddle cannot be reached, che
 fails instead of risking a double charge. Late `past_due` and `canceled` events of a
 replaced subscription do not change the account.
 
+## Changing a Pro plan
+
+Pro members without lifetime access open ChangePlanDialog from Settings or `/pricing`.
+`/api/paddle/upgrade` returns the current plan and Paddle's quote for switching a monthly
+subscription to yearly. The user sees the price, the credit for unused time, the amount due
+and the renewal before confirming. Confirmation sends the displayed amount back; if it no
+longer matches, nothing is charged and the dialog shows the new amount. A declined payment
+keeps the monthly plan. A free trial keeps its end date and is charged nothing earlier.
+
+Subscriptions that are canceled, about to renew or already yearly, and granted access, only
+offer lifetime. Lifetime uses the regular checkout. `activateLifetime` then cancels the old
+subscription at once and keeps its ID until Paddle confirms, so webhook retries can finish it.
+
 ## Focus project color
 
 Source: user request 2026-10-14; task API and project-color migration enforce that
@@ -1531,6 +1544,84 @@ The timer plays Start on actual session starts and Stop on manual stop or interv
 completion, respecting the existing sound toggle and volume. Pause/resume stay
 quiet. Missing legacy values fall back to Classic. The additive migration defaults
 existing accounts to Classic; new sound IDs are validated server-side.
+
+## Group sessions
+
+A session has a fixed start and one plan (focus rounds and breaks). The current phase is
+derived from the plan and the clock (`lib/groups/schedule.ts`), on the server and in every
+browser alike, so nothing advances the timer and nobody can pause it.
+
+- Pomo hosts a session every 3 hours, counted in UTC. Rows are created when someone looks.
+  Its address is known in advance: `/sessions/pomo-YYYYMMDDHH` in UTC, up to 30 days ahead.
+  `/sessions/next` always redirects to the next session and keeps the query string.
+- Accounts plan their own sessions, up to 14 days ahead and 5 at a time, public or in a room
+  they belong to. Room sessions are visible to people who can open the room.
+- Guests can join. Their IDs never leave the server.
+- One check-in covers the whole session. It opens 5 minutes before the start and closes 10 minutes
+  after it. Without it a member is out and cannot return. Nobody confirms anything in breaks.
+  Latecomers can enter a later round from its break until 5 minutes after it starts (half a round
+  at most).
+- Closing the tab does not end the membership: the rounds are still saved, like a personal timer
+  that keeps running. Once the session has started, members with an account who are not online in
+  Pomo are left out of the counts, faces and list. Guests are always shown, because their presence
+  is unknown, and so is everyone while the socket is disconnected.
+- Leaving before the start removes the sign-up. Leaving later is final and asks first.
+- The group goal is the host's number of hours or, without one, all the time the members
+  signed up for. Someone leaving does not lower it. It is shown on the session's page only.
+- One person is in one place: overlapping sessions are refused, checking in stops and saves
+  a personal timer, and starting a personal timer leaves a running group. Focus Friends and
+  a running group exclude each other.
+- The home page keeps group sessions in the drawer and does not advertise them. The one exception
+  is a due check-in, which stands above the timer because a member who misses it loses the place. Other
+  pages show a reminder while a check-in is due.
+- Joining or creating on the home page opens the session's room in place of the personal timer,
+  unless a personal timer is running. The room is the person's own timer without start, pause
+  or modes: a countdown to the start, the clock and the task picker, whose choice the others see. It survives a reload of the tab.
+- "Leave the room" closes the room before the check-in, keeps the place and says so; the ticket's
+  "Go to the room" opens it again. "Cancel my place" beside the people gives it up. After the
+  check-in the way out is "Leave the session", which asks first once the session runs.
+- While the room is open its people replace the active sessions, also during private focus.
+- Group time is saved with the task's title, but is not linked to the task or its project.
+- The holiday offer never opens on session pages or over the shared timer.
+- After a session the room shows the group's and the person's time, how often they have met the
+  companion they know best, and a button for the next session. Sessions whose door is already
+  open are not offered there.
+- `/statistics` has a free Together panel (`/api/group-sessions/history`). Companions are people who
+  focused at the same time for at least a minute. Guests are counted without a name; people blocked
+  in either direction are left out. Group days and other days are compared only from 5 finished
+  days of each, and as two averages, never as an effect of the group.
+- The admin section Group sessions lists every session someone checked in to, with its people,
+  check-in and leaving times and focus. It reads the same tables, so deleting an account or room
+  removes its entries.
+- The socket only sends `groups-changed` without data; pages then read `/api/group-sessions`.
+
+## Focus together drawer
+
+The home page has one drawer for Focus Friends and group sessions (`components/together`).
+
+- Hovering a tab for 130ms shows its panel; leaving closes it after 400ms. This never moves focus.
+- Clicking a tab, or pressing or focusing anything in the panel, pins it. A pinned panel ignores
+  hovering and closes with the X, Escape, its own tab or a press outside. Dialogs do not count as
+  outside. Touch and keyboard always pin.
+- Escape and the X return focus to the tab when it was inside the panel.
+- `pomo:open-friends`, `?friends=open` and "View invitation" open Friends pinned. An incoming
+  invitation still shows its message, and a starting shared session closes the panel.
+- Groups shows one thing first: the person's own session or, without one, a sentence on what this is
+  and the next session as a card. Up to three more follow under Later. Sessions that overlap with
+  the person's own are not offered, because joining them would be refused.
+- The join button says what happens: "Join now" starts at once, "Join at 3:30 PM" waits for the next
+  round, "Count me in" keeps a place. A ticket says when Pomo will ask for "I'm here". Interface text
+  never says "check in".
+- Entering a room from the panel closes it.
+- Creating works like inviting a friend: start, focus, number of breaks and break length, all preset,
+  with a live total. The name is optional. In the drawer the form takes the place of the list, and
+  the new session's room opens; elsewhere it is a dialog and the session's page opens.
+- The steppers stop at the server's limits. A start time that has already passed today moves to
+  tomorrow when the field is left.
+- Visitors see why Friends needs an account; creating a session opens registration.
+- Private focus hides the green dot. What the person signed up for always shows.
+- The admin metric for Focus Friends counts a pinned panel, never hovering.
+- The holiday offer waits while the drawer is open.
 
 ## 2026, sliced
 

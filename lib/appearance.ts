@@ -44,6 +44,8 @@ export const BACKGROUNDS = [
   { id: 'peach-glow', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/peach-glow.jpg`, preview: `${BLOB_BASE_URL}/backgrounds/images/peach-glow-thumb.jpg` },
   { id: 'mint-haze', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/mint-haze.jpg`, preview: `${BLOB_BASE_URL}/backgrounds/images/mint-haze-thumb.jpg` },
   { id: 'violet-dusk', kind: 'image', src: `${BLOB_BASE_URL}/backgrounds/images/violet-dusk.jpg`, preview: `${BLOB_BASE_URL}/backgrounds/images/violet-dusk-thumb.jpg` },
+  // Chameleon: takes the color of the running session.
+  { id: 'adaptive', kind: 'default' },
   { id: 'grid', kind: 'default' },
   { id: 'grid-night', kind: 'default' },
   { id: 'studio', kind: 'default' },
@@ -68,8 +70,8 @@ export const TIMER_EFFECTS = ['none', 'rain', 'snow', 'autumn', 'sakura', 'firef
 export type TimerEffect = (typeof TIMER_EFFECTS)[number]
 export const TIMER_FONTS = ['pixel', 'sans', 'serif', ...PREMIUM_TIMER_FONTS] as const
 const PREMIUM_SPECIAL_THEMES = ['studio', 'brutalism', 'neobrutalism', 'win95', 'deep-survey', 'moonrise'] as const
-export const SPECIAL_WINDOW_DESIGNS = ['pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
-export const FREE_WINDOW_DESIGNS = ['christmas-night', 'christmas-parcel', 'pocket-garden', 'graphite', 'glass', 'pocket-garden-night'] as const
+export const SPECIAL_WINDOW_DESIGNS = ['chameleon', 'pocket-garden-night', ...PREMIUM_SPECIAL_THEMES] as const
+export const FREE_WINDOW_DESIGNS = ['christmas-night', 'christmas-parcel', 'pocket-garden', 'graphite', 'glass', 'pocket-garden-night', 'chameleon'] as const
 export const PREMIUM_WINDOW_DESIGNS = [...PREMIUM_SPECIAL_THEMES, 'white', 'aurora', 'matte', 'pixel', 'dark-red', 'ivory', 'clear-glass', 'minimal', 'outline', 'paper', 'terminal', 'neon'] as const
 export const WINDOW_DESIGNS = [...FREE_WINDOW_DESIGNS, ...PREMIUM_WINDOW_DESIGNS] as const
 export const PLAY_BACKGROUND_EVENT = 'pomo:play-background'
@@ -80,6 +82,7 @@ export type WindowDesign = (typeof WINDOW_DESIGNS)[number]
 export const THEME_BACKGROUNDS: Partial<Record<WindowDesign, BackgroundId>> = {
   'pocket-garden': 'grid',
   'pocket-garden-night': 'grid-night',
+  chameleon: 'adaptive',
   studio: 'studio',
   brutalism: 'brutalism',
   neobrutalism: 'tomato-print',
@@ -104,6 +107,7 @@ export function getBundledBackgroundTheme(id: BackgroundId): WindowDesign | unde
 }
 
 export const FREE_BACKGROUNDS: readonly BackgroundId[] = [
+  'adaptive',
   'grid',
   ...CHRISTMAS_BACKGROUND_IDS,
   'grid-night',

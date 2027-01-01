@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, CheckCheck, ChevronLeft, ChevronRight, Clock, History, ListTodo, Pencil, Plus, SkipForward, Sparkles, Trash2 } from 'lucide-react'
 import PomodoroTimer from '@/components/PomodoroTimer'
+import type { RoomTimer } from '@/components/TimerScreen'
 import { TaskPicker } from '@/components/TaskPicker'
 import { useTaskMenu } from '@/hooks/useTaskMenu'
 import { SessionType } from '@/types'
@@ -14,10 +15,11 @@ import { useTimerStore } from '@/store/useTimerStore'
 import { useTimerActionsStore } from '@/store/useTimerActionsStore'
 import { registerServiceWorker } from '@/lib/serviceWorker'
 
-export default function DailyFlow({ onExit, onSessionComplete, sharedFocus }: {
+export default function DailyFlow({ onExit, onSessionComplete, sharedFocus, roomTimer }: {
   onExit: () => void
   onSessionComplete?: () => Promise<void>
   sharedFocus?: React.ReactNode
+  roomTimer?: RoomTimer
 }) {
   const { language } = useI18n()
   const copy = dailyFlowCopy[language]
@@ -146,8 +148,8 @@ export default function DailyFlow({ onExit, onSessionComplete, sharedFocus }: {
     } finally { actionPending.current = false; setBusy(false) }
   }
   const timer = <PomodoroTimer dailyFlow idleTitle="Daily Flow | Pomo Cowork" showRoomSwitch={false}
-    sharedFocus={sharedFocus} onSessionComplete={onSessionComplete} />
-  if (sharedFocus) return timer
+    sharedFocus={sharedFocus} roomTimer={roomTimer} onSessionComplete={onSessionComplete} />
+  if (sharedFocus || roomTimer) return timer
 
   const composer = <div className="flow-project-picker">
     <p className="flow-task-picker-label">{copy.tasks}</p>

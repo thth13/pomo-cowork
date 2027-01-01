@@ -391,3 +391,11 @@ body:has(.admin-shell) { background: #f5f7fa; }
 .admin-support-reply { padding: 10px 14px; margin-left: 24px; border: 1px solid var(--admin-accent-line); border-radius: 8px; background: var(--admin-accent-soft); color: var(--admin-ink); }
 .admin-support-reply-user { margin-left: 0; border-color: var(--admin-line); background: var(--admin-surface); }
 .admin-support-input { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--admin-line); background: var(--admin-surface); color: var(--admin-ink); resize: vertical; }
+
+/* Group session log: everyone in a session on a line of their own. */
+.admin-group-people { display: grid; gap: 10px; min-width: 300px; margin: 10px 0 0; padding: 0; list-style: none; }
+.admin-group-people li { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr); gap: 4px 16px; }
+.admin-group-people li > span { color: var(--admin-secondary); font-variant-numeric: tabular-nums; }
+.admin-group-note { color: var(--admin-muted); }
+.admin-group-people + .admin-group-note { margin-top: 10px; }
+.admin-group-foot { margin-top: 12px; }

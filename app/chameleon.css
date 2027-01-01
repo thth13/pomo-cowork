@@ -1,0 +1,122 @@
+/* Chameleon theme and its background (`adaptive`): the colors match Theme.swift in the iOS app. */
+:root { --chameleon-idle: #111310; --chameleon-idle-ink: #f1efe7; }
+:root:is([data-window-design="chameleon"], [data-window-design="pocket-garden"], [data-window-design="studio"], [data-window-design="white"], [data-window-design="ivory"], [data-window-design="paper"], [data-window-design="brutalism"], [data-window-design="neobrutalism"], [data-window-design="win95"], [data-window-design="christmas-parcel"]) {
+  --chameleon-idle: #f6f3eb;
+  --chameleon-idle-ink: #303a32;
+}
+
+.chameleon { --chameleon-color: var(--chameleon-idle); }
+.chameleon[data-tone="focus"] { --chameleon-color: #c8462f; }
+.chameleon[data-tone="short-break"] { --chameleon-color: #4f7a56; }
+.chameleon[data-tone="long-break"] { --chameleon-color: #4a6b8a; }
+
+.chameleon { background: var(--chameleon-color); }
+.chameleon-fill { position: absolute; inset: 0; background: var(--chameleon-color); }
+
+/* Over a wallpaper a shade of the session color, deep enough for white text, opens from
+   the clock, blends into the next session's shade and closes back into the clock. */
+.workspace-background.chameleon-veil { background: none; }
+.chameleon-veil .chameleon-fill { background: transparent; clip-path: circle(0 at 50% 42%); animation: none; }
+.chameleon-veil.chameleon .chameleon-fill { clip-path: circle(78vmax at 50% 42%); }
+.chameleon-veil[data-tone="focus"] .chameleon-fill { background: rgb(143 42 26 / 72%); }
+.chameleon-veil[data-tone="short-break"] .chameleon-fill { background: rgb(24 66 34 / 72%); }
+.chameleon-veil[data-tone="long-break"] .chameleon-fill { background: rgb(28 60 94 / 72%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* While closing, the shade keeps its color until the circle is gone. */
+  .chameleon-veil .chameleon-fill { transition: clip-path 1.1s cubic-bezier(.45, 0, .2, 1), background-color 0s 1.1s; }
+  .chameleon-veil.chameleon .chameleon-fill { transition: clip-path 1.1s cubic-bezier(.45, 0, .2, 1), background-color .6s; }
+  /* The previous color waits underneath while the new one spreads from the clock. */
+  .chameleon { transition: background-color 0s 1.1s; }
+  .chameleon-fill { animation: chameleon-reveal 1.1s cubic-bezier(.45, 0, .2, 1) backwards; }
+  @keyframes chameleon-reveal {
+    from { clip-path: circle(0 at 50% 42%); }
+    to { clip-path: circle(78vmax at 50% 42%); }
+  }
+}
+
+@media (forced-colors: none) {
+  /* Plain white windows, as in the iOS app, over the color of the session. */
+  :root[data-window-design="chameleon"], .appearance-window-preview[data-window-design="chameleon"] {
+    --window-material-paper: #ffffff;
+    --window-material-screen: #f0ede3;
+    --window-material-ink: #262d27;
+    --window-material-muted: #656d61;
+    --window-material-line: #d6d1c3;
+    --window-material-accent: #b33e29;
+    --window-material-scheme: light;
+    --window-material-texture: none;
+    --window-radius: 14px;
+    --window-shadow: 0 6px 20px rgb(38 45 39 / 12%);
+    --timer-focus-on-dark: #c8462f;
+    --timer-short-break-on-dark: #4f7a56;
+    --timer-long-break-on-dark: #4a6b8a;
+  }
+  .appearance-window-preview[data-window-design="chameleon"] {
+    background: linear-gradient(90deg, #f6f3eb 25%, #c8462f 25% 50%, #4f7a56 50% 75%, #4a6b8a 75%);
+  }
+}
+
+@media (forced-colors: none) {
+  /* These designs place the timer and the heading of Currently Working straight on
+     the background (Studio only the heading). Cards, the dock and the other designs keep their own surfaces. */
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) { --chameleon-ink: var(--chameleon-idle-ink); }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) { --chameleon-ink: #fff; }
+
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) { background: transparent; }
+
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) :is(.pixel-timer-digits, .pixel-timer-status, .timer-mode-tab, .pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action),
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-working :is(.coworker-strip-heading > :is(h2, div), .coworker-strip-empty, .coworker-strip-empty > :is(h3, p), .workspace-room-switch, .working-sidebar-toggle, .working-chat-preview, .working-chat-preview *) {
+    color: var(--chameleon-ink);
+    text-shadow: none !important; /* Wallpapers add a heavy shadow. */
+    transition: color .5s, background-color .2s, border-color .5s;
+  }
+
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) :is(.pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action) svg { filter: none; }
+
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) :is(.timer-mode-tab, .pixel-timer-settings, .pixel-timer-popout, .timer-appearance-trigger, .timer-stop-action):hover:not(:disabled),
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) .pixel-timer-popout[aria-pressed="true"],
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-working :is(.workspace-room-switch, .working-sidebar-toggle, .working-chat-preview):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--chameleon-ink) 14%, transparent);
+  }
+
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) .timer-stop-action { border-color: color-mix(in srgb, var(--chameleon-ink) 55%, transparent); }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-timer:not(:has(.daily-flow-content)) button:focus-visible { outline-color: var(--chameleon-ink); }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon) #workspace-working .coworker-strip-heading { border-color: color-mix(in srgb, var(--chameleon-ink) 30%, transparent); }
+
+  /* The tomato invitation needs its own shade on the tomato backdrop. */
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="studio"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"]) body .pomodoro-home:has(> .chameleon[data-tone="focus"]) #workspace-working .working-sidebar-content > button[data-no-translate] {
+    --pixel-tomato: #983e32;
+    --pixel-tomato-hover: #7f3026;
+  }
+
+  /* A mode color would disappear on the same backdrop, so a session draws in white. */
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] {
+    --timer-focus-color: #fff;
+    --timer-short-break-color: #fff;
+    --timer-long-break-color: #fff;
+  }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .pixel-timer-track span:not(.filled) { background: rgb(255 255 255 / 28%); }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-mode-tab:disabled { opacity: .8; }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-mode-tab[aria-pressed="true"] { color: #fff; opacity: 1; }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-mode-tab[aria-pressed="true"]::after { background: #fff; }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-primary-action span { text-shadow: none; }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .pixel-timer-track .filled { background: #fff; }
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-actions .timer-primary-action,
+  html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"], [data-window-design="white"], [data-window-design="christmas-night"], [data-window-design="clear-glass"], [data-window-design="minimal"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) #workspace-timer [data-timer-panel] .timer-actions .timer-primary-action:hover:not(:disabled) {
+    color: #303a32;
+    text-shadow: none;
+    background: #fff;
+    border-color: #fff;
+  }
+
+  /* Lighter mode colors over the darkened picture of a chosen wallpaper. */
+  html[data-window-design="chameleon"] body .pomodoro-home:has(> .workspace-background > .workspace-background-wash):not(:has(> .chameleon)) #workspace-timer [data-timer-panel] {
+    --timer-focus-color: #ffb8a8;
+    --timer-short-break-color: #b8dcba;
+    --timer-long-break-color: #b9d3ea;
+  }
+
+  /* Muted labels are too faint where the dock lets the session color through. */
+  html:is([data-window-design="clear-glass"], [data-window-design="minimal"], [data-window-design="christmas-night"], [data-window-design="graphite"], [data-window-design="aurora"], [data-window-design="dark-red"]) body .pomodoro-home:has(> .chameleon:not([data-tone="idle"])) .workspace-dock .workspace-dock-label { color: #fff; }
+}

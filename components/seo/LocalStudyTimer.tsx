@@ -14,6 +14,7 @@ import FocusStage from './FocusStage'
 import StudySubjects from './StudySubjects'
 import RainStage from './RainStage'
 import styles from './LocalStudyTimer.module.css'
+import type { TimerView } from '../TimerScreen'
 
 function Scene({ variant }: { variant: Exclude<LocalTimerVariant, 'pastel' | 'rain'> }) {
   return <div className={styles.scene} aria-hidden="true">
@@ -143,6 +144,8 @@ export default function LocalStudyTimer() {
 }
 
 interface StudyClockProps {
+  /** A group session: its time, with nothing to start, pause or set. */
+  view?: TimerView
   sharedFocus?: React.ReactNode
   backdrop?: React.ReactNode
   variant: StudyScene
@@ -157,7 +160,8 @@ interface StudyClockProps {
   hasSubject: boolean
 }
 
-export function StudyClock({ backdrop, sharedFocus, variant, actions, seconds, progress: percent, type, changeMode, apply, toggleTracker, home, hasSubject }: StudyClockProps) {
+export function StudyClock({ view, backdrop, sharedFocus, variant, actions, seconds: ownSeconds, progress: ownProgress, type: ownType, changeMode, apply, toggleTracker, home, hasSubject }: StudyClockProps) {
+  const { seconds, progress: percent, type } = view ?? { seconds: ownSeconds, progress: ownProgress, type: ownType }
   const config = localTimerConfig[variant]
   const notes = useTimerScene(state => state.notes)
   const { currentSession, isRunning, isPaused, isStarting, isStopping, isPausing, isResuming } = actions
@@ -207,15 +211,15 @@ export function StudyClock({ backdrop, sharedFocus, variant, actions, seconds, p
   if (variant === 'pastel' || variant === 'rain') {
     const scene = variant === 'pastel' ? 'sunset' : 'rain'
     const clock = sharedFocus ?? <div className={`${scene}-clock`}>
-      <div className={`${scene}-modes`} role="group" aria-label="Timer mode">{modeSwitch}</div>
+      {view ? <p className={styles.roomStatus}>{view.status}</p> : <div className={`${scene}-modes`} role="group" aria-label="Timer mode">{modeSwitch}</div>}
       {digits}
-      <div className={`${scene}-track`} data-idle={!locked}>
+      <div className={`${scene}-track`} data-idle={!locked && !view}>
         {progress}
-        {!locked && (scene === 'rain' ? <Droplet size={15} fill="currentColor" aria-hidden="true" /> : <svg viewBox="0 0 20 20" aria-hidden="true">
+        {!locked && !view && (scene === 'rain' ? <Droplet size={15} fill="currentColor" aria-hidden="true" /> : <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M10 0C11 7.5 12.5 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0" fill="currentColor" />
         </svg>)}
       </div>
-      <div className={`${scene}-actions`}>
+      {view ? view.below : <><div className={`${scene}-actions`}>
         <button className={`${scene}-icon`} type="button" onClick={reset} disabled={!currentSession || busy} aria-label={tracking ? 'Stop' : 'Reset'} title={tracking ? 'Stop' : 'Reset'}>
           <RotateCcw size={19} aria-hidden="true" />
         </button>
@@ -235,12 +239,12 @@ export function StudyClock({ backdrop, sharedFocus, variant, actions, seconds, p
         subject={scene === 'sunset' && !tracking && <StudySubjects
           locked={phase === 'focus' && locked}
           unassigned={type === SessionType.WORK && Boolean(currentSession) && !hasSubject}
-        />} />
+        />} /></>}
     </div>
 
     return <section id="focus-timer" className={`${styles.timer} ${styles[variant]}`} aria-label={scene === 'rain' ? 'Rain timer' : 'Aesthetic study timer'} tabIndex={-1}>
       {scene === 'rain' ? <RainStage home={home} backdrop={backdrop}>{clock}</RainStage> : <FocusStage presentation="study" backdrop={backdrop} toolbarControls={<>
-        {!sharedFocus && <div className="sunset-summary">
+        {!sharedFocus && !view && <div className="sunset-summary">
           <p role="status">{status}</p>
           {completed}
         </div>}
@@ -261,17 +265,17 @@ export function StudyClock({ backdrop, sharedFocus, variant, actions, seconds, p
       {completed}
     </aside>
     <div className={styles.instrument}>
-      <p className={styles.phase}>{tracking ? 'Time tracker' : phase === 'focus' ? 'Time to study' : 'Time for a break'}</p>
+      {view ? <p className={styles.roomStatus}>{view.status}</p> : <p className={styles.phase}>{tracking ? 'Time tracker' : phase === 'focus' ? 'Time to study' : 'Time for a break'}</p>}
       {digits}
       {progress}
-      <p className={styles.status} role="status">{status}</p>
+      {view ? view.below : <><p className={styles.status} role="status">{status}</p>
       <div className={styles.actions}>
         {primary}
         <button type="button" onClick={reset} disabled={!currentSession || busy}><RotateCcw size={16} aria-hidden="true" />{tracking ? 'Stop' : 'Reset'}</button>
       </div>
       <div className={styles.actions} role="group" aria-label="Timer mode">{modeSwitch}</div>
       {!tracking && <DurationFields {...settings} setDuration={setDuration} />}
-      <SceneTools tracking={tracking} toggleTracker={toggleTracker} />
+      <SceneTools tracking={tracking} toggleTracker={toggleTracker} /></>}
     </div>
   </section>
 }

@@ -1,6 +1,7 @@
 import dotenv from 'dotenv'
 import { registerFocusVideo } from './focusVideo'
 import { registerFocusPairs } from './focusPairs'
+import { registerGroupSignals } from './groupSignals'
 import { registerBodyDoubling } from './bodyDoubling'
 import express from 'express'
 import type { Server } from 'http'
@@ -172,6 +173,7 @@ const clearReactionsTargetingUser = (userId: string, ioServer: IOServer) => {
 const API_URL = process.env.API_URL || 'http://localhost:3000'
 registerFocusVideo(io, API_URL)
 const refreshFocusPairs = registerFocusPairs(io, API_URL)
+registerGroupSignals(io)
 
 // Function to save system messages to database via API
 const saveSystemMessageToDB = async (message: ChatMessage) => {

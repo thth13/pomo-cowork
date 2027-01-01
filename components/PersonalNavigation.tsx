@@ -11,6 +11,7 @@ const destinations = [
   { href: '/habits', label: { en: 'Habits', es: 'Hábitos' }, matches: (pathname: string) => pathname === '/habits' },
   { href: '/projects', label: { en: 'Projects', es: 'Proyectos' }, matches: (pathname: string) => pathname.startsWith('/projects') },
   { href: '/rooms', label: { en: 'Rooms', es: 'Salas' }, matches: (pathname: string) => pathname.startsWith('/rooms') },
+  { href: '/sessions', label: { en: 'Group sessions', es: 'Sesiones en grupo' }, matches: (pathname: string) => pathname.startsWith('/sessions') },
   { href: '/leaderboard', label: { en: 'Leaderboard', es: 'Clasificación' }, matches: (pathname: string) => pathname === '/leaderboard' },
   { href: '/statistics', label: { en: 'Statistics', es: 'Estadísticas' }, matches: (pathname: string) => pathname === '/statistics' },
   { href: '/settings', label: { en: 'Settings', es: 'Ajustes' }, matches: (pathname: string) => pathname === '/settings' },

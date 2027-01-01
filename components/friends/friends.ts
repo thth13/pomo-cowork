@@ -27,7 +27,7 @@ export function clock(milliseconds: number) {
 
 export const copy = {
   en: {
-    tryFriends: 'Focus Friends (beta)', shareTimer: 'Share a timer with a friend',
+    tryFriends: 'Focus Friends', signUp: 'Create an account', guestHint: 'Create a free account to add friends and share a timer with them.',
     viewSession: 'View session', viewResults: 'View results',
     addFriend: 'Add friend', connected: 'You’re friends', incomingRequest: 'Friend request', emptyProfile: 'No friends yet',
     friends: 'Friends', requests: 'Requests', find: 'Find friends', week: 'Together this week',
@@ -65,7 +65,7 @@ export const copy = {
     minutes: 'min', hours: 'h',
   },
   es: {
-    tryFriends: 'Focus Friends (beta)', shareTimer: 'Comparte el temporizador',
+    tryFriends: 'Focus Friends', signUp: 'Crear una cuenta', guestHint: 'Crea una cuenta gratis para añadir amigos y compartir el temporizador con ellos.',
     viewSession: 'Ver sesión', viewResults: 'Ver resultados',
     addFriend: 'Añadir amigo', connected: 'Ya son amigos', incomingRequest: 'Solicitud de amistad', emptyProfile: 'Sin amigos por ahora',
     friends: 'Amigos', requests: 'Solicitudes', find: 'Buscar amigos', week: 'Juntos esta semana',

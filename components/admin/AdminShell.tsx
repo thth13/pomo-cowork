@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useAuthStore } from '@/store/useAuthStore'
 import HomeLink from '@/components/HomeLink'
 import type { AdminSection } from '@/components/AdminReferralManager'
-import { ArrowLeft, ArrowUpRight, Crown, LayoutDashboard, Link2, MessageSquare, MousePointer2, ShieldCheck, Users, MessageCircle, ListChecks, BarChart3, Repeat2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Crown, LayoutDashboard, Link2, MessageSquare, MousePointer2, ShieldCheck, Users, MessageCircle, ListChecks, BarChart3, Repeat2, UsersRound } from 'lucide-react'
 
 const primarySections = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: '' },
@@ -17,6 +17,7 @@ const primarySections = [
 const secondarySections = [
   { id: 'metrics', label: 'All metrics', icon: BarChart3, description: 'Community totals, current activity, and all-time records.' },
   { id: 'conversions', label: 'Conversions', icon: BarChart3, description: 'Visitors, anonymous profiles, registrations and activity after 24 hours.' },
+  { id: 'group-sessions', label: 'Group sessions', icon: UsersRound, description: 'Every group session that took place and the people who were in it. Times are shown in Kyiv time.' },
   { id: 'referrals', label: 'Referral links', icon: Link2, description: 'Manage campaign links and track the people they bring to Pomo.' },
   { id: 'users', label: 'Pro users', icon: Crown, description: 'Manage Premium access and review active memberships.' },
   { id: 'directory', label: 'All users', icon: Users, description: 'Registered and guest accounts with focus statistics, as in the user directory.' },

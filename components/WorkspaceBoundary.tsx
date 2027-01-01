@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useWorkspaceSocketConnection } from '@/hooks/useSocket'
 import { useTimerStore } from '@/store/useTimerStore'
 import ConnectionDebug from '@/components/ConnectionDebug'
+import GroupReminder from '@/components/groups/GroupReminder'
 import OfflineToast from '@/components/OfflineToast'
 import AchievementNotifications from '@/components/achievements/AchievementNotifications'
 import WorkspaceAudio from './WorkspaceAudio'
@@ -20,6 +21,7 @@ export default function WorkspaceBoundary({ children }: { children: ReactNode })
     <WorkspaceAudio><PersistentTimerProvider>{children}</PersistentTimerProvider></WorkspaceAudio>
     <ConnectionDebug />
     <OfflineToast />
+    <GroupReminder />
   </>
 }
 

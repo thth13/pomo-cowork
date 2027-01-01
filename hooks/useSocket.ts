@@ -171,6 +171,7 @@ function connectWorkspaceSocket() {
   const { setActiveSessions } = useTimerStore.getState()
 
   socket.on('friends-changed', () => window.dispatchEvent(new Event('pomo:friends-changed')))
+  socket.on('groups-changed', () => window.dispatchEvent(new Event('pomo:groups-changed')))
 
   const unsubscribePreferences = useFocusPreferencesStore.subscribe((state, previous) => {
     // Going offline also hides your pair, once the account has saved it.
@@ -204,7 +205,10 @@ function connectWorkspaceSocket() {
     const friendIds = Array.from(unsentFriends)
     unsentFriends.clear()
     friendIds.forEach(notifyFriendsChanged)
-    if (missedSignals) window.dispatchEvent(new Event('pomo:friends-changed'))
+    if (missedSignals) {
+      window.dispatchEvent(new Event('pomo:friends-changed'))
+      window.dispatchEvent(new Event('pomo:groups-changed'))
+    }
     missedSignals = false
     flushSessionEvents()
     syncCurrentSession()
@@ -273,6 +277,11 @@ export function notifyFriendsChanged(friendId: string) {
 export function notifyPairsChanged() {
   if (sharedSocket?.connected) sharedSocket.emit('pairs-changed')
   if (!useConnectionStore.getState().pairsLive) void refreshActivePairs().catch(() => {})
+}
+
+/** Someone joined, checked in or left. Every page reads the new state from the website itself. */
+export function notifyGroupsChanged() {
+  if (sharedSocket?.connected) sharedSocket.emit('groups-changed')
 }
 
 export function useSocket() {

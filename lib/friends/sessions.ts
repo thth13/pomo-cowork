@@ -1,6 +1,7 @@
 import type { FocusSession, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
 import { finishSession } from '@/lib/finishSession'
+import { settleGroups } from '@/lib/groups/settle'
 import { getUtcDayStart } from '@/lib/ranks'
 import { flushTogglExports } from '@/lib/toggl'
 import { SessionStatus } from '@/types'
@@ -162,6 +163,7 @@ export async function advance(tx: Tx, pair: FocusSession, now: Date, command?: '
 }
 
 export async function settleDue(userId: string) {
+  await settleGroups(userId)
   const due = await prisma.focusSession.findFirst({
     where: { ...participating([userId]), status: 'active', phaseEnd: { lte: new Date() } },
     select: { id: true, senderId: true, recipientId: true },

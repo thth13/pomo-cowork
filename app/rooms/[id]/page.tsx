@@ -14,6 +14,7 @@ import { roomProfileDraft, roomFormData } from '@/lib/roomProfile'
 import RoomDailyChallenge from '@/components/RoomDailyChallenge'
 import RoomLeaderboard from '@/components/RoomLeaderboard'
 import Chat from '@/components/Chat'
+import { RoomSessions } from '@/components/groups/SessionsPage'
 import RoomInvitePreview, { type InvitePreview } from '@/components/RoomInvitePreview'
 import RoomPageSkeleton from '@/components/RoomPageSkeleton'
 import { RoomParticipant, RoomParticipants, RoomOnlineCount } from '@/components/RoomPresence'
@@ -712,6 +713,7 @@ export default function RoomPage() {
             <Link href={roomTabHref('leaderboard')} scroll={false} aria-current={activeTab === 'leaderboard' ? 'page' : undefined}><Trophy size={16} aria-hidden="true" />{copy.leaderboardTab}</Link>
           </nav>
           <div hidden={activeTab !== 'overview'}>
+            <RoomSessions key={`sessions-${room.id}`} room={{ id: room.id, name: room.name }} canPlan={isOwner || isMember} />
             <RoomActivityChart key={room.id} roomId={room.id} token={storeToken} initialStats={stats} />
             <div className="community-columns">
               <div className="community-stack">

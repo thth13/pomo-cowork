@@ -8,6 +8,7 @@ import AdminAllMetrics from '@/components/admin/AdminAllMetrics'
 import AdminUserCounts from '@/components/admin/AdminUserCounts'
 import AdminConversions from '@/components/admin/AdminConversions'
 import AdminOverview from '@/components/admin/AdminOverview'
+import AdminGroupSessions from '@/components/admin/AdminGroupSessions'
 import AdminProductUpdates from '@/components/admin/AdminProductUpdates'
 import AdminBeepMessages from '@/components/admin/AdminBeepMessages'
 import AdminBeepEvents from '@/components/admin/AdminBeepEvents'
@@ -58,6 +59,7 @@ export default function AdminPage() {
       {section === 'updates' && <AdminProductUpdates />}
       {section === 'overview' && <AdminOverview />}
       {section === 'activity' && <AdminWorkspaceActivity />}
+      {section === 'group-sessions' && <AdminGroupSessions />}
       {section === 'metrics' && <AdminAllMetrics />}
       {section === 'conversions' && <AdminConversions />}
       {section === 'user-counts' && <AdminUserCounts />}

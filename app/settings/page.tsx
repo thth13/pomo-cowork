@@ -27,6 +27,8 @@ import AvatarUploader from '@/components/AvatarUploader'
 import { useI18n } from '@/components/I18nProvider'
 import AuthModal from '@/components/AuthModal'
 import { PaywallModal } from '@/components/PaywallModal'
+import ChangePlanDialog from '@/components/ChangePlanDialog'
+import { hasLifetimeAccess } from '@/lib/proAccess'
 import { usePaymentState } from '@/hooks/usePaymentState'
 import { TIMER_SOUNDS } from '@/lib/timerSounds'
 import { playStartSound, playEndSound, disposeNotificationSound } from '@/lib/notificationSound'
@@ -104,6 +106,7 @@ function AccountSettings() {
   const [isCancellingSubscription, setIsCancellingSubscription] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [showPaywall, setShowPaywall] = useState(false)
+  const [showChangePlan, setShowChangePlan] = useState(false)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
@@ -111,9 +114,12 @@ function AccountSettings() {
   const avatarReadVersion = useRef(0)
 
   const isProMember = Boolean(user?.isPro && (!user?.proExpiresAt || new Date(user.proExpiresAt) > new Date()))
+  const isLifetime = hasLifetimeAccess(user)
   const hasScheduledCancellation = Boolean(
     user?.paddleCancelAt && new Date(user.paddleCancelAt) > new Date()
   )
+  // Granted access and ended subscriptions have an end date but no next payment.
+  const willNotRenew = hasScheduledCancellation || !user?.paddleSubscriptionId
   const payment = usePaymentState()
   const shouldPromptRegister = !isAuthenticated || user?.isAnonymous
 
@@ -195,16 +201,18 @@ function AccountSettings() {
           value: isProMember ? 'Active' : 'Inactive',
           helper: isProMember ? 'Your subscription is currently active.' : 'No active subscription found.',
         },
-    ...(isProMember
+    ...(isLifetime
+      ? [{ label: 'Access', value: 'Lifetime', helper: 'No renewals.' }]
+      : isProMember
       ? [
           {
-            label: hasScheduledCancellation ? 'Access until' : 'Next payment',
+            label: willNotRenew ? 'Access until' : 'Next payment',
             value: user?.proExpiresAt ? formatProExpiryDate(user.proExpiresAt) : '—',
             helper: user?.proExpiresAt
-              ? hasScheduledCancellation
+              ? willNotRenew
                 ? 'Your Pro access remains active until this date.'
                 : 'Your next Pro payment is scheduled for this date.'
-              : hasScheduledCancellation
+              : willNotRenew
                 ? 'Access end date not available.'
                 : 'Next payment date not available.',
           },
@@ -803,7 +811,14 @@ function AccountSettings() {
 
                 {isProMember ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <button
+                    {!isLifetime && <button
+                      type="button"
+                      onClick={() => setShowChangePlan(true)}
+                      className="settings-button settings-button-primary"
+                    >
+                      {t.changePlan.open}
+                    </button>}
+                    {(!isLifetime || user?.paddleSubscriptionId) && <button
                       type="button"
                       onClick={() => setShowCancelConfirm(true)}
                       disabled={isCancellingSubscription || hasScheduledCancellation}
@@ -814,7 +829,7 @@ function AccountSettings() {
                         : isCancellingSubscription
                           ? 'Cancelling…'
                           : 'Cancel subscription'}
-                    </button>
+                    </button>}
                   </div>
                 ) : payment.status === 'checking' ? (
                   <button type="button" disabled className="settings-button">{t.billing.checking}</button>
@@ -890,6 +905,7 @@ function AccountSettings() {
           <LanguageSwitcher variant="settings" />
         </footer>
       </main>
+      {showChangePlan && <ChangePlanDialog onClose={() => setShowChangePlan(false)} />}
       {showPaywall && <PaywallModal onClose={() => setShowPaywall(false)} />}
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} initialMode="register" />
 

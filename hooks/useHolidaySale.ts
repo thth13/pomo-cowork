@@ -49,7 +49,7 @@ export function useHolidayPopup(enabled: boolean) {
     if (!enabled || running || open || !due()) return
     const timeout = window.setInterval(() => {
       if (!due()) return window.clearInterval(timeout)
-      if (document.hidden || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden]), .rank-toast, iframe[name^="paddle"]')) return
+      if (document.hidden || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden]), .rank-toast, #group-session, [data-together-drawer][data-open], iframe[name^="paddle"]')) return
       window.clearInterval(timeout)
       markHolidaySeen()
       setOpen(true)

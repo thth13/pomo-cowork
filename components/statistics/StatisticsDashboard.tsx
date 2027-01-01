@@ -11,6 +11,7 @@ import { ranksCopy } from '@/lib/i18n/ranks'
 import FocusHero from './FocusHero'
 import FocusOverview from './FocusOverview'
 import TimeReport from './TimeReport'
+import Together from './Together'
 import FocusHeatmap from './FocusHeatmap'
 import FocusDNA, { FocusScore } from './FocusDNA'
 import FocusMountain from './FocusMountain'
@@ -76,6 +77,7 @@ export default function StatisticsDashboard() {
           <TimeReport key={data.access === 'basic' ? data.weekStart : data.access} weekStart={data.weekStart} timezone={data.timezone}
             onUpgrade={data.access === 'basic' ? () => setShowPaywall(true) : undefined} />
           {(!details || data.summary.totalSessions > 0) && <FocusHero data={data} />}
+          <Together />
         </div>
         {details && !data.summary.totalSessions ? <div className="insight-state insight-empty"><Sprout size={52} strokeWidth={1.2} aria-hidden="true" /><h2>{copy.empty}</h2><p>{copy.emptyBody}</p><HomeLink className="insight-button insight-button-primary">{copy.start}<ArrowUpRight size={16} aria-hidden="true" /></HomeLink></div>
           : data.access === 'pro' && details ? <StatisticsSections data={data} details={details} /> : preview?.details ? <div className="insight-locked-preview">

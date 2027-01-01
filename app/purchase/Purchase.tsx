@@ -7,7 +7,7 @@ import type { CheckoutEventsData } from '@paddle/paddle-js'
 import AuthModal from '@/components/AuthModal'
 import { useI18n } from '@/components/I18nProvider'
 import { homeHref } from '@/lib/homeNavigation'
-import { hasActiveProAccess } from '@/lib/proAccess'
+import { hasActiveProAccess, hasLifetimeAccess } from '@/lib/proAccess'
 import { holidayPrices, proPricing, type ProPlan } from '@/lib/proPricing'
 import { useAuthStore } from '@/store/useAuthStore'
 import { usePaddleCheckout } from './usePaddleCheckout'
@@ -40,7 +40,7 @@ export default function Purchase({ plan, holiday, backHref }: PurchaseProps) {
               </button>
               <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
             </Status>
-          ) : hasActiveProAccess(user) ? <Active /> : (
+          ) : (plan === 'lifetime' ? hasLifetimeAccess(user) : hasActiveProAccess(user)) ? <Active /> : (
             <Checkout key={`${user.id}-${plan}-${holiday}-${language}`} plan={plan} holiday={holiday}
               token={token} userId={user.id} email={user.email} />
           )}

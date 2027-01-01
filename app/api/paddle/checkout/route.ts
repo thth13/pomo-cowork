@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { holidayActive, holidayPrices, planFromId, type ProPlan } from '@/lib/proPricing'
-import { hasActiveProAccess } from '@/lib/proAccess'
+import { hasActiveProAccess, hasLifetimeAccess } from '@/lib/proAccess'
 import { getPaymentState } from '@/lib/paddleSubscription'
 import { prisma } from '@/lib/db'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
@@ -39,7 +39,9 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
 
   const sale = holidayActive()
-  if (hasActiveProAccess(user) && (user.paddleSubscriptionId || !user.proExpiresAt)) {
+  // Lifetime replaces a running subscription, which activateLifetime then cancels.
+  const upgrading = plan === 'lifetime' && hasActiveProAccess(user) && !hasLifetimeAccess(user)
+  if (!upgrading && hasActiveProAccess(user) && (user.paddleSubscriptionId || !user.proExpiresAt)) {
     return NextResponse.json({ error: 'Subscription already active' }, { status: 409 })
   }
   if (body?.holidaySale && !sale) {
@@ -48,7 +50,7 @@ export async function POST(request: NextRequest) {
   // Paddle keeps retrying the unpaid subscription, so a new purchase could be charged on top of it.
   try {
     const { status } = await getPaymentState(user.paddleSubscriptionId)
-    if (status !== 'none') {
+    if (status === 'past_due' || (status === 'active' && !upgrading)) {
       return NextResponse.json({ error: 'Subscription exists', subscription: status }, { status: 402 })
     }
   } catch (error) {

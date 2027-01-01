@@ -6,3 +6,7 @@ export function hasActiveProAccess(user: {
   if (!user?.isPro) return false
   return !user.proExpiresAt || new Date(user.proExpiresAt) > new Date()
 }
+
+export function hasLifetimeAccess(user: Parameters<typeof hasActiveProAccess>[0]): boolean {
+  return hasActiveProAccess(user) && !user?.proExpiresAt
+}

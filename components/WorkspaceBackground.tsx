@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BACKGROUNDS, isChristmasWindowDesign, PLAY_BACKGROUND_EVENT, type TimerEffect } from '@/lib/appearance'
+import ChameleonBackground, { ChameleonVeil } from '@/components/ChameleonBackground'
 import { useHomeTimerScene } from '@/hooks/useHomeTimerScene'
 import { useAppearanceStore } from '@/store/useAppearanceStore'
 import { useReducedMotionPreference } from '@/hooks/useReducedMotionPreference'
@@ -144,10 +145,10 @@ function BackgroundMedia({ scene, effect, visible, reducedMotion, videoPaused, c
 
 export default function WorkspaceBackground({ home = false, product = false }: { home?: boolean; product?: boolean }) {
   const scene = useHomeTimerScene()
-  return home && scene ? null : <WorkspaceScenery product={product} />
+  return home && scene ? null : <WorkspaceScenery home={home} product={product} />
 }
 
-function WorkspaceScenery({ product }: { product: boolean }) {
+function WorkspaceScenery({ home, product }: { home: boolean; product: boolean }) {
   const backgroundId = useAppearanceStore(state => state.backgroundId)
   const effect = useAppearanceStore(state => product ? null : state.timerEffect)
   const revision = useAppearanceStore(state => state.mediaRevision)
@@ -172,14 +173,19 @@ function WorkspaceScenery({ product }: { product: boolean }) {
     {christmasEffects && <ChristmasDecorations parcel={windowDesign === 'christmas-parcel'} />}
   </>
 
+  if (scene.id === 'adaptive') return <ChameleonBackground home={home}>{decorations}</ChameleonBackground>
+
+  // The Chameleon theme shades a chosen wallpaper during a session.
+  const veil = home && windowDesign === 'chameleon' && <ChameleonVeil />
+
   if (scene.kind === 'default') {
-    return <div className="workspace-background workspace-background-grid" data-background-id={scene.id} aria-hidden="true">
+    return <><div className="workspace-background workspace-background-grid" data-background-id={scene.id} aria-hidden="true">
       {christmasEffects && <div className="workspace-background-wash" />}
       {decorations}
-    </div>
+    </div>{veil}</>
   }
 
-  return <BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} effect={effect} visible={visible} reducedMotion={reducedMotion} videoPaused={videoPaused}>
+  return <><BackgroundMedia key={`${scene.id}:${revision}`} scene={scene} effect={effect} visible={visible} reducedMotion={reducedMotion} videoPaused={videoPaused}>
     {decorations}
-  </BackgroundMedia>
+  </BackgroundMedia>{veil}</>
 }

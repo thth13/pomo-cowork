@@ -7,7 +7,6 @@ import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { fetcher } from '@/lib/fetcher'
 import { defaultPlan, type Contact, type Draft, type Group, type Invitation, type Profile, type Send } from '@/lib/friends/types'
-import CommunityDialog from '../CommunityDialog'
 import { useI18n } from '../I18nProvider'
 import { MyPortrait, PixelHeart, Portrait } from './Portrait'
 import { clock, copy, formatMinutes, person as toPerson, type Friend } from './friends'
@@ -61,12 +60,13 @@ function Avatar({ person, focusing, onlineOnly }: { person: Friend; focusing: bo
   </span>
 }
 
-export default function FocusFriends({ owner, contacts, invitation, initialDraft, onClose, busy, saving, send, offset, loading, error, retry }: {
+export default function FocusFriends({ owner, contacts, invitation, initialDraft, pinned, busy, saving, send, offset, loading, error, retry }: {
   owner: string
   contacts: Contact[]
   invitation?: Invitation | null
   initialDraft?: Draft
-  onClose: () => void
+  /** Opened on purpose rather than by hovering, so the focus may move here. */
+  pinned: boolean
   busy: boolean
   saving: boolean
   send: Send
@@ -90,6 +90,8 @@ export default function FocusFriends({ owner, contacts, invitation, initialDraft
   const content = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const currentTab = useRef<HTMLButtonElement>(null)
+  const mayFocus = useRef(pinned)
+  mayFocus.current = pinned
 
   const friends = people.filter(person => person.group === 'friends')
   const requests = people.filter(person => person.group === 'requests')
@@ -140,6 +142,7 @@ export default function FocusFriends({ owner, contacts, invitation, initialDraft
     const frame = requestAnimationFrame(() => {
       if (!content.current) return
       content.current.scrollTop = 0
+      if (!mayFocus.current) return
       if (screen === 'find') search.current?.focus({ preventScroll: true })
       else if (selectedName) content.current.focus({ preventScroll: true })
       else currentTab.current?.focus({ preventScroll: true })
@@ -217,7 +220,7 @@ export default function FocusFriends({ owner, contacts, invitation, initialDraft
     </section>
   }
 
-  return <CommunityDialog open title="Focus Friends" className={styles.dialog} dismissOnBackdrop onClose={onClose}>
+  return <div className={styles.friends}>
     {!selected && <div className={styles.tabs} role="group" aria-label="Focus Friends">
       {(['friends', 'requests', 'find'] as const).map(id => <button type="button" key={id}
         ref={tab === id ? currentTab : undefined} aria-pressed={tab === id} onClick={() => showTab(id)}>
@@ -313,5 +316,5 @@ export default function FocusFriends({ owner, contacts, invitation, initialDraft
           onSend={plan => void send({ action: 'invite', friendId: selected.id, plan, taskId })} />
       </div>}
     </div>
-  </CommunityDialog>
+  </div>
 }

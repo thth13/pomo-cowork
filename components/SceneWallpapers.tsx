@@ -26,7 +26,8 @@ type Wallpaper = (typeof photos)[number]['id'] | 'plain' | BackgroundId
 const defaults = { aesthetic: 'alpine-lake', rain: 'rainy-street', pastel: 'sunset-lake', cozy: 'plain', anime: 'plain' } as const
 const photoUrl = (id: string) => `/backgrounds/aesthetic/${id}.webp`
 
-const catalog = [...BACKGROUNDS].sort((a, b) => Number(isPremiumBackground(a.id)) - Number(isPremiumBackground(b.id)))
+// Chameleon follows the classic home timer, so scenes do not offer it.
+const catalog = BACKGROUNDS.filter(item => item.id !== 'adaptive').sort((a, b) => Number(isPremiumBackground(a.id)) - Number(isPremiumBackground(b.id)))
 
 export function useSceneWallpaper(scene: Scene) {
   const key = scene === 'aesthetic' ? 'pomo:aesthetic-wallpaper' : `pomo:wallpaper:${scene}`

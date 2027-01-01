@@ -114,6 +114,14 @@ pomodo/
 - `PUT /api/sessions/[id]` - Обновить сессию
 - Онлайн-сессии передаются только через Socket.IO (`session-update`); список хранится в памяти сокет-сервера и восстанавливается клиентами при переподключении.
 
+### Групповые сессии
+- `GET /api/group-sessions` - Ближайшие групповые сессии; `?room=` — сессии комнаты
+- `POST /api/group-sessions` - Запланировать групповую сессию
+- `GET /api/group-sessions/history?timezone=` - Личная статистика групповых сессий
+- `GET /api/admin/group-sessions?page=` - Журнал проведённых сессий с участниками (админ)
+- `GET /api/group-sessions/[id]` - Одна сессия с участниками
+- `POST /api/group-sessions/[id]` - Действие: `join`, `check-in`, `leave`, `cancel`, `task`
+
 ### Настройки и статистика
 - `GET /api/settings` - Получить настройки
 - `PUT /api/settings` - Обновить настройки
@@ -135,6 +143,7 @@ WebRTC использует STUN для прямого соединения. Д�
 - `timer-tick` - Обновление времени
 - `session-update` - Обновление списка активных сессий
 - `friends-changed` - Сигнал перечитать `/api/friends`; личные данные через сокет не передаются
+- `groups-changed` - Сигнал перечитать `/api/group-sessions`; данных не содержит
 - `pairs-update` - Публичный список пар Focus Friends; `null` означает, что клиент должен опрашивать `/api/friends/active` сам
 - `pairs-changed` - Просьба клиента перечитать список пар; сами данные сокет-сервер берёт только у сайта (`API_URL`)
 

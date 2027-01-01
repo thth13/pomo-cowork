@@ -19,10 +19,11 @@ import './sceneCoworking.css'
 
 const Paywall = dynamic(() => import('./PaywallModal').then(module => module.PaywallModal))
 
-export default function SceneCoworking({ scene, friends, sharedFocus }: {
+export default function SceneCoworking({ scene, sharedFocus, groupRoom }: {
   scene: Exclude<TimerScene, 'classic'>
-  friends?: ReactNode
   sharedFocus?: boolean
+  /** The open room of a group session: its people stand in for the active sessions. */
+  groupRoom?: { label: string; count: number; people: (collapsed: boolean) => ReactNode }
 }) {
   const { language, t } = useI18n()
   const es = language === 'es'
@@ -54,16 +55,14 @@ export default function SceneCoworking({ scene, friends, sharedFocus }: {
     if (sharedFocus && !window.matchMedia(wideQuery).matches) setExpanded(false)
   }, [sharedFocus, wideQuery])
 
-  const presence = offline ? (es ? 'Sin conexión' : 'Offline')
+  const title = groupRoom?.label ?? 'Coworking'
+  const presence = groupRoom ? String(groupRoom.count) : offline ? (es ? 'Sin conexión' : 'Offline')
     : connected || pairs.length ? `${count} ${t.nav.online}` : (es ? 'Conectando…' : 'Connecting…')
   const privacy = offline ? (es ? 'Mostrar mi sesión en la sala' : 'Show my session to coworkers')
     : (es ? 'Ocultar mi sesión en la sala' : 'Hide my session from coworkers')
   const privateRooms = es ? 'Salas privadas · Pro' : 'Private rooms · Pro'
 
   return <aside className="scene-coworking" aria-label="Coworking" data-expanded={expanded}
-    onBlur={event => {
-      if (sharedFocus && event.relatedTarget?.id === 'friends-session' && !window.matchMedia(wideQuery).matches) setExpanded(false)
-    }}
     onKeyDown={event => {
       if (event.key !== 'Escape' || !expanded || paywall || event.defaultPrevented) return
       event.stopPropagation()
@@ -71,21 +70,21 @@ export default function SceneCoworking({ scene, friends, sharedFocus }: {
       trigger.current?.focus()
     }}>
     <button type="button" ref={trigger} className="scene-coworking-toggle" aria-expanded={expanded}
-      aria-controls="scene-coworking-body" aria-label={`Coworking · ${presence}`}
-      title={`Coworking · ${presence}`} onClick={() => setExpanded(!expanded)}>
-      {offline ? <EyeOff size={18} /> : <UsersRound size={18} />}
-      <strong>Coworking</strong>
-      <span data-live={!offline && connected}>{presence}</span>
+      aria-controls="scene-coworking-body" aria-label={`${title} · ${presence}`}
+      title={`${title} · ${presence}`} onClick={() => setExpanded(!expanded)}>
+      {offline && !groupRoom ? <EyeOff size={18} /> : <UsersRound size={18} />}
+      <strong>{title}</strong>
+      <span data-live={!groupRoom && !offline && connected}>{presence}</span>
       <ChevronDown size={15} />
     </button>
     <div id="scene-coworking-body" hidden={!expanded}>
-      {expanded && !offline && <>
+      {expanded && groupRoom?.people(false)}
+      {expanded && !groupRoom && !offline && <>
         <RoomSwitch />
         {room && <span className="scene-room-name">{room}</span>}
         {(connected || pairs.length > 0) && <ActiveSessions variant="page" />}
-        {friends}
       </>}
-      <div className="scene-coworking-actions">
+      {!groupRoom && <div className="scene-coworking-actions">
         <Link href="/rooms"><Compass size={16} />{es ? 'Salas' : 'Rooms'}</Link>
         {!pro && <button type="button" aria-label={privateRooms} title={privateRooms} onClick={() => setPaywall(true)}>
           <Crown size={16} />
@@ -94,7 +93,7 @@ export default function SceneCoworking({ scene, friends, sharedFocus }: {
           onClick={() => void useFocusPreferencesStore.getState().update({ offline: !offline })}>
           {offline ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
-      </div>
+      </div>}
       {sync === 'error' && <button type="button" className="scene-retry" onClick={() => void useFocusPreferencesStore.getState().retry()}>
         {es ? 'Reintentar' : 'Retry saving'}
       </button>}

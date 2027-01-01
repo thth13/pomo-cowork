@@ -8,25 +8,28 @@ import { useConnectionStore } from '@/store/useConnectionStore'
 import { useTimerActionsStore } from '@/store/useTimerActionsStore'
 import { useTimerStore } from '@/store/useTimerStore'
 import { notifyFriendsChanged, notifyPairsChanged, useSocket } from '@/hooks/useSocket'
-import { recordFocusFriendsClick } from '@/lib/workspaceActivityClient'
 import { notifyTimerChanged } from '@/lib/timerEvents'
 import { sendMessageToServiceWorker } from '@/lib/serviceWorker'
 import type { Draft, Send } from '@/lib/friends/types'
 import { useI18n } from '../I18nProvider'
 import NotificationToast from '../NotificationToast'
+import type { Drawer, DrawerTab } from '../together/useDrawer'
 import { PixelPortrait, Portrait } from './Portrait'
 import { copy, person, syncFriends } from './friends'
-import styles from './Entry.module.css'
+import styles from './FocusFriends.module.css'
 
 const FocusFriends = dynamic(() => import('./FocusFriends'), { ssr: false })
 const SharedSession = dynamic(() => import('./SharedSession'), { ssr: false })
 
-export function useFocusFriends(home: boolean) {
+const TAB: DrawerTab = 'friends'
+
+export function useFocusFriends(home: boolean, drawer: Drawer) {
   const { language } = useI18n()
   const t = copy[language]
   const owner = useAuthStore(state => state.user?.isAnonymous ? undefined : state.user?.id)
   const token = useAuthStore(state => state.token)
-  const [open, setOpen] = useState(false)
+  const { show: showDrawer, close: closeDrawer } = drawer
+  const open = drawer.state?.tab === TAB
   const [draft, setDraft] = useState<Draft>()
   const [dismissed, setDismissed] = useState('')
   const [saving, setSaving] = useState(false)
@@ -69,7 +72,7 @@ export function useFocusFriends(home: boolean) {
   const contact = friend && person(friend, true, friend)
 
   useEffect(() => {
-    setOpen(false)
+    closeDrawer(TAB)
     setDraft(undefined)
     setIssue(undefined)
     previous.current = undefined
@@ -77,7 +80,7 @@ export function useFocusFriends(home: boolean) {
     const show = () => {
       const stage = document.getElementById('friends-session')
       if (stage) stage.scrollIntoView({ block: 'center' })
-      else setOpen(true)
+      else showDrawer(TAB)
     }
     const url = new URL(window.location.href)
     if (url.searchParams.has('friends')) {
@@ -87,7 +90,13 @@ export function useFocusFriends(home: boolean) {
     }
     window.addEventListener('pomo:open-friends', show)
     return () => window.removeEventListener('pomo:open-friends', show)
-  }, [home, owner])
+  }, [home, owner, showDrawer, closeDrawer])
+
+  useEffect(() => {
+    if (open) return
+    setDraft(undefined)
+    setIssue(undefined)
+  }, [open])
 
   useEffect(() => {
     if (open && owner) void mutate().catch(() => {})
@@ -134,8 +143,8 @@ export function useFocusFriends(home: boolean) {
     const last = previous.current
     previous.current = data
     if (round) {
-      setOpen(false)
-      setDraft(undefined)
+      // Only when it starts: the drawer can be opened again during the session.
+      if (last?.round?.id !== round.id) closeDrawer(TAB)
       if (last?.round?.id === round.id && (last.round.focusedSeconds !== round.focusedSeconds || (!last.round.complete && round.complete))) {
         window.dispatchEvent(new CustomEvent('session-completed', { detail: { userId: owner } }))
         void useAuthStore.getState().checkAuth()
@@ -145,7 +154,7 @@ export function useFocusFriends(home: boolean) {
     if (last && (last.invitation?.id !== invitation?.id || last.people.filter(item => item.group === 'requests').length !== requests)) {
       window.dispatchEvent(new Event('notifications-updated'))
     }
-  }, [data, round, owner, invitation, requests, personal, emitSessionEnd, open])
+  }, [data, round, owner, invitation, requests, personal, emitSessionEnd, open, closeDrawer])
 
   const send: Send = async action => {
     if (!token || !owner || pending.current) return false
@@ -184,55 +193,48 @@ export function useFocusFriends(home: boolean) {
     }
   }
 
-  if (!home) return { entry: null, dialog: null, stage: null }
-  const label = round ? (round.complete ? t.viewResults : t.viewSession)
-    : invitation?.incoming ? t.incoming : recipient ? `${t.waiting} ${contact?.name}` : t.tryFriends
-  const detail = contact ? (language === 'es' ? `Con ${contact.name}` : `With ${contact.name}`)
-    : requests ? `${t.requests} · ${requests}` : t.shareTimer
+  if (!home) return { section: { panel: null }, toast: null, stage: null }
   const problem = error ? t.error : issue ? t[issue] : ''
   const refresh = () => {
     setIssue(undefined)
     void mutate().catch(() => {})
   }
   return {
-    entry: <button type="button" className={styles.entry} data-no-translate lang={language}
-      aria-haspopup={partner ? undefined : 'dialog'} aria-controls={partner ? 'friends-session' : undefined}
-      onClick={event => {
-        recordFocusFriendsClick(token)
-        if (!owner || !token) return window.dispatchEvent(new Event('pomo:open-registration'))
-        if (partner) {
+    section: {
+      count: requests + (invitation?.incoming ? 1 : 0),
+      status: [invitation?.incoming && t.incoming, requests > 0 && `${t.requests}: ${requests}`].filter(Boolean).join('. '),
+      panel: !owner || !token ? <div className={`${styles.friends} ${styles.notice}`}>
+        <span className={styles.pair} aria-hidden="true"><PixelPortrait kind="tomato" /><PixelPortrait kind="cat" /></span>
+        <p>{t.guestHint}</p>
+        <button type="button" className={styles.primary} onClick={() => {
+          closeDrawer()
+          window.dispatchEvent(new Event('pomo:open-registration'))
+        }}>{t.signUp}</button>
+      </div> : round && contact ? <div className={`${styles.friends} ${styles.notice}`}>
+        <Portrait person={contact} size={60} />
+        <strong>{t.shared} {contact.name}</strong>
+        <button type="button" className={styles.primary} onClick={() => {
+          closeDrawer()
           const stage = document.getElementById('friends-session')
           stage?.focus({ preventScroll: true })
           stage?.scrollIntoView({ block: 'center' })
-          return
-        }
-        event.currentTarget.focus({ preventScroll: true })
-        setOpen(true)
-      }}>
-      <span className={styles.portraits} aria-hidden="true">
-        <PixelPortrait kind="tomato" />
-        <PixelPortrait kind="cat" />
-      </span>
-      <span className={styles.caption}>
-        <strong>{label}</strong>
-        {(!recipient || invitation?.incoming) && <small>{detail}</small>}
-      </span>
-    </button>,
-    dialog: <>
-      {open && !round && owner && <FocusFriends key={owner} owner={owner} contacts={people} invitation={invitation}
+        }}>{round.complete ? t.viewResults : t.viewSession}</button>
+      </div> : <FocusFriends key={owner} owner={owner} contacts={people} invitation={invitation}
         loading={!data?.full} offset={offset} initialDraft={draft} error={problem} retry={refresh}
         send={send} saving={saving} busy={busy || (!!personal && !(invitation?.incoming && invitation.joinId === personal))}
-        onClose={() => { setOpen(false); setDraft(undefined); setIssue(undefined) }} />}
+        pinned={!!drawer.state?.pinned} />,
+    },
+    toast: <>
       {!open && invitation?.incoming && contact && dismissed !== invitation.id &&
         <NotificationToast variant="product-update" isVisible duration={0} title="Focus Friends" icon={<Portrait person={contact} size={40} />}
           onClose={() => setDismissed(invitation.id)} message={`${contact.name} ${invitation.joinId && !invitation.tracker ? t.wantsToJoin : t.wantsToFocus}`}
-          action={<button type="button" onClick={() => { setDismissed(invitation.id); setOpen(true) }}>{t.review} →</button>} />}
+          action={<button type="button" onClick={() => { setDismissed(invitation.id); showDrawer(TAB) }}>{t.review} →</button>} />}
     </>,
     stage: round && contact ? <SharedSession key={round.id} round={round} person={contact} offset={offset} send={send}
       saving={saving} error={problem} retry={refresh} onInviteAgain={async () => {
         if (!await send({ action: 'leave', id: round.id })) return
         setDraft({ friendId: contact.id, plan: round.plan })
-        setOpen(true)
+        showDrawer(TAB)
       }} /> : null,
   }
 }

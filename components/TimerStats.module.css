@@ -153,12 +153,16 @@
 
 @media (forced-colors: none) {
   :global([data-window-design="christmas-parcel"]) .inline { margin-block: 0; }
-  :global(html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"]):has(.workspace-background-wash)) .inline,
+  :global(html:is([data-window-design="pocket-garden"], [data-window-design="pocket-garden-night"], [data-window-design="chameleon"]):has(.workspace-background-wash)) .inline,
   :global([data-window-design="white"]) .inline {
     color: white;
     text-shadow: 0 1px 4px rgb(0 0 0 / 75%);
     --streak: #ffb49b;
     --success: #bce2af;
+  }
+  :global(html:not([data-window-design="studio"]) .chameleon) ~ * .inline {
+    color: var(--chameleon-ink, inherit);
+    text-shadow: none;
   }
   :global(.workspace-background-grid) ~ * .link {
     background: transparent;
@@ -168,4 +172,6 @@
   :global(.workspace-background-grid) ~ * .link:is(:hover, :focus-visible) {
     background: color-mix(in srgb, currentColor 7%, transparent);
   }
+  /* The grid is shaded during a session, so the corner keeps its own surface. */
+  :global(.chameleon-veil.chameleon) ~ * .slot .link { background: color-mix(in srgb, var(--scene-panel, var(--pixel-paper)) 90%, transparent); }
 }

@@ -4,6 +4,7 @@ import { finishSession } from '@/lib/finishSession'
 import { SessionStatus } from '@/types'
 import { prisma } from '@/lib/db'
 import { advance, between, Conflict, dismissResults, lockTimers, openRequests, waitingStatuses, participating, personalTimers, taskFor, validPlan } from './sessions'
+import { runningGroups } from '@/lib/groups/settle'
 import { flushTogglExports } from '@/lib/toggl'
 import type { Action } from './types'
 
@@ -76,6 +77,7 @@ async function friendAction(tx: Tx, userId: string, body: Extract<Action, { frie
   await tx.focusSession.deleteMany({ where: {
     ...participating(ids), status: { in: openRequests }, expiresAt: { lte: now },
   } })
+  if ((await runningGroups(tx, ids, +now)).length) throw new Conflict()
   const join = action === 'join' ? await joinableTimer(tx, friendId, body.sessionId) : null
   if (await tx.pomodoroSession.findFirst({ where: personalTimers(join ? [userId] : ids) })) throw new Conflict()
   if (join?.tracker) throw new Conflict()
@@ -127,6 +129,7 @@ async function sessionAction(tx: Tx, userId: string, body: Extract<Action, { id:
     const ids = [senderId, recipientId]
     if ((!pair.joinId && !await tx.focusFriend.findFirst({ where: { ...between(senderId, recipientId), accepted: true } })) ||
         await tx.focusSession.findFirst({ where: { ...participating(ids), status: 'active' } }) ||
+        (await runningGroups(tx, ids, +now)).length ||
         await tx.pomodoroSession.findFirst({ where: personalTimers(pair.joinId ? [senderId] : ids) })) throw new Conflict()
     const join = pair.joinId ? await joinableTimer(tx, recipientId, pair.joinId) : null
     if (join && (+join.end !== +pair.phaseEnd || join.tracker !== (pair.phase === 'tracker'))) throw new Conflict()
@@ -164,7 +167,8 @@ async function sessionAction(tx: Tx, userId: string, body: Extract<Action, { id:
     }
     // Only the second participant can reach here, under both timer locks.
     const ids = pair.joinId ? [senderId] : [senderId, recipientId]
-    if (await tx.pomodoroSession.findFirst({ where: personalTimers(ids) })) throw new Conflict()
+    if (await tx.pomodoroSession.findFirst({ where: personalTimers(ids) }) ||
+        (await runningGroups(tx, [senderId, recipientId], +now)).length) throw new Conflict()
     const join = pair.joinId ? await joinableTimer(tx, recipientId, pair.joinId) : null
     if (join && (+join.end !== +pair.phaseEnd || join.tracker !== (pair.phase === 'tracker'))) throw new Conflict()
     const start = new Date()

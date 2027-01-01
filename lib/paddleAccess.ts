@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db'
+import { endReplacedSubscription } from '@/lib/paddleSubscription'
 import { recordProPurchase } from '@/lib/proPurchase'
 
 // Ignore late subscription events once the account has permanent Pro access.
@@ -27,8 +28,18 @@ export function isLifetimePrice(priceId?: string) {
 
 // Only called for verified, paid one-time transactions.
 export async function activateLifetime(userId: string, transaction: Record<string, unknown>) {
-  const data = { isPro: true, proExpiresAt: null, paddleSubscriptionId: null, paddleCancelAt: null }
-  await prisma.user.update({ where: { id: userId }, data })
+  const access = { isPro: true, proExpiresAt: null, paddleCancelAt: null }
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: access,
+    select: { id: true, email: true, paddleSubscriptionId: true },
+  })
   await recordProPurchase(transaction, userId, process.env.PADDLE_PRICE_ID_PRO_LIFETIME)
-  return data
+  // Keep the ID until Paddle confirms, so that a retried webhook can still stop the old subscription.
+  await endReplacedSubscription(user)
+  await prisma.user.updateMany({
+    where: { id: userId, paddleSubscriptionId: user.paddleSubscriptionId },
+    data: { paddleSubscriptionId: null },
+  })
+  return { ...access, paddleSubscriptionId: null }
 }

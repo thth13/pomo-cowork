@@ -5,7 +5,7 @@ import { isTaskSelectionLocked } from '@/lib/taskSelection'
 import { dailyFlowCopy } from '@/lib/i18n/dailyFlow'
 import { useDailyFlowStore } from '@/store/useDailyFlowStore'
 import { usePetStore } from '@/store/usePetStore'
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react'
 import { Settings } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
@@ -44,10 +44,9 @@ import { TimerPictureInPicture } from '@/components/TimerPictureInPicture'
 import { useDocumentPictureInPicture } from '@/hooks/useDocumentPictureInPicture'
 import { SettingsModal } from '@/components/SettingsModal'
 import AppearanceSettings from '@/components/AppearanceSettings'
-import TimerStyleFace from './TimerStyleFace'
+import { RoomTimerPanel, TimerScreen, type RoomTimer, type TimerView } from './TimerScreen'
 import TimerStats from './TimerStats'
 import { timerStatsPosition, timerStatsPatch, type TimerStatsPosition } from '@/lib/focusPreferences'
-import { useAppearanceStore } from '@/store/useAppearanceStore'
 import type { TimerFont } from '@/lib/appearance'
 import AuthModal from '@/components/AuthModal'
 import GuestSignupModal from '@/components/GuestSignupModal'
@@ -71,6 +70,8 @@ export interface PomodoroTimerProps {
   studyScene?: StudyScene
   sceneBackdrop?: React.ReactNode
   sharedFocus?: React.ReactNode
+  /** A group session shown on this timer. Its schedule replaces the time and the buttons. */
+  roomTimer?: RoomTimer
   dailyFlow?: boolean
   idleTitle?: string
   onSessionComplete?: () => void
@@ -218,7 +219,7 @@ function timerReducer(state: TimerState, action: TimerAction): TimerState {
 }
 
 
-export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScene, sceneBackdrop, sharedFocus, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
+export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScene, sceneBackdrop, sharedFocus, roomTimer, onSessionComplete, idleTitle = 'Pomo Cowork', initialSettings, resetLabel, presentation, timerFont: timerFontOverride, keepMainTimerVisible = false, focusPresets = false, showProject = false, showTaskPicker = true, showRoomSwitch = true, dailyFlow = false }: PomodoroTimerProps & { target?: HTMLElement; returnHref: string }) {
   const flowTaskTitle = useDailyFlowStore(state => {
     const taskId = state.data.queue[0]
     return dailyFlow ? state.data.tasks.find(task => task.id === taskId)?.title : undefined
@@ -227,8 +228,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
   const flowRestorePending = useDailyFlowStore(state => state.restorePending)
   const flowError = useDailyFlowStore(state => state.error)
   const flowBlocked = dailyFlow && (flowRestorePending || flowError === 'conflict' || flowError === 'invalid')
-  const timerStyle = useAppearanceStore(state => state.timerStyle)
-  const timerFont = useAppearanceStore(state => timerFontOverride ?? state.timerFont)
+  const shared = Boolean(sharedFocus || roomTimer)
   const { t, language } = useI18n()
   const pictureInPicture = useDocumentPictureInPicture()
   const minimalTimerEnabled = useFocusPreferencesStore(state => state.minimalTimer)
@@ -336,7 +336,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
   const [isGuestSignupOpen, setIsGuestSignupOpen] = useState(false)
   const statsPosition = useFocusPreferencesStore(timerStatsPosition)
   const [statsDraft, setStatsDraft] = useState<TimerStatsPosition | null>(null)
-  const showStats = isHomePage && !sharedFocus && !themed && !dailyFlow && !hideMainTimer && !!target
+  const showStats = isHomePage && !shared && !themed && !dailyFlow && !hideMainTimer && !!target
   const statsTarget = showStats && statsPosition === 'corner' ? target?.closest('.workspace-page') : null
   const timerStats = showStats && statsPosition !== 'hidden' && <TimerStats key={user?.id ?? 'guest'}
     inline={statsPosition === 'timer'} paused={isSettingsOpen || isGuestSignupOpen || isAuthModalOpen || isPaywallOpen} />
@@ -592,7 +592,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
 
   // The shared workspace owns the tab title while it is on screen.
   useEffect(() => {
-    if (!target || sharedFocus) return
+    if (!target || shared) return
     if (isRunning && currentSession && (timeRemaining > 0 || isTimeTrackingSession)) {
       const timeStr = formatTime(timerDisplaySeconds)
       const sessionLabel = getSessionTypeLabel(activeSessionType as SessionType)
@@ -600,7 +600,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
     } else {
       document.title = idleTitle
     }
-  }, [target, sharedFocus, idleTitle, getSessionTypeLabel, isRunning, currentSession, timeRemaining, timerDisplaySeconds, activeSessionType, isTimeTrackingSession])
+  }, [target, shared, idleTitle, getSessionTypeLabel, isRunning, currentSession, timeRemaining, timerDisplaySeconds, activeSessionType, isTimeTrackingSession])
 
   const getSessionDuration = useCallback((type: SessionType): number => {
     switch (type) {
@@ -618,7 +618,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
   }, [workDuration, shortBreak, longBreak])
 
   const initiateSession = useCallback(async (type: SessionType): Promise<void> => {
-    if (sharedFocus) return
+    if (shared) return
     if (dailyFlow && (useDailyFlowStore.getState().data.phase !== 'focus' || useDailyFlowStore.getState().error === 'conflict' || useDailyFlowStore.getState().error === 'invalid')) return
     const flow = useDailyFlowStore.getState().data
     const flowTitle = dailyFlow ? flow.tasks.find(task => task.id === flow.queue[0])?.title : undefined
@@ -740,7 +740,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
     emitSessionStart,
     getSessionDuration,
     getSessionTypeLabel,
-    sharedFocus,
+    shared,
     mutateSessions,
     cancelSession,
     playSound,
@@ -841,7 +841,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
   }
 
   const handleStart = async (focusTask?: TaskOption, forceFocus = false) => {
-    if (flowBlocked || sharedFocus) return
+    if (flowBlocked || shared) return
     if (focusTask && (useTimerStore.getState().currentSession || focusTask.completed)) return
     // Prevent multiple rapid clicks (throttled)
     if (isStarting || !canTriggerAction()) return
@@ -1500,7 +1500,7 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
   const sessionLabel = getSessionTypeLabel(activeSessionType)
 
   const overlays = <>
-    <MinimalTimer open={isHomePage && !sharedFocus && minimalTimerEnabled && minimalTimerVisible} onClose={() => setMinimalTimerVisible(false)}
+    <MinimalTimer open={isHomePage && !shared && minimalTimerEnabled && minimalTimerVisible} onClose={() => setMinimalTimerVisible(false)}
       progress={styleProgress} onOpenSettings={openSettings}
       actions={timerActions} formattedTime={displayedTime}
       sessionLabel={sessionLabel}
@@ -1568,12 +1568,10 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
 
   </>
 
-  const [displayedMinutes, displayedSeconds] = displayedTime.split(':')
   const settingsButton = <button type="button" onClick={openSettings} className="pixel-timer-settings" aria-label={t.settingsModal.title} title={t.settingsModal.title}><Settings size={18} aria-hidden="true" /></button>
 
-  return <>
-    {target ? createPortal(studyScene ? (
-      <StudyClock key={studyScene} sharedFocus={sharedFocus} backdrop={sceneBackdrop} variant={studyScene} actions={timerActions} seconds={timerDisplaySeconds}
+  const panel = (view?: TimerView) => studyScene ? (
+      <StudyClock view={view} key={studyScene} sharedFocus={sharedFocus} backdrop={sceneBackdrop} variant={studyScene} actions={timerActions} seconds={timerDisplaySeconds}
         hasSubject={origin.current?.id === currentSession?.id && origin.current?.subject !== undefined}
         progress={progress} type={activeSessionType} home={isHomePage}
         changeMode={handleSessionTypeChange}
@@ -1589,7 +1587,8 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
           initializeWithSettings(studySettings(studyScene))
           previewSessionType(activeSessionType)
         }} />
-    ) : Face ? <Face actions={timerActions} seconds={timerDisplaySeconds} type={activeSessionType} changeType={handleSessionTypeChange} openSettings={openSettings} />
+    ) : view ? <RoomTimerPanel view={view} font={timerFontOverride} plainTrack={modesFirst}>{!presentation && <AppearanceSettings />}</RoomTimerPanel>
+    : Face ? <Face actions={timerActions} seconds={timerDisplaySeconds} type={activeSessionType} changeType={handleSessionTypeChange} openSettings={openSettings} />
     : sharedFocus ?? <div className="flex flex-col items-center" data-timer-panel data-timer-mode={activeSessionType}
       style={hideMainTimer ? { display: 'none' } : undefined}>
       {!hideMainTimer && <TimerAnnouncementPresence />}
@@ -1641,20 +1640,12 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
         modesFirst={modesFirst}
         afterActions={modesFirst ? settingsButton : undefined}
       >
-        <div className="pixel-timer-screen" ref={setPictureInPictureAnchor}
-          style={{ '--timer-progress': `${Math.max(0, Math.min(100, progress))}%` } as CSSProperties}>
-          {(!modesFirst || isTimeTrackingSession) && <div className="pixel-timer-status"><span className="pixel-led timer-mode-marker" aria-hidden="true" />{getSessionTypeLabel(activeSessionType)}</div>}
+        <TimerScreen anchor={setPictureInPictureAnchor} seconds={timerDisplaySeconds} progress={progress} label={sessionLabel}
+          moving={!isPaused} tracking={isTimeTrackingSession} plainTrack={modesFirst} font={timerFontOverride}
+          status={(!modesFirst || isTimeTrackingSession) && sessionLabel}>
           {!presentation && <AppearanceSettings />}
           {!modesFirst && settingsButton}
-          <div className={`pixel-timer-digits ${timerDisplaySeconds >= 6000 ? 'pixel-timer-digits-long' : ''}`} data-timer-font={timerFont} data-timer-style={timerStyle} role="timer" aria-label={sessionLabel}>
-            {timerStyle === 'progress-bar' ? <span className="timer-numerals" style={{ '--timer-character-count': displayedTime.length } as CSSProperties}>
-              <span className="timer-number-card">{displayedMinutes}</span>:<span className="timer-number-card">{displayedSeconds}</span>
-            </span> : <TimerStyleFace moving={!isPaused} style={timerStyle} time={displayedTime} progress={styleProgress} label={sessionLabel} />}
-          </div>
-          {timerStyle === 'progress-bar' && !isTimeTrackingSession && <div className="pixel-timer-track" role="progressbar" aria-label={getSessionTypeLabel(activeSessionType)} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
-            {!modesFirst && Array.from({ length: 24 }, (_, i) => <span key={i} className={progress >= (i + 1) / 24 * 100 ? 'filled' : ''} />)}
-          </div>}
-        </div>
+        </TimerScreen>
 
         {statsPosition === 'timer' && timerStats}
         {dailyFlow && restoreError && <div className="flow-error" role="alert">
@@ -1681,9 +1672,10 @@ export function PomodoroTimerRuntime({ target, returnHref, face: Face, studyScen
           hasTaskOptions={taskOptions.length > 0}
         />}
       </TimerControls>
-    </div>,
-    target
-    ) : null}
+    </div>
+
+  return <>
+    {target ? createPortal(!sharedFocus && roomTimer ? roomTimer(panel) : panel(), target) : null}
     {statsTarget && createPortal(timerStats, statsTarget)}
     {currentSession && (!target || hideMainTimer) && (!isHomePage || !minimalTimerEnabled) && <FloatingTimer progress={styleProgress} actions={timerActions} formattedTime={displayedTime}
       sessionLabel={sessionLabel} href={returnHref} />}

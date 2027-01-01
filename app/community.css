@@ -509,6 +509,19 @@ body:has(.paywall-dialog[open]) { overflow: hidden; }
 .paywall-terms a { text-decoration: underline; text-underline-offset: 3px; }
 .paywall-terms a:hover { color: var(--pixel-ink); }
 .paywall-terms a:active { color: var(--pixel-tomato-ink); }
+.community-dialog.change-plan { width: min(520px, calc(100vw - 24px)); }
+.change-plan .paywall-purchase { font-size: 14px; line-height: 1.55; }
+.change-plan-current { padding: 1px 6px; border: 1px solid var(--pixel-line); border-radius: var(--theme-control-radius, 2px); color: var(--pixel-ink); font-size: 11px; font-weight: 600; }
+.change-plan-note { margin-top: 16px; font-size: 13px; line-height: 1.55; }
+.change-plan-totals { margin-top: 18px; }
+.change-plan-totals > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.change-plan-totals > div + div { margin-top: 6px; }
+.change-plan-totals dd { margin-left: auto; font-variant-numeric: tabular-nums; }
+.change-plan-totals .change-plan-due { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--offer-rule); font-size: 16px; font-weight: 650; }
+.change-plan-error { margin-top: 14px; color: var(--pixel-tomato-ink); font-size: 13px; font-weight: 550; }
+.change-plan-done { display: flex; align-items: flex-start; gap: 8px; }
+.change-plan-done svg { flex: none; margin-top: 1px; color: var(--pixel-growth); }
+.paywall-retry { margin-top: 14px; }
 .paywall-dialog :is(button, a):focus-visible { outline: 2px solid var(--pixel-ink); outline-offset: 3px; }
 @media (max-width: 600px) {
   .paywall-dialog .community-dialog-heading { padding: 16px 60px 16px 18px; }

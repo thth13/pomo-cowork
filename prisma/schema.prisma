@@ -79,6 +79,8 @@ model User {
   blockedBy UserBlock[] @relation("BlockBlocked")
   sentFocusInvites FocusSession[] @relation("FocusSender")
   receivedFocusInvites FocusSession[] @relation("FocusRecipient")
+  hostedGroups GroupSession[]
+  groupMemberships GroupMember[]
   sessions PomodoroSession[]
   settings UserSettings?
   settingsChanges SettingsChange[]
@@ -346,6 +348,7 @@ model Room {
   invites      RoomInvite[]
   chatMessages ChatMessage[]
   challenge    RoomChallenge?
+  groupSessions GroupSession[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1104,4 +1107,53 @@ model FocusSession {
   @@index([senderId, status])
   @@index([recipientId, status])
   @@map("focus_sessions")
+}
+
+/// One timer for everyone, fixed in advance. The current phase follows from startsAt and the plan, see lib/groups/schedule.ts.
+model GroupSession {
+  id          String   @id @default(cuid())
+  /// Empty for the sessions Pomo schedules itself
+  hostId      String?
+  roomId      String?
+  title       String?  @db.VarChar(60)
+  startsAt    DateTime
+  endsAt      DateTime
+  minutes     Int
+  rounds      Int
+  rest        Int
+  /// Empty means everything the group signed up for
+  goalMinutes Int?
+  createdAt   DateTime @default(now())
+
+  host    User?         @relation(fields: [hostId], references: [id], onDelete: SetNull)
+  room    Room?         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  members GroupMember[]
+
+  @@index([endsAt, startsAt])
+  @@index([roomId, endsAt])
+  @@index([hostId])
+  @@map("group_sessions")
+}
+
+model GroupMember {
+  id         String    @id @default(cuid())
+  sessionId  String
+  userId     String
+  task       String?   @db.VarChar(100)
+  /// Latecomers start with a later round
+  firstRound Int       @default(1)
+  /// Last round this member takes part in; 0 until the check-in
+  round      Int       @default(0)
+  enteredAt  DateTime?
+  leftAt     DateTime?
+  /// Last round saved to the member's own focus history
+  credited   Int       @default(0)
+  joinedAt   DateTime  @default(now())
+
+  session GroupSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+  @@map("group_members")
 }

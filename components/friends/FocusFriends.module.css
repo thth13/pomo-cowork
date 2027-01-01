@@ -1,51 +1,25 @@
-.dialog:global(.community-dialog) {
-  --pad: 22px;
+.friends {
+  --pad: 18px;
   --soft: color-mix(in srgb, var(--pixel-ink) 6%, var(--pixel-paper));
   --rule: color-mix(in srgb, var(--pixel-ink) 14%, transparent);
   --quiet: color-mix(in srgb, var(--pixel-ink) 74%, var(--pixel-paper));
   --leaf: color-mix(in srgb, var(--pixel-growth) 64%, var(--pixel-ink));
   --wash: color-mix(in srgb, var(--pixel-growth) 12%, var(--pixel-paper));
   --curve: clamp(4px, var(--theme-control-radius, 8px), 12px);
-  width: min(454px, calc(100vw - 24px));
-  max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  border-width: 1px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   text-align: left;
   text-shadow: none;
   font-size: 13px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
 }
-.dialog[open], .dialog :global(.community-dialog-body) {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-/* Keep the tabs under the pointer when a shorter list replaces the current one. */
-.dialog:global(.community-dialog)[open]:has(.tabs) {
-  --tab-top: max(calc(14px + env(safe-area-inset-top)), calc((100dvh - 630px) / 2));
-  margin-top: var(--tab-top);
-  max-height: calc(100dvh - var(--tab-top) - 14px - env(safe-area-inset-bottom));
-}
-.dialog :global(.community-dialog-body) { padding: 0; }
-.dialog :global(.community-dialog-heading) {
-  align-items: center;
-  flex: none;
-  padding: 10px 10px 6px var(--pad);
-  border: 0;
-}
-.dialog :global(.community-dialog-heading) h2 {
-  font-family: var(--font-pixel), monospace;
-  font-size: 14px;
-  line-height: 1.8;
-  letter-spacing: -.035em;
-  font-weight: 400;
-}
-.dialog :global(.community-dialog-heading) button { background: transparent; border: 0; color: var(--quiet); box-shadow: none; }
-.dialog button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.dialog button:focus-visible { outline: 2px solid var(--pixel-ink); outline-offset: 2px; }
-.dialog svg { flex: none; }
-.dialog ul { margin: 0; padding: 0; list-style: none; }
+.friends button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.friends button:focus-visible { outline: 2px solid var(--pixel-ink); outline-offset: 2px; }
+.friends svg { flex: none; }
+.friends ul { margin: 0; padding: 0; list-style: none; }
 .tabs {
   display: flex;
   align-items: stretch;
@@ -144,7 +118,7 @@
   border-radius: var(--curve);
 }
 .avatar { position: relative; flex: none; }
-.dialog .skeletonAvatar { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+.friends .skeletonAvatar { flex: none; width: 40px; height: 40px; border-radius: 50%; }
 .skeletonText { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; }
 .skeletonText > span { max-width: 100%; }
 .week .skeletonText { min-height: 51px; align-content: center; }
@@ -203,6 +177,10 @@
 .feedback, .alert { padding: 10px 12px; font-size: 12px; text-align: left; }
 .feedback { margin-bottom: 12px; }
 .feedback button { text-decoration: underline; }
+/* Before there is a list: a visitor without an account, or a session that is already running. */
+.notice { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px var(--pad) 32px; text-align: center; }
+.notice p { max-width: 30ch; color: var(--quiet); text-wrap: pretty; }
+.notice strong { font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
 .waiting small, .session small { overflow-wrap: anywhere; }
 .search {
   display: flex;
@@ -338,9 +316,9 @@
 }
 .reply { display: flex; gap: 10px; width: min(100%, 264px); }
 .reply button { flex: 1; padding-inline: 8px; }
-.dialog button:disabled { opacity: .52; cursor: not-allowed; }
+.friends button:disabled { opacity: .52; cursor: not-allowed; }
 @media (hover: hover) {
-  .dialog button:is(.back,.link,.person):hover, .tabs button:hover { color: var(--pixel-accent); }
+  .friends button:is(.back,.link,.person):hover, .tabs button:hover { color: var(--pixel-accent); }
   .action:hover, .icon:hover { background: var(--soft); }
   .join:hover { background: var(--leaf); color: var(--pixel-paper); }
   .primary:hover { opacity: .9; }
@@ -351,7 +329,7 @@
   .search input { font-size: 16px; }
 }
 @media (max-width: 430px) {
-  .dialog:global(.community-dialog) { --pad: 14px; }
+  .friends { --pad: 14px; }
   .tabs { gap: 12px; justify-content: space-between; }
   .tabs button { font-size: 12px; }
   .week { padding: 12px; }
@@ -362,7 +340,6 @@
   .stats dd { font-size: 13px; }
 }
 @media (max-height: 460px) {
-  .dialog :global(.community-dialog-heading) { padding-block: 2px; }
   .session { padding-block: 8px; }
 }
 @media (forced-colors: active) {
