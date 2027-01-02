@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { flushTogglExports } from '@/lib/toggl'
 import { prisma } from '@/lib/db'
-import { notifyChatRemoval } from '@/lib/chatRemoval'
+import { deleteSession } from '@/lib/deleteSession'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { SessionStatus, SessionType } from '@/types'
@@ -276,42 +276,7 @@ export async function DELETE(
 
     if (session.status === 'PAIRED') return NextResponse.json({ error: 'STALE' }, { status: 409 })
 
-    // Delete related chat messages (work_start and session_complete messages for this session)
-    // We'll delete messages that match the session's task and were created around the same time
-    const sessionStart = new Date(session.startedAt)
-    const timeBuffer = 10000 // 10 seconds buffer
-    const startTimeMin = new Date(sessionStart.getTime() - timeBuffer)
-    const startTimeMax = new Date(sessionStart.getTime() + timeBuffer)
-
-    const chatWhere = {
-      where: {
-        userId: payload.userId,
-        roomId: session.roomId ?? null,
-        actionTask: session.task,
-        actionType: { in: ['work_start', 'session_complete', 'time_tracking_start'] },
-        createdAt: {
-          gte: startTimeMin,
-          lte: session.completedAt 
-            ? new Date(new Date(session.completedAt).getTime() + timeBuffer)
-            : startTimeMax
-        }
-      }
-    }
-
-    const messagesToDelete = await prisma.chatMessage.findMany({
-      ...chatWhere,
-      select: { id: true }
-    })
-
-    await prisma.chatMessage.deleteMany(chatWhere)
-
-    // Delete the session
-    await prisma.pomodoroSession.delete({
-      where: { id: params.id }
-    })
-
-    const removedMessageIds = messagesToDelete.map((m) => m.id)
-    await notifyChatRemoval(removedMessageIds)
+    const removedMessageIds = await deleteSession(session)
 
     return NextResponse.json({ success: true, removedMessageIds })
 

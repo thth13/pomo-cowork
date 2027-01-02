@@ -10,12 +10,12 @@ export default function ProjectActions({ title, disabled, onRename, onDelete, ki
   disabled: boolean
   onRename: () => void
   onDelete: () => void
-  kind?: 'project' | 'task'
+  kind?: 'project' | 'task' | 'entry'
 }) {
   const { language } = useI18n()
   const text = (en: string, es: string) => language === 'es' ? es : en
   const id = useId()
-  const actionsLabel = kind === 'task' ? text('Task actions', 'Acciones de la tarea') : text('Project actions', 'Acciones del proyecto')
+  const actionsLabel = kind === 'entry' ? text('Entry actions', 'Acciones del registro') : kind === 'task' ? text('Task actions', 'Acciones de la tarea') : text('Project actions', 'Acciones del proyecto')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
@@ -64,7 +64,7 @@ export default function ProjectActions({ title, disabled, onRename, onDelete, ki
       onClick={() => position ? close(true) : open()} onKeyDown={event => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); open(event.key === 'ArrowUp') }
       }}><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="4" r="1.4" /><circle cx="9" cy="9" r="1.4" /><circle cx="9" cy="14" r="1.4" /></svg></button>
-    {position && createPortal(<div ref={menuRef} id={id} role="menu" aria-label={`${actionsLabel}: ${title}`} className="focus-project-actions-menu" data-i18n-ignore style={position}
+    {position && createPortal(<div ref={menuRef} id={id} role="menu" aria-label={`${actionsLabel}: ${title}`} className={`focus-project-actions-menu${kind === 'entry' ? ' entry-actions-menu' : ''}`} data-i18n-ignore style={position}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close() }}
       onKeyDown={event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true) }
@@ -77,7 +77,7 @@ export default function ProjectActions({ title, disabled, onRename, onDelete, ki
           items[next]?.focus()
         }
       }}>
-      <button type="button" role="menuitem" tabIndex={-1} disabled={disabled} onClick={() => { close(true); onRename() }}><Pencil size={15} aria-hidden="true" />{kind === 'project' ? text('Edit project', 'Editar proyecto') : text('Rename', 'Renombrar')}</button>
+      <button type="button" role="menuitem" tabIndex={-1} disabled={disabled} onClick={() => { close(true); onRename() }}><Pencil size={15} aria-hidden="true" />{kind === 'project' ? text('Edit project', 'Editar proyecto') : kind === 'entry' ? text('Edit', 'Editar') : text('Rename', 'Renombrar')}</button>
       <button type="button" role="menuitem" tabIndex={-1} className="focus-project-actions-danger" disabled={disabled} onClick={() => { close(true); onDelete() }}><Trash2 size={15} aria-hidden="true" />{text('Delete', 'Eliminar')}</button>
     </div>, document.body)}
   </>

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
 import { listFocusProjects } from '@/lib/focusProjects'
 import { verifyToken, getTokenFromHeader } from '@/lib/auth'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
         userId: decoded.userId,
         ...(project ? { workProjectId: project.id } : { OR: [{ projectName: taskName }, { projectName: null, task: taskName! }] }),
         type: { in: ['WORK', 'TIME_TRACKING'] },
-        status: { in: ['COMPLETED', 'CANCELLED'] },
+        status: { in: personalStatuses },
       },
       orderBy: { startedAt: 'desc' },
       select: {

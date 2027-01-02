@@ -554,6 +554,8 @@ model PomodoroSession {
   pausedAt         DateTime?
   remainingSeconds  Int?
   experienceAwarded Int @default(0)
+  /// Minutes the timer measured, kept once the duration is edited by hand
+  recordedMinutes   Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

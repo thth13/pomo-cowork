@@ -3,6 +3,7 @@ import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { prisma } from '@/lib/db'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     const sessions = await prisma.pomodoroSession.findMany({
       where: {
         userId: user.userId,
-        status: { in: ['COMPLETED', 'CANCELLED'] },
+        status: { in: personalStatuses },
         ...sessionStartRange(range),
       },
       select: {

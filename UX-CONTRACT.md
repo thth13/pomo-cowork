@@ -404,7 +404,7 @@ identity and owner-scoped PomodoroSession records. Existing `/stats` Pro behavio
 preserved: the weekly overview is available to authenticated users, while detailed
 analytics require active Pro access, checked on the new endpoint. Navbar, AuthModal,
 I18nProvider, global scrollbar tokens, and `lib/ranks.ts` remain canonical owners.
-There are no writes, schema migrations, new billing rules, or fabricated user records.
+Apart from time entry edits below, there are no writes, schema migrations, new billing rules, or fabricated user records.
 
 Basic accounts also see an all-time work-session summary below the weekly overview,
 using only the real API summary: total focused minutes, total sessions
@@ -430,6 +430,21 @@ by token/user/timezone, refreshes on focus/minute, and bounds requests to 20 sec
 Authentication failure hides data and provides sign-in; loading, empty, error/retry,
 stale-refresh and Pro states are explicit. New-user empty states return to the timer.
 Only static review, targeted lint and design audits are run under the user's instructions.
+
+`TimeEntries` lists finished focus and time-tracking entries after the focus map,
+score and mountain blocks, or below the time report when there are no sessions to chart.
+It takes the left half of the page (focus windows and Together fill the right; one column
+up to 900px), and both columns end level. On see-through themes this row has a denser
+surface. Entries come eight per page (twelve once Together has sessions to show),
+grouped by day, with an optional day filter. `/api/statistics/entries` owns listing,
+editing and deletion for active Pro accounts; others see a locked panel that opens
+the paywall. Editing covers project, task or name, start and duration, and an entry
+cannot end in the future. Edit and Delete live in each row's `ProjectActions` menu. Raising the duration above what the timer recorded gives
+the entry an `_EXTENDED` status. Statistics only the owner sees include it
+(`personalStatuses`, `personalStatusSql`); leaderboards, rooms, public profiles and
+comparisons with others take only COMPLETED and CANCELLED and leave it out. The form
+warns before saving and the list marks the entry. Going back to the
+recorded duration or less ranks it again. Experience and streaks already awarded do not change.
 
 ## Timer appearance
 

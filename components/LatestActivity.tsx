@@ -6,6 +6,7 @@ import { faEllipsisVertical, faPen, faPlus, faTrash } from '@fortawesome/free-so
 import ConfirmModal from '@/components/ConfirmModal'
 import { PomodoroSession, SessionStatus, SessionType } from '@/types'
 import { TaskOption } from '@/types/task'
+import { isExtended } from '@/lib/timeEntries'
 
 type LatestActivityProps = {
   token: string | null
@@ -797,6 +798,7 @@ export default function LatestActivity({ token, isAuthenticated, onChange, previ
                           {entry.status === SessionStatus.CANCELLED && 'Cancelled'}
                           {entry.status === SessionStatus.ACTIVE && 'Active'}
                           {entry.status === SessionStatus.PAUSED && 'Paused'}
+                          {isExtended(entry.status) && 'Off leaderboard'}
                         </span>
                         <div className="relative">
                           <button

@@ -46,7 +46,7 @@ export function useStatistics() {
     ([url, auth, zone]: NonNullable<typeof key>) => fetchStatistics<DashboardStatisticsData>(url, auth, zone), options)
   const refresh = useCallback(() => {
     void mutate()
-    if (token) void mutateCache(key => Array.isArray(key) && key[1] === token && (key[0] === '/api/statistics/report' || (key[0] === '/api/statistics' && key[3] === 'range')))
+    if (token) void mutateCache(key => Array.isArray(key) && key[1] === token && (key[0] === '/api/statistics/report' || key[0] === '/api/statistics/entries' || (key[0] === '/api/statistics' && key[3] === 'range')))
   }, [mutate, mutateCache, token])
   useEffect(() => {
     window.addEventListener('session-completed', refresh)

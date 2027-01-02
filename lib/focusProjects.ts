@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, personalStatusSql } from '@/lib/sessionStatsSql'
 
 export async function listFocusProjects(userId: string) {
   const effectiveMinutes = getEffectiveSessionMinutesSql('s')
@@ -13,7 +13,7 @@ export async function listFocusProjects(userId: string) {
       FROM "pomodoro_sessions" AS "s"
       WHERE "s"."userId" = ${userId}
         AND "s"."type" IN ('WORK', 'TIME_TRACKING')
-        AND "s"."status" IN ('COMPLETED', 'CANCELLED')
+        AND "s"."status" IN (${personalStatusSql})
       GROUP BY "s"."workProjectId", "s"."taskRecordId"
     `),
   ])

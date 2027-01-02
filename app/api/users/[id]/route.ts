@@ -1,3 +1,4 @@
+import { extendedStatuses } from '@/lib/timeEntries'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getEffectiveMinutes } from '@/lib/sessionStats'
@@ -62,7 +63,7 @@ export async function GET(
     const totalFocusMinutes = focusSessions.reduce((sum, session) => sum + getEffectiveMinutes(session), 0)
 
     const totalSessions = await prisma.pomodoroSession.count({
-      where: { userId },
+      where: { userId, status: { notIn: extendedStatuses } },
     })
 
     // Get completed sessions count
@@ -97,6 +98,7 @@ export async function GET(
     const recentSessions = await prisma.pomodoroSession.findMany({
       where: {
         userId,
+        status: { notIn: extendedStatuses },
         OR: [{ projectId: null }, { project: { visibility: 'PUBLIC' } }],
         createdAt: {
           gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)

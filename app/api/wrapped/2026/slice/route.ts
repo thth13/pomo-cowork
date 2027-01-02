@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql, sessionStartRange, sessionStartSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, personalStatusSql, sessionStartRange, sessionStartSql } from '@/lib/sessionStatsSql'
 import { buildYearSlice } from '@/lib/wrapped/slice'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 const json = (body: unknown, status = 200) =>
@@ -10,6 +11,8 @@ const json = (body: unknown, status = 200) =>
 // Pad both ends for IANA offsets. The aggregator checks the exact local year.
 const from = new Date('2025-12-31T00:00:00Z'), to = new Date('2027-01-02T00:00:00Z')
 const focus = { status: { in: ['COMPLETED', 'CANCELLED'] }, type: { in: ['WORK', 'TIME_TRACKING'] } }
+// The owner's own sessions also include time added by hand.
+const personalFocus = { ...focus, status: { in: personalStatuses } }
 const timing = {
   type: true, status: true, duration: true, remainingSeconds: true, startedAt: true, originalStartedAt: true,
   endedAt: true, completedAt: true, pausedAt: true,
@@ -57,7 +60,7 @@ async function sharedSessions(userId: string) {
     WITH mine AS (
       SELECT "s"."id", "s"."startedAt" AS a, "s"."startedAt" + (${getEffectiveSessionMinutesSql('s')})::int * INTERVAL '1 minute' AS b
       FROM "pomodoro_sessions" "s"
-      WHERE "s"."userId" = ${userId} AND "s"."type" IN ('WORK', 'TIME_TRACKING') AND "s"."status" IN ('COMPLETED', 'CANCELLED')
+      WHERE "s"."userId" = ${userId} AND "s"."type" IN ('WORK', 'TIME_TRACKING') AND "s"."status" IN (${personalStatusSql})
         AND "s"."startedAt" >= TIMESTAMP '2025-12-31' AND "s"."startedAt" < TIMESTAMP '2027-01-02'
     )
     SELECT mine.id FROM mine WHERE mine.b > mine.a AND EXISTS (
@@ -85,7 +88,7 @@ export async function GET(request: NextRequest) {
         SELECT EXISTS (
           SELECT 1 FROM "pomodoro_sessions" "s"
           WHERE "s"."userId" = ${userId}
-            AND "s"."type" IN ('WORK', 'TIME_TRACKING') AND "s"."status" IN ('COMPLETED', 'CANCELLED')
+            AND "s"."type" IN ('WORK', 'TIME_TRACKING') AND "s"."status" IN (${personalStatusSql})
             AND ${sessionStartSql} >= (TIMESTAMP '2026-01-01' AT TIME ZONE ${timezone} AT TIME ZONE 'UTC')
             AND ${sessionStartSql} < (TIMESTAMP '2027-01-01' AT TIME ZONE ${timezone} AT TIME ZONE 'UTC')
             AND ${sessionStartSql} <= (NOW() AT TIME ZONE 'UTC')
@@ -95,7 +98,7 @@ export async function GET(request: NextRequest) {
     }
     const [sessions, company] = await Promise.all([
       prisma.pomodoroSession.findMany({
-        where: { userId, ...focus, ...sessionStartRange({ gte: from, lt: to }) }, select: {
+        where: { userId, ...personalFocus, ...sessionStartRange({ gte: from, lt: to }) }, select: {
           id: true, ...timing, workProjectId: true, projectName: true, project: { select: { id: true, workProjectId: true, name: true } },
         },
       }).then(rows => withProjects(userId, rows)),

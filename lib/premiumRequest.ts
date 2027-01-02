@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import type { NextRequest } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getTokenFromHeader, verifyToken } from '@/lib/auth'
 import { isValidAnonymousId } from '@/lib/anonymousProfile'
@@ -20,4 +20,12 @@ export async function premiumRequestUserId(request: NextRequest) {
     select: { user: { select: { isPro: true, proExpiresAt: true } } },
   })
   return hasActiveProAccess(access?.user) ? id : null
+}
+
+/** The user ID, or the response to send when the request has no active Pro access. */
+export async function requireProUser(request: NextRequest): Promise<string | NextResponse> {
+  const userId = await premiumRequestUserId(request)
+  const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { isPro: true, proExpiresAt: true } }) : null
+  if (!userId || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return hasActiveProAccess(user) ? userId : NextResponse.json({ error: 'Pro access required' }, { status: 403 })
 }

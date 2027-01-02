@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { memoryFacts } from '@/lib/beepMemory'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, personalStatusSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export function beepTimezone(value: unknown): string {
   if (typeof value !== 'string' || value.length > 80) return 'UTC'
@@ -25,27 +25,27 @@ export async function getBeepPersonalContext(userId: string, timezone: string) {
     prisma.$queryRaw<{ day: string; focusMinutes: number; completedSessions: number; stoppedSessions: number }[]>(Prisma.sql`
       SELECT to_char((${attribution} AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}, 'YYYY-MM-DD') AS day,
         COALESCE(SUM(${effective}), 0)::integer AS "focusMinutes",
-        COUNT(*) FILTER (WHERE s.status = 'COMPLETED')::integer AS "completedSessions",
-        COUNT(*) FILTER (WHERE s.status = 'CANCELLED')::integer AS "stoppedSessions"
+        COUNT(*) FILTER (WHERE s.status IN ('COMPLETED', 'COMPLETED_EXTENDED'))::integer AS "completedSessions",
+        COUNT(*) FILTER (WHERE s.status IN ('CANCELLED', 'CANCELLED_EXTENDED'))::integer AS "stoppedSessions"
       FROM pomodoro_sessions s
       WHERE s."userId" = ${userId} AND s.type IN ('WORK', 'TIME_TRACKING')
-        AND s.status IN ('COMPLETED', 'CANCELLED')
+        AND s.status IN (${personalStatusSql})
         AND ${attribution} >= (LEAST((${today}::date - 29)::timestamp, date_trunc('month', ${today}::date::timestamp)) AT TIME ZONE ${timezone}) AT TIME ZONE 'UTC'
         AND ${attribution} <= ${now}
       GROUP BY day ORDER BY day DESC
     `),
     prisma.$queryRaw<{ at: Date; type: string; status: string; minutes: number; task: string; project: string | null }[]>(Prisma.sql`
-      SELECT ${attribution} AS at, s.type, s.status, (${effective})::integer AS minutes,
+      SELECT ${attribution} AS at, s.type, REPLACE(s.status, '_EXTENDED', '') AS status, (${effective})::integer AS minutes,
         LEFT(s.task, 80) AS task, LEFT(s."projectName", 60) AS project
       FROM pomodoro_sessions s
       WHERE s."userId" = ${userId} AND s.type IN ('WORK', 'TIME_TRACKING')
-        AND s.status IN ('COMPLETED', 'CANCELLED') AND ${attribution} <= ${now}
+        AND s.status IN (${personalStatusSql}) AND ${attribution} <= ${now}
       ORDER BY ${attribution} DESC, s.id DESC LIMIT 6
     `),
     prisma.$queryRaw<{ at: Date }[]>(Prisma.sql`
       SELECT ${attribution} AS at FROM pomodoro_sessions s
       WHERE s."userId" = ${userId} AND s.type IN ('WORK', 'TIME_TRACKING')
-        AND s.status = 'COMPLETED' AND ${attribution} <= ${now}
+        AND s.status IN ('COMPLETED', 'COMPLETED_EXTENDED') AND ${attribution} <= ${now}
       ORDER BY ${attribution} DESC, s.id DESC LIMIT 1
     `),
   ])

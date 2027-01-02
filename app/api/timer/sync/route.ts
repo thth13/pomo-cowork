@@ -1,3 +1,4 @@
+import { finishedEntries } from '@/lib/timeEntries'
 import type { PomodoroSession, Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
@@ -93,7 +94,7 @@ async function finish(tx: Prisma.TransactionClient, userId: string, session: Off
   } else {
     if (!isClientSessionId(session.id)) return null
     const recorded = await tx.pomodoroSession.findMany({
-      where: { userId, type: { in: ['WORK', 'TIME_TRACKING'] }, status: { in: ['COMPLETED', 'CANCELLED'] }, startedAt: { lt: endedAt }, endedAt: { gt: session.startedAt } },
+      where: { userId, ...finishedEntries, startedAt: { lt: endedAt }, endedAt: { gt: session.startedAt } },
       select: { startedAt: true, endedAt: true, duration: true },
     })
     if (overlapsRecorded(session, recorded)) return null

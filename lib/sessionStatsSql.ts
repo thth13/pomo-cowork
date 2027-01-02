@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client'
+import { personalStatuses } from '@/lib/timeEntries'
 
 const sessionColumn = (tableAlias: string, column: string) =>
   Prisma.raw(`"${tableAlias}"."${column}"`)
@@ -10,6 +11,9 @@ export const sessionStartRange = (range: { gte: Date; lt: Date }) => ({
     { originalStartedAt: null, startedAt: range },
   ],
 })
+
+/** Status list for statistics that only the owner sees; shared rankings must not use it. */
+export const personalStatusSql = Prisma.join(personalStatuses)
 
 export const sessionStartSql = Prisma.sql`COALESCE("s"."originalStartedAt", "s"."startedAt")`
 

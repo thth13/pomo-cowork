@@ -2,6 +2,7 @@ import { getEffectiveMinutes, getSessionAttributionDate, getSessionEnd, type Ses
 import { getRankProgress } from '@/lib/ranks'
 import { shiftDate, weekday, weekStart } from '@/lib/calendar'
 import { buildFocusOverview, focusScore, peakFocusHour, type CustomOverviewData, type FocusBucket, type FocusOverviewData, type OverviewRange } from '@/lib/focusOverview'
+import { originalStatus } from '@/lib/timeEntries'
 
 export { shiftDate } from '@/lib/calendar'
 
@@ -116,7 +117,8 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
   let longestSession = 0, longestSessionDate: string | null = null, previousLongestSession = 0
 
   for (const session of sessions) {
-    if (session.status !== 'COMPLETED' && session.status !== 'CANCELLED') continue
+    const status = originalStatus(session.status)
+    if (status !== 'COMPLETED' && status !== 'CANCELLED') continue
     const start = getSessionAttributionDate(session)
     if (!Number.isFinite(start.getTime()) || start > now) continue
     const minutes = getEffectiveMinutes(session)
@@ -127,7 +129,7 @@ export function buildStatistics(sessions: StatisticsSession[], experience: numbe
       continue
     }
     if (session.type !== 'WORK' && session.type !== 'TIME_TRACKING') continue
-    const completed = session.status === 'COMPLETED' || session.type === 'TIME_TRACKING'
+    const completed = status === 'COMPLETED' || session.type === 'TIME_TRACKING'
     const key = dateKey(start)
     if (key > today) continue
     const day = daily.get(key) ?? emptyDay(key)

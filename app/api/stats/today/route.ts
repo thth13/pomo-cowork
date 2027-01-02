@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { prisma } from '@/lib/db'
-import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, personalStatusSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,7 +92,9 @@ export async function GET(request: NextRequest) {
           "s"."status",
           ${effectiveMinutes} AS "minutes"
         FROM "pomodoro_sessions" AS "s"
-        WHERE "s"."status" IN ('COMPLETED', 'CANCELLED')
+        WHERE ("s"."status" IN ('COMPLETED', 'CANCELLED')
+            -- Only the person's own totals below include time they added by hand.
+            OR ("s"."userId" = ${currentUserId} AND "s"."status" IN (${personalStatusSql})))
           AND ${sessionStartSql} >= ${range.start}
           AND ${sessionStartSql} < ${range.end}
       ),
@@ -104,7 +106,7 @@ export async function GET(request: NextRequest) {
           ), 0)::integer AS "focusMinutes",
           COUNT(*) FILTER (WHERE "p"."type" = 'WORK')::integer AS "pomodoros"
         FROM "users" AS "u"
-        LEFT JOIN "periodSessions" AS "p" ON "p"."userId" = "u"."id"
+        LEFT JOIN "periodSessions" AS "p" ON "p"."userId" = "u"."id" AND "p"."status" IN ('COMPLETED', 'CANCELLED')
         WHERE "u"."isAnonymous" = false
         GROUP BY "u"."id"
       ),
@@ -123,7 +125,7 @@ export async function GET(request: NextRequest) {
       "personalStats" AS (
         SELECT
           COUNT(*) FILTER (
-            WHERE "type" = 'WORK' AND "status" = 'COMPLETED'
+            WHERE "type" = 'WORK' AND "status" IN ('COMPLETED', 'COMPLETED_EXTENDED')
           )::integer AS "pomodoros",
           COALESCE(SUM("minutes") FILTER (
             WHERE "type" IN ('WORK', 'TIME_TRACKING')

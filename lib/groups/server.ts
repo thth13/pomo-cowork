@@ -10,6 +10,7 @@ import {
 } from './schedule'
 import { leaveGroup, lockUser, planOf, progressOf } from './settle'
 import type { GroupAction, GroupError, GroupHistory, GroupSession, NewGroup } from './types'
+import { personalStatuses } from '@/lib/timeEntries'
 
 type Tx = Prisma.TransactionClient
 
@@ -133,7 +134,7 @@ export async function groupHistory(userId: string, timezone: string): Promise<Gr
   if (groupDays.size) {
     const focus = await prisma.pomodoroSession.findMany({
       // A day of margin, because the first day begins at midnight in the person's own zone.
-      where: { userId, status: { in: ['COMPLETED', 'CANCELLED'] }, type: { in: ['WORK', 'TIME_TRACKING'] },
+      where: { userId, status: { in: personalStatuses }, type: { in: ['WORK', 'TIME_TRACKING'] },
         startedAt: { gte: new Date(+sessions[0].startsAt - 24 * 60 * 60 * 1000) } },
       select: { type: true, status: true, duration: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
     })

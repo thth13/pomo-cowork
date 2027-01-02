@@ -7,6 +7,7 @@ import { prisma } from '@/lib/db'
 import { hasActiveProAccess } from '@/lib/proAccess'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
 import type { TimeReportEntry } from '@/lib/timeReport'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     const range = { gte: from, lt: until }
     const sessions = await prisma.pomodoroSession.findMany({
       where: {
-        userId, type: { in: ['WORK', 'TIME_TRACKING'] }, status: { in: ['COMPLETED', 'CANCELLED'] },
+        userId, type: { in: ['WORK', 'TIME_TRACKING'] }, status: { in: personalStatuses },
         ...sessionStartRange(range),
       },
       select: {

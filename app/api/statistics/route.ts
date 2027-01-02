@@ -5,6 +5,7 @@ import { premiumRequestUserId } from '@/lib/premiumRequest'
 import { hasActiveProAccess } from '@/lib/pro'
 import { buildStatistics } from '@/lib/statistics'
 import { validCalendarDate, zonedDate } from '@/lib/calendar'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     const access = hasActiveProAccess(user) ? 'pro' : 'basic'
     if (from && access !== 'pro') return NextResponse.json({ error: 'Pro access required' }, { status: 403 })
     const sessions = await prisma.pomodoroSession.findMany({
-        where: { userId, status: { in: ['COMPLETED', 'CANCELLED'] }, type: { in: ['WORK', 'TIME_TRACKING', 'SHORT_BREAK', 'LONG_BREAK'] } },
+        where: { userId, status: { in: personalStatuses }, type: { in: ['WORK', 'TIME_TRACKING', 'SHORT_BREAK', 'LONG_BREAK'] } },
         select: { id: true, type: true, status: true, task: true, projectName: true, workProjectId: true, duration: true, originalStartedAt: true, startedAt: true, endedAt: true, completedAt: true, pausedAt: true, remainingSeconds: true },
         orderBy: { startedAt: 'asc' },
     })

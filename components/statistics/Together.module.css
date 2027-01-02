@@ -36,6 +36,14 @@
 .days { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--pixel-line); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
 .empty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--pixel-muted); font-size: 13px; line-height: 1.5; }
 
+/* Beside the time entries the panel has half the page. */
+@container (max-width: 700px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .totals { gap: 14px; }
+  .totals > div + div { padding-left: 14px; }
+  .totals dd { font-size: 20px; }
+}
+
 @media (max-width: 760px) {
   .columns { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 18px; padding-top: 18px; }
   .totals { gap: 10px; }

@@ -11,6 +11,7 @@ import { ranksCopy } from '@/lib/i18n/ranks'
 import FocusHero from './FocusHero'
 import FocusOverview from './FocusOverview'
 import TimeReport from './TimeReport'
+import TimeEntries, { LockedTimeEntries } from './TimeEntries'
 import Together from './Together'
 import FocusHeatmap from './FocusHeatmap'
 import FocusDNA, { FocusScore } from './FocusDNA'
@@ -33,10 +34,12 @@ function StatisticsPreviewCard({ children, locked }: { children: ReactNode; lock
   </div>
 }
 
-function StatisticsSections({ data, details, locked = false }: {
+function StatisticsSections({ data, details, locked = false, children }: {
   data: StatisticsData
   details: StatisticsDetails
   locked?: boolean
+  /** Shown after the third block. */
+  children?: ReactNode
 }) {
   return <div className="insight-sections">
     <StatisticsPreviewCard locked={locked}><FocusHeatmap data={data} details={details} /></StatisticsPreviewCard>
@@ -45,6 +48,7 @@ function StatisticsSections({ data, details, locked = false }: {
       <StatisticsPreviewCard locked={locked}><FocusDNA details={details} /></StatisticsPreviewCard>
     </div>
     <StatisticsPreviewCard locked={locked}><FocusMountain data={data} details={details} /></StatisticsPreviewCard>
+    {children}
     <div className="insight-records-row">
       <StatisticsPreviewCard locked={locked}><PersonalRecords details={details} /></StatisticsPreviewCard>
       <StatisticsPreviewCard locked={locked}><WeekComparison data={data} /></StatisticsPreviewCard>
@@ -63,6 +67,12 @@ export default function StatisticsDashboard() {
   useEffect(() => { if (signedIn && !error) setShowAuth(false) }, [signedIn, error])
   const expired = error?.status === 401
   const details = data?.details
+  const focusHero = data && (!details || data.summary.totalSessions > 0) ? <FocusHero data={data} /> : null
+  const entriesRow = data?.access === 'pro' ? <div className="entries-row">
+    <TimeEntries onChange={retry} />
+    <div className="entries-aside">{focusHero}<Together /></div>
+  </div> : null
+  const hasSections = Boolean(details && data?.summary.totalSessions)
   const preview = useMemo(() => data && !data.details ? createStatisticsPreview(data, copy.previewTasks) : null, [data, copy.previewTasks])
   return <main className="insights personal-page-frame" lang={language} data-i18n-ignore>
     <PersonalNavigation />
@@ -76,11 +86,14 @@ export default function StatisticsDashboard() {
         <div className="insight-sections">
           <TimeReport key={data.access === 'basic' ? data.weekStart : data.access} weekStart={data.weekStart} timezone={data.timezone}
             onUpgrade={data.access === 'basic' ? () => setShowPaywall(true) : undefined} />
-          {(!details || data.summary.totalSessions > 0) && <FocusHero data={data} />}
-          <Together />
+          {data.access === 'pro' ? !hasSections && entriesRow : <>
+            <LockedTimeEntries onUpgrade={() => setShowPaywall(true)} />
+            {focusHero}
+            <Together />
+          </>}
         </div>
         {details && !data.summary.totalSessions ? <div className="insight-state insight-empty"><Sprout size={52} strokeWidth={1.2} aria-hidden="true" /><h2>{copy.empty}</h2><p>{copy.emptyBody}</p><HomeLink className="insight-button insight-button-primary">{copy.start}<ArrowUpRight size={16} aria-hidden="true" /></HomeLink></div>
-          : data.access === 'pro' && details ? <StatisticsSections data={data} details={details} /> : preview?.details ? <div className="insight-locked-preview">
+          : data.access === 'pro' && details ? <StatisticsSections data={data} details={details}>{entriesRow}</StatisticsSections> : preview?.details ? <div className="insight-locked-preview">
           <StatisticsSections data={preview} details={preview.details} locked />
           <div className="insight-preview-overlay">
             <section className="insight-pro insight-pro-overlay" aria-labelledby="statistics-pro-title">

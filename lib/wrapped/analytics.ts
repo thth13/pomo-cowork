@@ -1,5 +1,6 @@
 import { getEffectiveMinutes, getSessionAttributionDate, type SessionForStats } from '@/lib/sessionStats'
 import { shiftDate, shiftMonth, zonedDate } from '@/lib/calendar'
+import { originalStatus } from '@/lib/timeEntries'
 
 export { shiftMonth, zonedDate } from '@/lib/calendar'
 
@@ -43,8 +44,9 @@ export function buildMonthlyWrapped(sessions: WrappedSession[], monthStart: stri
   const hourFormat = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' })
   let previousMinutes = 0, longest = 0, completed = 0
   for (const session of sessions) {
+    const status = originalStatus(session.status ?? '')
     if (!['WORK', 'TIME_TRACKING'].includes(session.type ?? '') ||
-      !(session.status === 'COMPLETED' || (session.type === 'TIME_TRACKING' && session.status === 'CANCELLED'))) continue
+      !(status === 'COMPLETED' || (session.type === 'TIME_TRACKING' && status === 'CANCELLED'))) continue
     const start = getSessionAttributionDate(session)
     if (!Number.isFinite(start.getTime())) continue
     const minutes = getEffectiveMinutes(session)

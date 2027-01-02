@@ -5,7 +5,7 @@ import { getTokenFromHeader } from '@/lib/auth'
 import { resolveExistingOrAnonymousUserId } from '@/lib/anonymousServer'
 import { zonedDate } from '@/lib/calendar'
 import { currentFocusStreak } from '@/lib/statistics'
-import { getEffectiveSessionMinutesSql, sessionStartSql } from '@/lib/sessionStatsSql'
+import { getEffectiveSessionMinutesSql, personalStatusSql, sessionStartSql } from '@/lib/sessionStatsSql'
 
 export const dynamic = 'force-dynamic'
 const headers = { 'Cache-Control': 'private, no-store' }
@@ -37,12 +37,12 @@ export async function GET(request: NextRequest) {
           ${getEffectiveSessionMinutesSql('s')} AS minutes
         FROM pomodoro_sessions s
         WHERE s."userId" = ${userId}
-          AND s.status IN ('COMPLETED', 'CANCELLED')
+          AND s.status IN (${personalStatusSql})
           AND s.type IN ('WORK', 'TIME_TRACKING')
       )
       SELECT to_char(stamp AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}, 'YYYY-MM-DD') AS day,
         SUM(minutes)::integer AS minutes,
-        COALESCE(SUM(minutes) FILTER (WHERE id = ${sessionId} AND (status = 'COMPLETED' OR type = 'TIME_TRACKING')), 0)::integer AS added
+        COALESCE(SUM(minutes) FILTER (WHERE id = ${sessionId} AND (status IN ('COMPLETED', 'COMPLETED_EXTENDED') OR type = 'TIME_TRACKING')), 0)::integer AS added
       FROM focus
       WHERE minutes > 0 AND stamp <= ${now}
       GROUP BY 1

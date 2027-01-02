@@ -8,6 +8,7 @@ import { buildStatistics } from '@/lib/statistics'
 import { choice, JournalError, publicAuthor, publicPost, viewer } from './server'
 import { postInclude } from './queries'
 import { extractTags, splitQuote, validTag } from './postContent'
+import { personalStatuses } from '@/lib/timeEntries'
 
 const PAGE = 15
 const DAY = 86400000
@@ -146,7 +147,7 @@ async function viewerWeek(userId: string, requestedZone: string | null) {
   const sessions = await prisma.pomodoroSession.findMany({
     where: {
       userId,
-      status: { in: ['COMPLETED', 'CANCELLED'] },
+      status: { in: personalStatuses },
       type: { in: ['WORK', 'TIME_TRACKING'] },
       // Allow a margin for local week boundaries.
       startedAt: { gte: new Date(Date.now() - 10 * DAY) },

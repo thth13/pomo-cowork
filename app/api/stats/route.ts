@@ -6,6 +6,7 @@ import { verifyToken, getTokenFromHeader } from '@/lib/auth'
 import { startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, startOfYear, startOfWeek, differenceInDays, format, addMinutes } from 'date-fns'
 import { sessionStartRange } from '@/lib/sessionStatsSql'
 import { getEffectiveMinutes, getSessionAttributionDate } from '@/lib/sessionStats'
+import { personalStatuses } from '@/lib/timeEntries'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     const allFocusSessions = await prisma.pomodoroSession.findMany({
       where: {
         userId: payload.userId,
-        status: { in: ['COMPLETED', 'CANCELLED'] },
+        status: { in: personalStatuses },
         type: { in: ['WORK', 'TIME_TRACKING'] },
       },
       select: {
@@ -93,7 +94,7 @@ export async function GET(request: NextRequest) {
       where: {
         userId: payload.userId,
         ...sessionStartRange({ gte: sevenDaysStart, lt: new Date(timelineEnd.getTime() + 1) }),
-        status: { in: ['COMPLETED', 'CANCELLED'] },
+        status: { in: personalStatuses },
       },
       select: {
         id: true,

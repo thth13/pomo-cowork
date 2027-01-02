@@ -1,4 +1,5 @@
 import { getEffectiveMinutes, getSessionAttributionDate, type SessionForStats } from '@/lib/sessionStats'
+import { originalStatus } from '@/lib/timeEntries'
 
 // One shared rule for which sessions belong to local 2026 and how long they lasted.
 export function yearSessions<T extends SessionForStats>(sessions: T[], timezone: string, now = new Date()) {
@@ -7,7 +8,8 @@ export function yearSessions<T extends SessionForStats>(sessions: T[], timezone:
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   })
   return sessions.flatMap(session => {
-    if (session.status !== 'COMPLETED' && session.status !== 'CANCELLED') return []
+    const status = originalStatus(session.status ?? '')
+    if (status !== 'COMPLETED' && status !== 'CANCELLED') return []
     if (session.type !== 'WORK' && session.type !== 'TIME_TRACKING') return []
     const at = getSessionAttributionDate(session)
     const minutes = getEffectiveMinutes(session)
